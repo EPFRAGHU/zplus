@@ -57,6 +57,30 @@ class TaxForwardingLetterTest extends TestCase
         $this->assertSame(1, \App\Models\GeneratedDocument::query()->where('type', 'forwarding_letter')->where('documentable_id', $this->tax->id)->count(), 'recorded once');
     }
 
+    public function test_one_page_with_many_sub_bills_and_with_the_taller_banner_letterhead(): void
+    {
+        $pages = fn (TaxInvoice $t) => preg_match_all('#/Type\s*/Page[^s]#', $this->actingAs($this->dev)->get(route('tax-invoices.forwarding-letter', $t))->getContent());
+        // Two sub-bills on the SWACHHA-style banner letterhead (spilled before v2.61.1).
+        $this->tax->agency->forceFill(['letterhead_style' => 'banner'])->save();
+        $this->assertSame(1, $pages($this->tax->fresh()), 'banner, 2 sub-bills');
+
+        // A work order with 14 projects.
+        $first = GemContract::query()->firstOrFail();
+        $person = Employee::query()->whereNotNull('post_id')->firstOrFail();
+        $big = GemContract::query()->create(['agency_id' => $first->agency_id, 'client_id' => $first->client_id, 'bid_no' => 'GEM/2026/B/3', 'contract_no' => 'GEMC-000000000000003']);
+        foreach (range(1, 14) as $i) {
+            $post = $big->projects()->create(['name' => 'Project '.$i, 'title' => 'A long project title that would wrap in the letter table, number '.$i, 'code' => 'Q'.$i])
+                ->posts()->create(['designation' => 'Field Worker', 'sanctioned_qty' => 1, 'rate' => 20000]);
+            Employee::query()->create(['emp_code' => 'ZP-85'.$i, 'name' => 'Worker Q'.$i, 'agency_id' => $person->agency_id, 'client_id' => $person->client_id, 'post_id' => $post->id, 'status' => 'active']);
+        }
+        $this->artisan('demo:full-month', ['month' => '2026-11', '--force' => true])->assertSuccessful();
+        $tax = TaxInvoice::query()->where('gem_contract_id', $big->id)->firstOrFail();
+        $this->assertSame(14, $tax->subBills()->count());
+        $this->assertSame(1, $pages($tax), 'banner, 14 sub-bills');
+        $this->tax->agency->forceFill(['letterhead_style' => 'classic'])->save();
+        $this->assertSame(1, $pages($tax->fresh()), 'classic, 14 sub-bills');
+    }
+
     public function test_other_agency_cannot_open_it_and_an_operator_reads_it_like_the_tax_invoice(): void
     {
         $swh = \App\Models\Agency::query()->where('code', 'SWH')->firstOrFail();

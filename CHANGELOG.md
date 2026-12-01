@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.61.1 (2026-12-01): Tax invoice forwarding letter always on one page
+
+- The forwarding letter spilled onto a second page from 4 sub-bills (from 2 on the SWACHHA banner letterhead), with only the signature on page 2
+- Now one page up to 25 sub-bills on either letterhead: the more sub-bills, the smaller the type, row height and gaps; from 4 sub-bills the table shows the short project name; "Thanking you … signature" always stays together
+- Layout only: no amounts, numbers or wording change
+
 ## 2.61.0 (2026-12-01): Word file for every PDF
 
 - A blue "Word" button next to every PDF button: sub-bill, covering letter, tax invoice, forwarding letter, attendance certificate, salary payout sheet, bank letters, NEFT file, appointment letter, month bill, sub-bills and consolidated statements, post-wise reports and the payments register

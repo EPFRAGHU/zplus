@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.61.1', 'date' => '2026-12-01 16:01', 'title' => 'Tax invoice forwarding letter always on one page', 'type' => 'fix', 'notes' => [
+            'The forwarding letter spilled onto a second page from 4 sub-bills (from 2 on the SWACHHA banner letterhead), with only the signature on page 2',
+            'Now one page up to 25 sub-bills on either letterhead: the more sub-bills, the smaller the type, row height and gaps; from 4 sub-bills the table shows the short project name; "Thanking you … signature" always stays together',
+            'Layout only: no amounts, numbers or wording change',
+        ]],
         ['version' => '2.61.0', 'date' => '2026-12-01 15:43', 'title' => 'Word file for every PDF', 'type' => 'feature', 'notes' => [
             'A blue "Word" button next to every PDF button: sub-bill, covering letter, tax invoice, forwarding letter, attendance certificate, salary payout sheet, bank letters, NEFT file, appointment letter, month bill, sub-bills and consolidated statements, post-wise reports and the payments register',
             'The Word file is made from the same page as the PDF, so it has the same figures and layout (tables, borders, bold, the agency logo); open it in Microsoft Word to edit, then save or print',

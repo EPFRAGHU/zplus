@@ -5,11 +5,22 @@
   $bills = $tax->subBills;
   $billsTotal = $bills->sum(fn ($b) => (float) $b->rounded_total);
   $money = fn ($v) => number_format((float) $v, 2, '.', '');
+  // One page whatever the number of sub-bills (owner, 1 Dec 2026): the more sub-bills, the smaller the type and gaps.
+  // The SWACHHA banner letterhead is taller: it counts as two more rows.
+  $n = $bills->count() + ($agency->hasLetterhead() && $agency->letterhead_style === 'banner' ? 2 : 0);
+  $fit = $n <= 3 ? ['font' => 12, 'lh' => 1.5, 'p' => 9, 'enc' => 11, 'pad' => '3px 5px', 'sign' => 36, 'short' => false]
+      : ($n <= 6 ? ['font' => 11, 'lh' => 1.4, 'p' => 7, 'enc' => 10, 'pad' => '2px 4px', 'sign' => 30, 'short' => true]
+      : ($n <= 10 ? ['font' => 10.5, 'lh' => 1.3, 'p' => 5, 'enc' => 9.5, 'pad' => '1px 4px', 'sign' => 22, 'short' => true]
+      : ($n <= 16 ? ['font' => 10, 'lh' => 1.25, 'p' => 4, 'enc' => 9, 'pad' => '1px 3px', 'sign' => 16, 'short' => true]
+      : ['font' => 9.5, 'lh' => 1.2, 'p' => 3, 'enc' => 8.5, 'pad' => '0 3px', 'sign' => 12, 'short' => true])));
 @endphp
 <html><head><meta charset="utf-8">@include('pdf._style')
 <style>
-  .enc { width: 100%; border-collapse: collapse; font-size: 11px; margin: 4px 0 8px; }
-  .enc td, .enc th { border: 1px solid #333; padding: 3px 5px; }
+  .letter { font-size: {{ $fit['font'] }}px; line-height: {{ $fit['lh'] }}; }
+  .letter p { margin: {{ $fit['p'] }}px 0; }
+  .sign { margin-top: {{ $fit['sign'] }}px; }
+  .enc { width: 100%; border-collapse: collapse; font-size: {{ $fit['enc'] }}px; line-height: 1.25; margin: 4px 0 {{ $fit['p'] }}px; }
+  .enc td, .enc th { border: 1px solid #333; padding: {{ $fit['pad'] }}; }
   .enc th { background: #f1f1f1; text-align: center; }
   .enc .r { text-align: right; white-space: nowrap; } .enc .c { text-align: center; }
   .enc .tot td { font-weight: bold; }
@@ -31,7 +42,7 @@
 <table class="enc">
   <tr><th style="width:7%">Sl.</th><th style="width:28%">Sub-bill No.</th><th>Project</th><th style="width:20%">Amount (Rs.)</th></tr>
   @foreach($bills as $i => $b)
-    <tr><td class="c">{{ $i + 1 }}</td><td>{{ $b->invoice_no }}</td><td>{{ $b->project?->title ?: $b->project?->name }}</td><td class="r">{{ $money($b->rounded_total) }}</td></tr>
+    <tr><td class="c">{{ $i + 1 }}</td><td>{{ $b->invoice_no }}</td><td>{{ $fit['short'] ? ($b->project?->name ?: $b->project?->title) : ($b->project?->title ?: $b->project?->name) }}</td><td class="r">{{ $money($b->rounded_total) }}</td></tr>
   @endforeach
   <tr class="tot"><td colspan="3">Total of the sub-bills</td><td class="r">{{ $money($billsTotal) }}</td></tr>
 </table>
@@ -39,8 +50,10 @@
   <p style="font-size:10.5px">The Tax Invoice works out the service charge and GST once on the combined amount of the sub-bills, so its total (Rs {{ $money($tax->rounded_total) }}) differs slightly from the total of the sub-bills.</p>
 @endif
 <p style="text-indent:40px">The above bill amount may kindly be released at an early date.</p>
-<p style="font-size:11px"><b>Enclosures:</b> 1. Tax Invoice No. {{ $tax->number }} &nbsp; 2. {{ $bills->count() }} {{ $bills->count() === 1 ? 'sub-bill with its covering letter' : 'sub-bills with covering letters' }} &nbsp; 3. Attendance certificates signed by the Project In-charge</p>
+<p style="font-size:{{ $fit['enc'] }}px"><b>Enclosures:</b> 1. Tax Invoice No. {{ $tax->number }} &nbsp; 2. {{ $bills->count() }} {{ $bills->count() === 1 ? 'sub-bill with its covering letter' : 'sub-bills with covering letters' }} &nbsp; 3. Attendance certificates signed by the Project In-charge</p>
+<div style="page-break-inside:avoid">
 <p>Thanking you</p>
 <p>Yours sincerely</p>
 <div class="sign"><b>{{ strtoupper($agency->name) }}</b><br>{{ $agency->signatory_title ?? 'Managing Partner' }}@if($agency->phone)<br>Mob: {{ $agency->phone }}@endif</div>
+</div>
 </body></html>
