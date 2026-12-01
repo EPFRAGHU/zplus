@@ -13,6 +13,32 @@
     @if($invoice->sheet->certificate_path)<a class="btn btn-outline-secondary" href="{{ route('attendance.scan', $invoice->sheet) }}" target="_blank"><i class="bi bi-file-earmark-check me-1"></i>PI certificate</a>@endif
     </div>
   </div>
+  @can('edit-bill-number')
+  @php($numErr = $errors->has('invoice_no') || $errors->has('confirm_sent'))
+  <details class="wo-card p-3 mb-3" @if($numErr) open @endif>
+    <summary class="fw-semibold"><i class="bi bi-pencil-square me-1"></i>Change the sub-bill number</summary>
+    <form method="post" action="{{ route('invoices.number', $invoice) }}" class="row g-3 align-items-end mt-1">
+      @csrf
+      <div class="col-md-6">
+        <label class="form-label small" for="f-invoice_no">New number</label>
+        <input id="f-invoice_no" name="invoice_no" maxlength="40" required class="form-control mono @error('invoice_no') is-invalid @enderror" value="{{ old('invoice_no', $invoice->invoice_no) }}">
+        @error('invoice_no')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        <div class="form-text">Letters, digits and / ( ) - . _ only; must not be used by another sub-bill of this agency. The tax invoice keeps its own number.</div>
+      </div>
+      @if(in_array($invoice->status, ['submitted', 'paid'], true))
+      <div class="col-md-4">
+        <div class="form-check small">
+          <input class="form-check-input @error('confirm_sent') is-invalid @enderror" type="checkbox" name="confirm_sent" value="1" id="f-confirm_sent">
+          <label class="form-check-label" for="f-confirm_sent"><b>This bill is already {{ $invoice->status === 'paid' ? 'paid' : 'with the client' }}.</b> I understand the client has the old number and will send the corrected PDF.</label>
+          @error('confirm_sent')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        </div>
+      </div>
+      @endif
+      <div class="col-md-2 text-md-end"><button class="btn btn-primary">Change number</button></div>
+      <div class="col-12 small text-muted">Recorded in the Activity log. A bill already approved by the owner needs approval again after the change.</div>
+    </form>
+  </details>
+  @endcan
   <div class="wo-kpis">
     <div class="wo-kpi k-blue"><i class="bi bi-people"></i><div><div class="l">Staff</div><div class="v">{{ $invoice->lines->count() }}</div></div></div>
     <div class="wo-kpi k-green"><i class="bi bi-cash"></i><div><div class="l">Wages</div><div class="v" style="font-size:1.2rem">{{ inr($invoice->wages, true) }}</div></div></div>

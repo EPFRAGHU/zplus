@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.60.0', 'date' => '2026-12-01 15:02', 'title' => 'Sub-bill PDF on one page; sub-bill number can be changed', 'type' => 'feature', 'notes' => [
+            'The sub-bill PDF now fits on one page: the more staff on the bill, the smaller the font, padding and signature gap (name and post on one line from 15 staff); one page up to about 45 staff',
+            'New "Change the sub-bill number" box on the sub-bill page, for the Accounts login of the agency and Super Admins, on any bill including paid: letters, digits and / ( ) - . _ only, up to 40 characters, and not used by another sub-bill of the same agency',
+            'For a bill already submitted or paid, a tick box confirms the client has the old number. The change (old → new) is recorded in the Activity log; a bill approved by the owner needs approval again. The tax invoice keeps its own number and shows the new sub-bill number',
+            'No amounts change',
+        ]],
         ['version' => '2.59.0', 'date' => '2026-12-01 14:51', 'title' => 'Forwarding letter for each tax invoice', 'type' => 'feature', 'notes' => [
             'New "Forwarding letter" button on every tax invoice page (one per work order and month): on the agency\'s letterhead, Ref. No. = tax invoice number, "Submission of Tax Invoice for the Month of …", the GeM contract and bid numbers, the amount in figures and words, a table of the enclosed sub-bills with their projects and amounts, the enclosures and the signatory',
             'Added to each work order\'s ZIP and the month ZIP (tax-invoice/forwarding-letter-….pdf), to the GeM bill pack, and attached to the tax invoice e-mail',

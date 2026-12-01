@@ -27,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('delete-masters', fn (User $u) => $u->isSuperAdmin() || $u->hasRole('accounts'));
         Gate::define('delete-project', fn (User $u) => Gate::forUser($u)->allows('delete-masters'));
         // Super Admin deletes of unused records and of bills (except paid); the buttons show only with "Show delete options" on.
+        Gate::define('edit-bill-number', fn (User $u) => $u->hasRole('accounts') || $u->isSuperAdmin());   // owner, 1 Dec 2026
         Gate::define('delete-records', fn (User $u) => $u->isSuperAdmin());
         Gate::define('move-projects', fn (User $u) => $u->isSuperAdmin());   // project to another work order (owner, 23 Nov 2026)
         Gate::define('show-delete', fn (User $u) => Gate::forUser($u)->allows('delete-masters') && (bool) session('delete_mode'));

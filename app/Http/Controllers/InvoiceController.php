@@ -184,6 +184,31 @@ class InvoiceController extends Controller
         return back()->with('status', 'Bill marked '.Invoice::STATUSES[$data['status']].'.');
     }
 
+    /** Change the sub-bill number by hand (owner, 1 Dec 2026): Accounts of the agency and Super Admins, any status. */
+    public function renumber(Request $request, Invoice $invoice): RedirectResponse
+    {
+        Gate::authorize('edit-bill-number');
+        $sent = in_array($invoice->status, ['submitted', 'paid'], true);
+        $data = $request->validate([
+            'invoice_no' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[A-Za-z0-9\/()._ -]+$/',
+                Rule::unique('invoices', 'invoice_no')->where('agency_id', $invoice->agency_id)->ignore($invoice->id)],
+            'confirm_sent' => [$sent ? 'accepted' : 'nullable'],
+        ], [
+            'invoice_no.regex' => 'Use letters, digits and / ( ) - . _ only.',
+            'invoice_no.unique' => 'Another sub-bill of this agency already has this number.',
+            'confirm_sent.accepted' => 'This bill is already with the client: tick the box to confirm the change.',
+        ]);
+        $new = trim(preg_replace('/\s+/', ' ', $data['invoice_no']));
+        if ($new === $invoice->invoice_no) {
+            return back()->with('status', 'The number is unchanged.');
+        }
+        $old = $invoice->invoice_no;
+        $invoice->update(['invoice_no' => $new]);
+        \App\Support\Activity\Activity::log('updated', $invoice, [], "Sub-bill number changed by hand: {$old} → {$new} (status {$invoice->status})", section: 'Sub-bills', label: $new);
+
+        return back()->with('status', "Sub-bill number changed from {$old} to {$new}.".($sent ? ' Send the client the corrected PDF.' : ''));
+    }
+
     public function destroy(Invoice $invoice): RedirectResponse
     {
         Gate::authorize('billing');
