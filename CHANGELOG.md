@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.61.0 (2026-12-01): Word file for every PDF
+
+- A blue "Word" button next to every PDF button: sub-bill, covering letter, tax invoice, forwarding letter, attendance certificate, salary payout sheet, bank letters, NEFT file, appointment letter, month bill, sub-bills and consolidated statements, post-wise reports and the payments register
+- The Word file is made from the same page as the PDF, so it has the same figures and layout (tables, borders, bold, the agency logo); open it in Microsoft Word to edit, then save or print
+- For the agency's staff only (Admin, Accounts, Super Admins); Supervisors and the PI portal keep PDF only, and the other agency's documents stay closed
+- Nothing stored changes: the PDFs, ZIPs, bill pack and e-mails are as before
+
 ## 2.60.0 (2026-12-01): Sub-bill PDF on one page; sub-bill number can be changed
 
 - The sub-bill PDF now fits on one page: the more staff on the bill, the smaller the font, padding and signature gap (name and post on one line from 15 staff); one page up to about 45 staff

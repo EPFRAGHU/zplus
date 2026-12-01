@@ -9,7 +9,6 @@ use App\Services\Approvals\Approvals;
 use App\Services\Payments\PaymentReports;
 use App\Services\Payments\Receipts;
 use App\Support\Activity\Activity;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -172,8 +171,8 @@ class PaymentReceiptController extends Controller
         [$head, $rows, $foot] = $this->table($tab, $data);
 
         if ($format === 'pdf') {
-            return Pdf::loadView('pdf.payments-register', ['title' => $title, 'period' => $period, 'contract' => $f['contract'], 'head' => $head, 'rows' => $rows, 'foot' => $foot,
-                'agency' => $f['contract']?->agency ?? \App\Support\Agency\AgencyContext::agency()])->setPaper('a4', 'landscape')->stream($file.'.pdf');
+            return \App\Support\Documents\Document::respond('pdf.payments-register', ['title' => $title, 'period' => $period, 'contract' => $f['contract'], 'head' => $head, 'rows' => $rows, 'foot' => $foot,
+                'agency' => $f['contract']?->agency ?? \App\Support\Agency\AgencyContext::agency()], $file.'.pdf', 'landscape');
         }
         $book = new Spreadsheet;
         $ws = $book->getActiveSheet()->setTitle(mb_substr($title, 0, 31));

@@ -7,7 +7,6 @@ use App\Models\Client;
 use App\Models\GemContract;
 use App\Models\TaxInvoice;
 use App\Services\Billing\TaxInvoiceBuilder;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -145,8 +144,7 @@ class TaxInvoiceController extends Controller
 
     public function pdf(TaxInvoice $taxInvoice): Response
     {
-        return Pdf::loadView('pdf.tax-invoice', $this->pdfData($taxInvoice))
-            ->setPaper('a4')->stream('tax-invoice-'.str_replace('/', '-', $taxInvoice->number).'.pdf');
+        return \App\Support\Documents\Document::respond('pdf.tax-invoice', $this->pdfData($taxInvoice), 'tax-invoice-'.str_replace('/', '-', $taxInvoice->number).'.pdf');
     }
 
     /** Forwarding letter for the tax invoice (owner, 1 Dec 2026): the client's covering letter with the enclosed sub-bills listed. */
@@ -157,8 +155,7 @@ class TaxInvoiceController extends Controller
             ['number' => $taxInvoice->number, 'created_by' => auth()->id()],
         );
 
-        return Pdf::loadView('pdf.tax-forwarding-letter', self::pdfData($taxInvoice))->setPaper('a4')
-            ->stream('forwarding-letter-'.str_replace('/', '-', $taxInvoice->number).'.pdf');
+        return \App\Support\Documents\Document::respond('pdf.tax-forwarding-letter', self::pdfData($taxInvoice), 'forwarding-letter-'.str_replace('/', '-', $taxInvoice->number).'.pdf');
     }
 
     /** Everything the tax invoice PDF needs: exact totals over all its sub-bills' staff, and the post-wise rows. */

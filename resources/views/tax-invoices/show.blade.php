@@ -8,8 +8,8 @@
         @if($tax->contract)· Work order: <a class="mono" href="{{ route('contracts.show', $tax->contract) }}">{{ $tax->contract->contract_no }}</a> ({{ $tax->contract->typeLabel() }})@endif
         · Month: <b class="text-body">{{ $tax->month->format('F Y') }}</b> · Date: <b class="text-body">{{ $tax->invoice_date->format('d/m/Y') }}</b></p></div>
     <div class="wo-actions d-flex gap-2 flex-wrap align-items-center">
-    <a class="btn btn-outline-secondary" href="{{ route('tax-invoices.forwarding-letter', $tax) }}" target="_blank"><i class="bi bi-envelope-paper me-1"></i>Forwarding letter</a>
-    <a class="btn btn-outline-secondary" href="{{ route('tax-invoices.pdf', $tax) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Tax invoice PDF</a>
+    <a class="btn btn-outline-secondary" href="{{ route('tax-invoices.forwarding-letter', $tax) }}" target="_blank"><i class="bi bi-envelope-paper me-1"></i>Forwarding letter</a> <x-word-button :href="route('tax-invoices.forwarding-letter', $tax)" label="Forwarding letter (Word)" />
+    <a class="btn btn-outline-secondary" href="{{ route('tax-invoices.pdf', $tax) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Tax invoice PDF</a> <x-word-button :href="route('tax-invoices.pdf', $tax)" label="Tax invoice (Word)" />
     @can('show-delete-bills')@if($tax->status === 'submitted')<x-delete-button :action="route('tax-invoices.destroy', $tax)" :small="false" label="Delete tax invoice" :confirm="'Delete submitted tax invoice '.$tax->number.'? Its sub-bills are released and can be invoiced again.'" />@endif @endcan
     </div>
   </div>

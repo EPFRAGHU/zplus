@@ -6,7 +6,6 @@ use App\Models\GemContract;
 use App\Models\Invoice;
 use App\Services\Reports\PostSummary;
 use App\Support\Activity\Activity;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -44,8 +43,7 @@ class PostSummaryController extends Controller
         abort_if($data['rows'] === [], 404, 'No sub-bills for this choice.');
         Activity::log('downloaded', $f['contract'], [], 'Post-wise summary '.$f['month']->format('F Y').' (PDF)', section: 'Billing', label: $f['contract']->contract_no.' '.$f['month']->format('M Y'));
 
-        return Pdf::loadView('pdf.post-summary', $f + ['data' => $data, 'headings' => self::HEADINGS])
-            ->setPaper('a4', 'landscape')->stream($this->fileName($f).'.pdf');
+        return \App\Support\Documents\Document::respond('pdf.post-summary', $f + ['data' => $data, 'headings' => self::HEADINGS], $this->fileName($f).'.pdf', 'landscape');
     }
 
     public function excel(Request $request, PostSummary $summary): StreamedResponse

@@ -12,7 +12,6 @@ use App\Models\Post;
 use App\Models\Project;
 use App\Support\AmountInWords;
 use App\Support\Ifsc;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -126,7 +125,7 @@ class EmployeeController extends Controller
             $doc->update(['number' => sprintf('%s/%03d/%s', $prefix, DocumentSequence::next("appointment:{$prefix}:{$yy}"), $yy)]);
         }
 
-        return Pdf::loadView('pdf.appointment-letter', self::appointmentLetterData($employee, $doc->number))->setPaper('a4')->stream("appointment-".\App\Support\Codes::fileSafe($employee->emp_code).".pdf");
+        return \App\Support\Documents\Document::respond('pdf.appointment-letter', self::appointmentLetterData($employee, $doc->number), "appointment-".\App\Support\Codes::fileSafe($employee->emp_code).".pdf");
     }
 
     /** Everything the appointment letter prints. Deductions use the salary payout sheet's rules on a full month (owner, 21 Nov 2026). */

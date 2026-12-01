@@ -14,7 +14,7 @@
       @if($data && $data['rows'])
         <div class="wo-actions d-flex gap-2 flex-wrap">
           <a class="btn wo-btn-green" href="{{ route('post-summary.excel', $query) }}"><i class="bi bi-file-earmark-excel me-1"></i>Download Excel</a>
-          <a class="btn wo-btn-primary" href="{{ route('post-summary.pdf', $query) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</a></div>
+          <a class="btn wo-btn-primary" href="{{ route('post-summary.pdf', $query) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</a> <x-word-button :href="route('post-summary.pdf', $query)" label="Download Word" /></div>
       @endif
     </div>
 

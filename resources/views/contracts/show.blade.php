@@ -65,7 +65,7 @@
             @elseif(! $bill)
               @can('billing')<form method="post" action="{{ route('invoices.store') }}" class="d-inline">@csrf<input type="hidden" name="attendance_sheet_id" value="{{ $sheet->id }}"><button class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Add sub-bill</button></form>@endcan
             @else
-              <a class="btn btn-sm btn-link" href="{{ route('invoices.pdf', $bill) }}" target="_blank">PDF</a>
+              <a class="btn btn-sm btn-link" href="{{ route('invoices.pdf', $bill) }}" target="_blank">PDF</a> <x-word-button :href="route('invoices.pdf', $bill)" label="Word" :small="true" />
             @endif
           </td>
         </tr>
@@ -76,7 +76,7 @@
       <tfoot>
         @foreach($taxInvoices as $t)
           <tr class="table-light"><td colspan="3" class="fw-semibold">Tax invoice {{ $month->format('M Y') }}</td><td><a class="mono fw-semibold" href="{{ route('tax-invoices.show', $t) }}">{{ $t->number }}</a></td>
-            <td class="num fw-semibold">{{ inr($t->rounded_total) }}</td><td><x-status :value="$t->status" /></td><td class="text-end"><a class="btn btn-sm btn-link" href="{{ route('tax-invoices.pdf', $t) }}" target="_blank">PDF</a></td></tr>
+            <td class="num fw-semibold">{{ inr($t->rounded_total) }}</td><td><x-status :value="$t->status" /></td><td class="text-end"><a class="btn btn-sm btn-link" href="{{ route('tax-invoices.pdf', $t) }}" target="_blank">PDF</a> <x-word-button :href="route('tax-invoices.pdf', $t)" label="Word" :small="true" /></td></tr>
         @endforeach
         @if($pending->isNotEmpty())
           <tr class="table-light"><td colspan="7">

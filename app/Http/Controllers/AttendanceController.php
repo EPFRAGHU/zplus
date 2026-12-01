@@ -9,7 +9,6 @@ use App\Models\GemContract;
 use App\Models\Project;
 use App\Services\Attendance\AttendanceCodes;
 use App\Services\Attendance\AttendanceService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -179,8 +178,7 @@ class AttendanceController extends Controller
         $this->assertPayoutApproved($sheet);
         $sheet->load('entries.employee.post', 'project.contract.client', 'project.contract.agency');
 
-        return Pdf::loadView('pdf.salary-payouts', ['sheet' => $sheet, 'lines' => $payouts->lines($sheet), 'agency' => $sheet->project->contract->agency])
-            ->setPaper('a4', 'landscape')->stream("salary-payouts-".\App\Support\Codes::fileSafe($sheet->project->code)."-{$sheet->month->format('Y-m')}.pdf");
+        return \App\Support\Documents\Document::respond('pdf.salary-payouts', ['sheet' => $sheet, 'lines' => $payouts->lines($sheet), 'agency' => $sheet->project->contract->agency], "salary-payouts-".\App\Support\Codes::fileSafe($sheet->project->code)."-{$sheet->month->format('Y-m')}.pdf", 'landscape');
     }
 
     /**
@@ -195,8 +193,7 @@ class AttendanceController extends Controller
         $sheet->load('entries.employee.post', 'project.contract.client', 'project.contract.agency');
         $data = $letters->build($sheet->project->contract->agency, $sheet->month, collect([$sheet]), $sheet->project->code);
 
-        return Pdf::loadView('pdf.bank-letter', $data)->setPaper('a4')
-            ->stream('bank-letter-'.\App\Support\Codes::fileSafe($sheet->project->code).'-'.$sheet->month->format('Y-m').'.pdf');
+        return \App\Support\Documents\Document::respond('pdf.bank-letter', $data, 'bank-letter-'.\App\Support\Codes::fileSafe($sheet->project->code).'-'.$sheet->month->format('Y-m').'.pdf');
     }
 
     /** From October 2026 the month's salary payout must be approved by the owner (who may always look at it to approve). */
@@ -212,8 +209,7 @@ class AttendanceController extends Controller
         $sheet->load('entries.employee.post', 'project.contract.client', 'project.contract.agency');
         $showBank = Gate::allows('view-bank-details');
 
-        return Pdf::loadView('pdf.attendance-certificate', compact('sheet', 'showBank'))
-            ->setPaper('a4', 'landscape')->stream("attendance-".\App\Support\Codes::fileSafe($sheet->project->code)."-{$sheet->month->format('Y-m')}.pdf");
+        return \App\Support\Documents\Document::respond('pdf.attendance-certificate', compact('sheet', 'showBank'), "attendance-".\App\Support\Codes::fileSafe($sheet->project->code)."-{$sheet->month->format('Y-m')}.pdf", 'landscape');
     }
 
     /** The certificate exactly as the PI submitted it. */

@@ -7,7 +7,7 @@
         @if($employee->post)· work order <a class="mono" href="{{ route('contracts.show', $employee->post->project->contract) }}">{{ $employee->post->project->contract->contract_no }}</a>@endif</p></div>
     <div class="wo-actions d-flex gap-2 flex-wrap align-items-center">
     @can('manage-masters')
-    @if($employee->post)<a class="btn btn-outline-secondary" href="{{ route('employees.appointment-letter', $employee) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Appointment letter</a>@endif
+    @if($employee->post)<a class="btn btn-outline-secondary" href="{{ route('employees.appointment-letter', $employee) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Appointment letter</a> <x-word-button :href="route('employees.appointment-letter', $employee)" label="Appointment letter (Word)" />@endif
     <a class="btn btn-primary" href="{{ route('employees.edit', $employee) }}"><i class="bi bi-pencil me-1"></i>Edit</a>
     @can('show-delete')<x-delete-button :action="route('employees.destroy', $employee)" :small="false" label="Delete employee" :blocked="\App\Support\SafeDelete::employee($employee)" :confirm="'Delete '.$employee->emp_code.' '.$employee->name.'? Only for a record entered by mistake.'" />@endcan
   @endcan

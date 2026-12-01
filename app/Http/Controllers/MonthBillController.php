@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Agency;
 use App\Services\Billing\MonthBill;
 use App\Support\Activity\Activity;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -32,8 +31,7 @@ class MonthBillController extends Controller
         abort_unless($agency, 404);
         Activity::log('downloaded', $agency, [], 'Month bill '.$month->format('F Y').' (PDF)', section: 'Billing', label: $agency->code.' '.$month->format('M Y'));
 
-        return Pdf::loadView('pdf.month-bill', ['agency' => $agency, 'month' => $month] + $monthBill->build($agency, $month))
-            ->setPaper('a4', 'landscape')->stream('month-bill-'.$agency->code.'-'.$month->format('Y-m').'.pdf');
+        return \App\Support\Documents\Document::respond('pdf.month-bill', ['agency' => $agency, 'month' => $month] + $monthBill->build($agency, $month), 'month-bill-'.$agency->code.'-'.$month->format('Y-m').'.pdf', 'landscape');
     }
 
     /** Consolidated tax invoice statement PDF: the month's tax invoices in the tax invoice layout, not a new tax invoice (owner, 22 Nov 2026). */
@@ -46,8 +44,7 @@ class MonthBillController extends Controller
         abort_unless($c, 404, 'No tax invoices for this month yet.');
         Activity::log('downloaded', $agency, [], 'Consolidated tax invoice statement '.$month->format('F Y').' (PDF)', section: 'Billing', label: $agency->code.' '.$month->format('M Y'));
 
-        return Pdf::loadView('pdf.consolidated-tax-invoice', ['agency' => $agency, 'month' => $month, 'c' => $c])
-            ->setPaper('a4')->stream('consolidated-tax-invoice-statement-'.$agency->code.'-'.$month->format('Y-m').'.pdf');
+        return \App\Support\Documents\Document::respond('pdf.consolidated-tax-invoice', ['agency' => $agency, 'month' => $month, 'c' => $c], 'consolidated-tax-invoice-statement-'.$agency->code.'-'.$month->format('Y-m').'.pdf');
     }
 
     /** Sub-bills statement PDF: every sub-bill of the month in columns, grouped by work order (owner, 22 Nov 2026). */
@@ -60,8 +57,7 @@ class MonthBillController extends Controller
         abort_if($data['groups']->isEmpty(), 404, 'No sub-bills for this month.');
         Activity::log('downloaded', $agency, [], 'Sub-bills statement '.$month->format('F Y').' (PDF)', section: 'Billing', label: $agency->code.' '.$month->format('M Y'));
 
-        return Pdf::loadView('pdf.sub-bills-statement', ['agency' => $agency, 'month' => $month] + $data)
-            ->setPaper('a4', 'landscape')->stream('sub-bills-statement-'.$agency->code.'-'.$month->format('Y-m').'.pdf');
+        return \App\Support\Documents\Document::respond('pdf.sub-bills-statement', ['agency' => $agency, 'month' => $month] + $data, 'sub-bills-statement-'.$agency->code.'-'.$month->format('Y-m').'.pdf', 'landscape');
     }
 
     /** Agency (only the login's own: other agencies are out of scope and give 404) and month (default: last month). */

@@ -6,7 +6,6 @@ use App\Models\Agency;
 use App\Models\Post;
 use App\Services\Reports\PostWiseBills;
 use App\Support\Exact;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -28,8 +27,7 @@ class ReportController extends Controller
         Gate::authorize('billing');
         $data = $this->postWiseData($request, $report);
 
-        return Pdf::loadView('pdf.post-wise', $data)->setPaper('a4', 'landscape')
-            ->stream('post-wise-sub-bills-'.$data['month']->format('Y-m').($data['post'] ? '-'.\App\Support\Codes::fileSafe($data['post']) : '-all-posts').'.pdf');
+        return \App\Support\Documents\Document::respond('pdf.post-wise', $data, 'post-wise-sub-bills-'.$data['month']->format('Y-m').($data['post'] ? '-'.\App\Support\Codes::fileSafe($data['post']) : '-all-posts').'.pdf', 'landscape');
     }
 
     private function postWiseData(Request $request, PostWiseBills $report): array

@@ -11,7 +11,6 @@ use App\Models\Invoice;
 use App\Models\Project;
 use App\Services\Billing\InvoiceGenerator;
 use App\Services\Billing\TaxInvoiceBuilder;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -245,7 +244,7 @@ class InvoiceController extends Controller
 
     public function pdf(Invoice $invoice): Response
     {
-        return Pdf::loadView('pdf.invoice', self::pdfData($invoice))->setPaper('a4')->stream(str_replace('/', '-', $invoice->invoice_no).'.pdf');
+        return \App\Support\Documents\Document::respond('pdf.invoice', self::pdfData($invoice), str_replace('/', '-', $invoice->invoice_no).'.pdf');
     }
 
     public function coveringLetter(Invoice $invoice): Response
@@ -255,8 +254,7 @@ class InvoiceController extends Controller
             ['number' => $invoice->invoice_no, 'created_by' => auth()->id()],
         );
 
-        return Pdf::loadView('pdf.covering-letter', self::pdfData($invoice))->setPaper('a4')
-            ->stream('covering-letter-'.str_replace('/', '-', $invoice->invoice_no).'.pdf');
+        return \App\Support\Documents\Document::respond('pdf.covering-letter', self::pdfData($invoice), 'covering-letter-'.str_replace('/', '-', $invoice->invoice_no).'.pdf');
     }
 
     public static function pdfData(Invoice $invoice): array

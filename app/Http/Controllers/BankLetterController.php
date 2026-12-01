@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Agency;
 use App\Services\Payroll\BankLetter;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -39,8 +38,7 @@ class BankLetterController extends Controller
     {
         $data = $this->approvedLetter($request);
 
-        return Pdf::loadView('pdf.bank-letter', $data)->setPaper('a4')
-            ->stream('bank-letter-'.$data['agency']->numberPrefix().'-'.$data['month']->format('Y-m').'.pdf');
+        return \App\Support\Documents\Document::respond('pdf.bank-letter', $data, 'bank-letter-'.$data['agency']->numberPrefix().'-'.$data['month']->format('Y-m').'.pdf');
     }
 
     /** The same letter as an Excel file (owner, 22 Nov 2026): one sheet for SBI accounts, one for NEFT, one for missing bank details. */
@@ -100,8 +98,7 @@ class BankLetterController extends Controller
         $data = $this->approvedLetter($request);
         \App\Support\Activity\Activity::log('downloaded', $data['agency'], [], 'NEFT file '.$data['month']->format('F Y').' (PDF)', section: 'Bank Letter', label: $data['agency']->code.' '.$data['month']->format('M Y'));
 
-        return Pdf::loadView('pdf.neft-file', ['rows' => $neft->rows($data), 'agency' => $data['agency'], 'month' => $data['month'], 'reference' => $data['reference']])
-            ->setPaper('a4', 'landscape')->stream($neft->fileName($data['agency'], $data['month'], 'pdf'));
+        return \App\Support\Documents\Document::respond('pdf.neft-file', ['rows' => $neft->rows($data), 'agency' => $data['agency'], 'month' => $data['month'], 'reference' => $data['reference']], $neft->fileName($data['agency'], $data['month'], 'pdf'), 'landscape');
     }
 
     /** Bank details leave the app only after the owner has approved the month's salary payout. */

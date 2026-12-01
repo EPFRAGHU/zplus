@@ -41,7 +41,7 @@
       <button class="btn wo-btn-primary">Show</button>
       <span class="ms-auto d-flex gap-2">
         <a class="btn wo-btn-green" href="{{ route('payments.export', ['tab' => $tab, 'format' => 'xlsx'] + $q()) }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
-        <a class="btn wo-btn-line" href="{{ route('payments.export', ['tab' => $tab, 'format' => 'pdf'] + $q()) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+        <a class="btn wo-btn-line" href="{{ route('payments.export', ['tab' => $tab, 'format' => 'pdf'] + $q()) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a> <x-word-button :href="route('payments.export', ['tab' => $tab, 'format' => 'pdf'] + $q())" label="Word" />
       </span>
     </form>
     <p class="small text-secondary mb-2">
