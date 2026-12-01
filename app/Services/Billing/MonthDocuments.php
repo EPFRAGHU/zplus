@@ -16,7 +16,7 @@ use ZipArchive;
 
 /**
  * One ZIP with all of an agency's PDFs for a month, to sign together with the DSC token (e.g. JSignPdf):
- * every sub-bill, its covering letter, every tax invoice and (if allowed) the bank letter.
+ * every sub-bill, its covering letter, every tax invoice with its forwarding letter and (if allowed) the bank letter.
  */
 final class MonthDocuments
 {
@@ -79,6 +79,7 @@ final class MonthDocuments
                 }
             }
             foreach ($taxes as $tax) {
+                $add($folder($tax->contract).'tax-invoice/forwarding-letter-'.Codes::fileSafe($tax->number).'.pdf', 'pdf.tax-forwarding-letter', TaxInvoiceController::pdfData($tax));
                 $add($folder($tax->contract).'tax-invoice/'.Codes::fileSafe($tax->number).'.pdf', 'pdf.tax-invoice', TaxInvoiceController::pdfData($tax));
             }
             if ($withBankLetter) {

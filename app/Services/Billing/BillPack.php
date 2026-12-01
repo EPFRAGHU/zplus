@@ -52,6 +52,8 @@ final class BillPack
         foreach ($taxes as $tax) {
             $f = $this->files->taxInvoice($tax);
             $add('1-tax-invoice/'.$f['name'], $f['data']);
+            $f = $this->files->taxForwardingLetter($tax);
+            $add('1-tax-invoice/'.$f['name'], $f['data']);
         }
         foreach ($bills as $bill) {
             $f = $this->files->subBill($bill);

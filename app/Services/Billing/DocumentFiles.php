@@ -35,6 +35,13 @@ final class DocumentFiles
             fn () => Pdf::loadView('pdf.tax-invoice', TaxInvoiceController::pdfData($tax))->setPaper('a4')->output());
     }
 
+    /** Forwarding letter of a tax invoice (owner, 1 Dec 2026); not DSC-signed, like the sub-bill covering letter. */
+    public function taxForwardingLetter(TaxInvoice $tax): array
+    {
+        return ['name' => 'forwarding-letter-'.Codes::fileSafe($tax->number).'.pdf', 'signed' => false,
+            'data' => Pdf::loadView('pdf.tax-forwarding-letter', TaxInvoiceController::pdfData($tax))->setPaper('a4')->output()];
+    }
+
     public function isSigned(?SignedDocument $signed, $changedAt): bool
     {
         return $signed !== null && ! ($changedAt && $changedAt->gt($signed->created_at)) && Storage::disk('local')->exists($signed->path);

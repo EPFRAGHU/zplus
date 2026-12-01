@@ -47,10 +47,10 @@ final class AgencyMailer
         return [$this->files->subBill($invoice), $this->files->coveringLetter($invoice)];
     }
 
-    /** Tax invoice + every sub-bill in it. @return list<array{name: string, data: string, signed: bool}> */
+    /** Tax invoice + its forwarding letter + every sub-bill in it. @return list<array{name: string, data: string, signed: bool}> */
     public function documentsForTaxInvoice(TaxInvoice $tax): array
     {
-        return [$this->files->taxInvoice($tax), ...$tax->subBills()->orderBy('id')->get()->map(fn ($bill) => $this->files->subBill($bill))->all()];
+        return [$this->files->taxInvoice($tax), $this->files->taxForwardingLetter($tax), ...$tax->subBills()->orderBy('id')->get()->map(fn ($bill) => $this->files->subBill($bill))->all()];
     }
 
     /** What will be attached, without making the PDFs (for the page). @return list<array{name: string, signed: bool}> */
@@ -64,7 +64,8 @@ final class AgencyMailer
 
     public function previewForTaxInvoice(TaxInvoice $tax): array
     {
-        $list = [['name' => 'tax-invoice-'.Codes::fileSafe($tax->number).'.pdf', 'signed' => $this->isSigned(SignedDocument::latestFor('tax_invoice', taxInvoiceId: $tax->id), $tax->updated_at)]];
+        $list = [['name' => 'tax-invoice-'.Codes::fileSafe($tax->number).'.pdf', 'signed' => $this->isSigned(SignedDocument::latestFor('tax_invoice', taxInvoiceId: $tax->id), $tax->updated_at)],
+            ['name' => 'forwarding-letter-'.Codes::fileSafe($tax->number).'.pdf', 'signed' => false]];
         foreach ($tax->subBills()->orderBy('id')->get() as $bill) {
             $list[] = ['name' => Codes::fileSafe($bill->invoice_no).'.pdf', 'signed' => $this->isSigned(SignedDocument::latestFor('sub_bill', invoiceId: $bill->id), $bill->updated_at)];
         }

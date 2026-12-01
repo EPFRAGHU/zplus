@@ -121,7 +121,7 @@ class BillListsOrderTest extends TestCase
         $this->assertSame('ZP-GEMC-000000000000002-documents-2026-10.zip', $name);
         $this->assertSame(['attendance-sheets/attendance-ZP-001-26-27-AAA.pdf', 'attendance-sheets/attendance-ZP-001-26-27-BBB.pdf',
             'covering-letters/covering-letter-ZP-001-26-27-AAA.pdf', 'covering-letters/covering-letter-ZP-001-26-27-BBB.pdf',
-            'sub-bills/ZP-001-26-27-AAA.pdf', 'sub-bills/ZP-001-26-27-BBB.pdf', 'tax-invoice/ZP-001-26-27.pdf'], $one, 'only this work order with its attendance sheets, no bank letter');
+            'sub-bills/ZP-001-26-27-AAA.pdf', 'sub-bills/ZP-001-26-27-BBB.pdf', 'tax-invoice/ZP-001-26-27.pdf', 'tax-invoice/forwarding-letter-ZP-001-26-27.pdf'], $one, 'only this work order with its attendance sheets, no bank letter');
 
         // The PI's signed certificate goes in too when it was uploaded on the attendance sheet.
         \Illuminate\Support\Facades\Storage::disk('local')->put('certificates/aaa.pdf', '%PDF-1.4 signed');

@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.59.0', 'date' => '2026-12-01 14:51', 'title' => 'Forwarding letter for each tax invoice', 'type' => 'feature', 'notes' => [
+            'New "Forwarding letter" button on every tax invoice page (one per work order and month): on the agency\'s letterhead, Ref. No. = tax invoice number, "Submission of Tax Invoice for the Month of …", the GeM contract and bid numbers, the amount in figures and words, a table of the enclosed sub-bills with their projects and amounts, the enclosures and the signatory',
+            'Added to each work order\'s ZIP and the month ZIP (tax-invoice/forwarding-letter-….pdf), to the GeM bill pack, and attached to the tax invoice e-mail',
+            'If the tax invoice total differs from the sum of its sub-bills by a few paise (GST worked once on the combined amount), the letter says so',
+            'No amounts or numbers change',
+        ]],
         ['version' => '2.58.0', 'date' => '2026-11-26 22:43', 'title' => 'Database backup status on the dashboard (developer only)', 'type' => 'feature', 'notes' => [
             'New "Database backup" card on the dashboard, for the developer login only: Primary (backup on the server) and Secondary (copy kept off the server), each with the server name, date and time in IST, file and size',
             'Green = backed up in the last 26 hours, amber = older, red = failed or none (the reason of a failed run is shown); a coloured dot next to the new Setup → Backups menu, which lists every backup reported',

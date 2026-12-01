@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.59.0 (2026-12-01): Forwarding letter for each tax invoice
+
+- New "Forwarding letter" button on every tax invoice page (one per work order and month): on the agency's letterhead, Ref. No. = tax invoice number, "Submission of Tax Invoice for the Month of …", the GeM contract and bid numbers, the amount in figures and words, a table of the enclosed sub-bills with their projects and amounts, the enclosures and the signatory
+- Added to each work order's ZIP and the month ZIP (tax-invoice/forwarding-letter-….pdf), to the GeM bill pack, and attached to the tax invoice e-mail
+- If the tax invoice total differs from the sum of its sub-bills by a few paise (GST worked once on the combined amount), the letter says so
+- No amounts or numbers change
+
 ## 2.58.0 (2026-11-26): Database backup status on the dashboard (developer only)
 
 - New "Database backup" card on the dashboard, for the developer login only: Primary (backup on the server) and Secondary (copy kept off the server), each with the server name, date and time in IST, file and size

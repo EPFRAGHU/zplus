@@ -115,8 +115,9 @@ class AgencyEmailTest extends TestCase
         $this->switchOn();
         $this->get(route('tax-invoices.show', $this->r['tax']))->assertOk()->assertSee('E-mail to client');
         $this->post(route('tax-invoices.email', $this->r['tax']), $this->form())->assertSessionHasNoErrors();
-        Mail::assertSent(AgencyDocuments::class, fn ($m) => count($m->documents) === 2
-            && str_starts_with($m->documents[0]['name'], 'tax-invoice-') && $m->documents[1]['name'] === \App\Support\Codes::fileSafe($this->r['invoice2']->invoice_no).'.pdf');
+        Mail::assertSent(AgencyDocuments::class, fn ($m) => count($m->documents) === 3
+            && str_starts_with($m->documents[0]['name'], 'tax-invoice-') && str_starts_with($m->documents[1]['name'], 'forwarding-letter-')   // forwarding letter (1 Dec 2026)
+            && $m->documents[2]['name'] === \App\Support\Codes::fileSafe($this->r['invoice2']->invoice_no).'.pdf');
         $this->assertSame($this->r['tax']->id, SentEmail::query()->sole()->tax_invoice_id);
     }
 

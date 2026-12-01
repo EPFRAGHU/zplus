@@ -149,6 +149,18 @@ class TaxInvoiceController extends Controller
             ->setPaper('a4')->stream('tax-invoice-'.str_replace('/', '-', $taxInvoice->number).'.pdf');
     }
 
+    /** Forwarding letter for the tax invoice (owner, 1 Dec 2026): the client's covering letter with the enclosed sub-bills listed. */
+    public function forwardingLetter(TaxInvoice $taxInvoice): Response
+    {
+        \App\Models\GeneratedDocument::query()->firstOrCreate(
+            ['type' => 'forwarding_letter', 'documentable_type' => TaxInvoice::class, 'documentable_id' => $taxInvoice->id],
+            ['number' => $taxInvoice->number, 'created_by' => auth()->id()],
+        );
+
+        return Pdf::loadView('pdf.tax-forwarding-letter', self::pdfData($taxInvoice))->setPaper('a4')
+            ->stream('forwarding-letter-'.str_replace('/', '-', $taxInvoice->number).'.pdf');
+    }
+
     /** Everything the tax invoice PDF needs: exact totals over all its sub-bills' staff, and the post-wise rows. */
     public static function pdfData(TaxInvoice $taxInvoice): array
     {
