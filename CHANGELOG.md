@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.63.1 (2026-12-02): Send for approval works for projects with very long titles
+
+- Sending a month for approval failed with "Data too long for column 'label'" when the project's name is a long research title (e.g. the PreVenTB project): the approval's description is now shortened to 255 characters with "…"
+- Activity log descriptions are shortened the same way, so no entry is lost
+- No amounts or numbers change
+
 ## 2.63.0 (2026-12-02): Man-days for security guards, sweepers and other shift posts
 
 - Each post now has "Shifts per day" (1 to 4) and a "Rate is per man-day" tick box (work order page, Edit / Add post, and the Add new post window). Existing posts stay at 1 shift with their monthly rate: nothing changes for them

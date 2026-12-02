@@ -34,7 +34,7 @@ final class Activity
                 'user_id' => $user?->id, 'user_name' => $user?->name ?? 'System', 'user_role' => $user?->role,
                 'action' => $action, 'section' => $section ?? ($subject ? (self::SECTIONS[$subject::class] ?? class_basename($subject)) : null),
                 'subject_type' => $subject ? $subject::class : null, 'subject_id' => $subject?->getKey(),
-                'subject_label' => $label ?? ($subject ? self::label($subject) : null),
+                'subject_label' => ($l = $label ?? ($subject ? self::label($subject) : null)) === null ? null : \App\Models\Approval::fit($l),   // 255-character column
                 'changes' => $changes ?: null, 'note' => $note ? mb_substr($note, 0, 500) : null,
                 'ip' => $request?->ip(), 'user_agent' => $request ? mb_substr((string) $request->userAgent(), 0, 255) : null,
             ]);

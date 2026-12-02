@@ -271,4 +271,17 @@ class ApprovalTest extends TestCase
         $bill->delete();
         $this->assertSame('withdrawn', $approval->fresh()->status);
     }
+
+    /** Owner, 2 Dec 2026: "Data too long for column 'label'" when sending a month of a project with a very long title. */
+    public function test_a_very_long_project_title_can_be_sent_for_approval(): void
+    {
+        $title = 'Extended follow-up of the PreVenTB trial for effectiveness of VPM1002 vaccine compared to placebo in the prevention of TB disease at 5 to 6 years post-vaccination among household contacts of persons with pulmonary tuberculosis (PwPTB) in India. Long title test';
+        $this->r['project']->update(['name' => $title]);
+        $this->lockAs($this->operator, '2026-10-01');
+        $approval = Approval::query()->where('type', 'attendance')->latest('id')->firstOrFail();
+        $this->assertLessThanOrEqual(255, mb_strlen($approval->label));
+        $this->assertStringEndsWith('…', $approval->label);
+        $this->assertStringStartsWith('Attendance Extended follow-up of the PreVenTB', $approval->label);
+        $this->assertTrue(\App\Models\ActivityLog::query()->get()->every(fn ($l) => mb_strlen((string) $l->subject_label) <= 255));
+    }
 }

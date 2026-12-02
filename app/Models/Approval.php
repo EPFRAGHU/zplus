@@ -75,6 +75,20 @@ class Approval extends Model
     }
 
     /**
+     * The label is a 255-character column; a long project title (e.g. a full research title) is shortened with "…"
+     * so sending for approval never fails (owner, 2 Dec 2026: "Data too long for column 'label'").
+     */
+    protected function label(): \Illuminate\Database\Eloquent\Casts\Attribute
+    {
+        return \Illuminate\Database\Eloquent\Casts\Attribute::make(set: fn ($v) => $v === null ? null : self::fit((string) $v));
+    }
+
+    public static function fit(string $text, int $max = 255): string
+    {
+        return mb_strlen($text) <= $max ? $text : rtrim(mb_substr($text, 0, $max - 1)).'…';
+    }
+
+    /**
      * Closes approvals still waiting for a record that is being deleted (month reset, bill deleted), so none is left on
      * the Approvals page without its record (owner, 2 Dec 2026: "The record no longer exists" on approve/return).
      */

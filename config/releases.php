@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.63.1', 'date' => '2026-12-02 08:32', 'title' => 'Send for approval works for projects with very long titles', 'type' => 'fix', 'notes' => [
+            'Sending a month for approval failed with "Data too long for column \'label\'" when the project\'s name is a long research title (e.g. the PreVenTB project): the approval\'s description is now shortened to 255 characters with "…"',
+            'Activity log descriptions are shortened the same way, so no entry is lost',
+            'No amounts or numbers change',
+        ]],
         ['version' => '2.63.0', 'date' => '2026-12-02 08:21', 'title' => 'Man-days for security guards, sweepers and other shift posts', 'type' => 'feature', 'notes' => [
             'Each post now has "Shifts per day" (1 to 4) and a "Rate is per man-day" tick box (work order page, Edit / Add post, and the Add new post window). Existing posts stay at 1 shift with their monthly rate: nothing changes for them',
             'Example: a 24-hour guard point = 1 post x 3 shifts (8 hours each) = 3 guards; at Rs 750 per man-day a 31-day month is 93 man-days = Rs 69,750',
