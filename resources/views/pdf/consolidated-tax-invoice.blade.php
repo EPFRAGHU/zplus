@@ -69,7 +69,7 @@
   @endif
   <tr><td></td><td colspan="5">ESI</td><td class="r">{{ $t['esic'] }}</td></tr>
   <tr><td></td><td colspan="5">Sub Total</td><td class="r">{{ $t['subtotal'] }}</td></tr>
-  <tr><td>Add</td><td colspan="5">Service Charge @ {{ $c['serviceCharge'] }}% on sub total{{ $c['includesGst'] ? ' (Excluding GST)' : '' }}</td><td class="r">{{ $t['serviceCharge'] }}</td></tr>
+  <tr><td>Add</td><td colspan="5">Service Charge @ {{ $c['serviceCharge'] }}% on {{ ($c['onWages'] ?? false) ? 'wages' : 'sub total' }}{{ $c['includesGst'] ? ' (Excluding GST)' : '' }}</td><td class="r">{{ $t['serviceCharge'] }}</td></tr>
   <tr><td></td><td colspan="5">Total</td><td class="r">{{ $t['taxable'] }}</td></tr>
   @if($c['igst'])
     <tr><td></td><td colspan="5">GST @ {{ $c['gst'] }}% (IGST)</td><td class="r">{{ $t['igst'] }}</td></tr>

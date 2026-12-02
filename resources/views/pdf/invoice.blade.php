@@ -67,7 +67,7 @@
       <tr><td class="c">Add</td><td colspan="5">ESIC @ {{ (float) $contract->esic_percent }}% (employer share)</td><td class="r">{{ $rs($invoice->esic) }}</td></tr>
     @endif
     {{-- Same wording as the tax invoice (owner, 22 Nov 2026): the contract rate 3.85%, worked out as sub total × 3.85% ÷ 1.18 when it includes GST. --}}
-    <tr><td class="c">Add</td><td colspan="5">Service charge @ {{ rtrim(rtrim(number_format($sc, 2), '0'), '.') }}% on sub total{{ $invoice->service_charge_includes_gst ? ' (Excluding GST)' : '' }}</td><td class="r">{{ $rs($invoice->service_charge) }}</td></tr>
+    <tr><td class="c">Add</td><td colspan="5">Service charge @ {{ rtrim(rtrim(number_format($sc, 2), '0'), '.') }}% on {{ $invoice->service_charge_on_wages ? 'wages' : 'sub total' }}{{ $invoice->service_charge_includes_gst ? ' (Excluding GST)' : '' }}</td><td class="r">{{ $rs($invoice->service_charge) }}</td></tr>
     <tr><td></td><td colspan="5">Total Monthly Wages</td><td class="r b">{{ $rs($invoice->taxable) }}</td></tr>
     <tr><td class="c">Add</td><td colspan="5" style="font-size:{{ max(6, 11 - $d) }}px">{{ rtrim(rtrim(number_format($gst, 2), '0'), '.') }}% GST (as per GST Rule By the GOI){{ (float) $invoice->igst > 0 ? ' – IGST' : '' }}</td><td class="r" style="vertical-align:bottom">{{ $rs((float) $invoice->cgst + (float) $invoice->sgst + (float) $invoice->igst) }}</td></tr>
     <tr><td></td><td colspan="5" class="b i">Grand Total</td><td class="r b i">{{ $rs($invoice->total) }}</td></tr>

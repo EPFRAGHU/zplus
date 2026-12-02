@@ -8,7 +8,7 @@ use App\Support\Statutory;
 /**
  * GeM manpower bill.
  *
- * Service charge is levied on the total amount excluding GST, and GST is then charged on (total + service charge).
+ * Service charge is levied on the wages (owner, 2 Dec 2026; older bills: on wages + EPF + ESIC), excluding GST, and GST is then charged on (total + service charge).
  * When the contract's service charge % INCLUDES GST (owner's rule from November 2026, the default), the service charge is
  *   (total x service charge %) / (1 + GST %), e.g. 3.85% / 1.18 = 3.26% of the total;
  * otherwise it is total x service charge % (bills made before that change).
@@ -30,6 +30,7 @@ final class GemBillCalculator
         private readonly bool $serviceChargeIncludesGst = false,
         private readonly bool $roundEachPerson = false,
         private readonly ?\Brick\Math\BigRational $epfCeiling = null,   // null = Rs 15,000 (bills made before the change)
+        private readonly bool $serviceChargeOnWages = false,              // owner, 2 Dec 2026: on wages only, not on EPF / ESIC
     ) {}
 
     /** @param BillLine[] $lines */
@@ -72,9 +73,10 @@ final class GemBillCalculator
         }
 
         $subtotal = $wages->plus($epf)->plus($esic);
+        $base = $this->serviceChargeOnWages ? $wages : $subtotal;   // service charge on wages only (bills from 2 Dec 2026) or on the sub-total
         $service = $this->serviceChargeIncludesGst
-            ? Exact::mulDiv($subtotal, $this->serviceChargePercent, Exact::of(100)->plus(Exact::of($this->gstPercent)))
-            : Exact::mulDiv($subtotal, $this->serviceChargePercent, 100);
+            ? Exact::mulDiv($base, $this->serviceChargePercent, Exact::of(100)->plus(Exact::of($this->gstPercent)))
+            : Exact::mulDiv($base, $this->serviceChargePercent, 100);
         $taxable = $subtotal->plus($service);
         $igst = $this->interState ? Exact::mulDiv($taxable, $this->gstPercent, 100) : Exact::zero();
         $cgst = $sgst = $this->interState ? Exact::zero() : Exact::mulDiv($taxable, $this->gstPercent, 200);

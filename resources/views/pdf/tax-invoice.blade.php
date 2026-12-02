@@ -75,7 +75,7 @@
   @endif
   <tr><td></td><td colspan="5">ESI@ {{ rtrim(rtrim((string) $k?->esic_percent, '0'), '.') }}%</td><td class="r">{{ $t->esic }}</td></tr>
   <tr><td></td><td colspan="5">Sub Total</td><td class="r">{{ $t->subtotal }}</td></tr>
-  <tr><td>Add</td><td colspan="5">Service Charge @ {{ $sc }}% on sub total{{ $first?->service_charge_includes_gst ? ' (Excluding GST)' : '' }}</td><td class="r">{{ $t->serviceCharge }}</td></tr>
+  <tr><td>Add</td><td colspan="5">Service Charge @ {{ $sc }}% on {{ $tax->subBills->every(fn ($b) => $b->service_charge_on_wages) ? 'wages' : 'sub total' }}{{ $first?->service_charge_includes_gst ? ' (Excluding GST)' : '' }}</td><td class="r">{{ $t->serviceCharge }}</td></tr>
   <tr><td></td><td colspan="5">Total</td><td class="r">{{ $t->taxable }}</td></tr>
   @if((float) $t->igst > 0)
     <tr><td></td><td colspan="5">GST @ {{ rtrim(rtrim((string) $first->gst_percent, '0'), '.') }}% (IGST)</td><td class="r">{{ $t->igst }}</td></tr>

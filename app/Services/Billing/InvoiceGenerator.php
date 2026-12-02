@@ -120,6 +120,7 @@ final class InvoiceGenerator
             'billing_type' => $contract->billing_type,
             'service_charge_percent' => $contract->service_charge_percent,
             'service_charge_includes_gst' => (bool) ($contract->service_charge_includes_gst ?? true),
+            'service_charge_on_wages' => true,   // owner, 2 Dec 2026
             'gst_percent' => $contract->gst_percent,
             'wages' => $totals->wages, 'epf' => $totals->epf, 'esic' => $totals->esic,
             'subtotal' => $totals->subtotal, 'service_charge' => $totals->serviceCharge,

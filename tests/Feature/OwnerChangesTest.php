@@ -283,7 +283,7 @@ class OwnerChangesTest extends TestCase
         $html = view('pdf.tax-invoice', \App\Http\Controllers\TaxInvoiceController::pdfData($tax))->render();
         foreach (['Invoice No- SW/001/26-27', 'Date:- 05.11.2026', 'GEM CONTRACT NO-GEMC-511687731718030, Dated- 30.09.2026', 'Month- OCT-2026',
             '2593.55', '160800.00', '4761.29', '603600.00', '19693.73', '623293.73', '56096.44', '735486.60', '735487.00',
-            'Rupees Seven Lakh Thirty Five Thousand Four Hundred Eighty Seven Only', 'Service Charge @ 3.85% on sub total (Excluding GST)'] as $text) {
+            'Rupees Seven Lakh Thirty Five Thousand Four Hundred Eighty Seven Only', 'Service Charge @ 3.85% on wages (Excluding GST)'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
         // 10 persons, 310 working days. (The Excel sheet showed 248: its total formula =SUM(F13:F19) leaves out the PTS-I and PTS-II rows.)
@@ -371,7 +371,7 @@ class OwnerChangesTest extends TestCase
         // The sub-bill PDF names the PI ("Kindly Attention … (P.I)") in the agencies' layout.
         $bill = \App\Models\Invoice::query()->where('invoice_no', 'SW/001/26-27(HTA)')->firstOrFail()->load('lines', 'project.incharge', 'contract.agency', 'contract.client');
         $html = view('pdf.invoice', ['invoice' => $bill, 'agency' => $bill->contract->agency, 'client' => $bill->contract->client, 'project' => $bill->project, 'contract' => $bill->contract])->render();
-        foreach (['SL No:-SW/001/26-27(HTA)', 'Total Monthly Wages', 'Service charge @ 3.85% on sub total (Excluding GST)', '18% GST (as per GST Rule By the GOI)', 'Grand Total Round Up', 'Kindly Attention Dr. D. Sample (P.I)', 'Authorized Signatory'] as $text) {
+        foreach (['SL No:-SW/001/26-27(HTA)', 'Total Monthly Wages', 'Service charge @ 3.85% on wages (Excluding GST)', '18% GST (as per GST Rule By the GOI)', 'Grand Total Round Up', 'Kindly Attention Dr. D. Sample (P.I)', 'Authorized Signatory'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
     }

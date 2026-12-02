@@ -80,7 +80,7 @@ class GemContract extends Model
         return $this->billing_type === 'daily';
     }
 
-    public function calculator(?\Brick\Math\BigRational $epfCeiling = null): GemBillCalculator
+    public function calculator(?\Brick\Math\BigRational $epfCeiling = null, bool $serviceChargeOnWages = true): GemBillCalculator
     {
         return new GemBillCalculator(
             serviceChargePercent: self::dec($this->service_charge_percent),
@@ -90,6 +90,7 @@ class GemContract extends Model
             esicPercent: self::dec($this->esic_percent),
             serviceChargeIncludesGst: (bool) ($this->service_charge_includes_gst ?? true),
             epfCeiling: $epfCeiling,
+            serviceChargeOnWages: $serviceChargeOnWages,
         );
     }
 

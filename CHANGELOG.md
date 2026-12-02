@@ -2,6 +2,14 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.64.0 (2026-12-02): Service charge on wages only
+
+- AMOUNTS CHANGE: service charge (3.85% incl. GST, i.e. x 3.85% / 1.18) is now worked out on the wages only, not on wages + EPF + ESIC, as on the agencies' own bills (e.g. SW/009/26-27(TDT): Rs 15,911.85 on wages 4,87,688)
+- Only bills with EPF / ESIC staff change; the sub-bill, tax invoice and consolidated statement now say "on wages"
+- Every sub-bill stores which rule it used, so paid bills and their tax invoices never change
+- One-time update of all unpaid sub-bills (draft, approved, submitted) on the server after a backup: php artisan bills:apply-service-charge-on-wages (preview), then with --apply. Numbers kept; bills whose amount changes need the owner's approval again
+- New column invoices.service_charge_on_wages only (added; nothing removed)
+
 ## 2.63.3 (2026-12-02): Approvals: the red number matches "Returned to you"
 
 - For Accounts / maker logins the red number next to Approvals counted every item returned in the last 14 days, including ones already corrected and sent again (e.g. 11 while "Returned to you" listed 2)

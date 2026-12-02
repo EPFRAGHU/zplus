@@ -103,8 +103,10 @@ final class TaxInvoiceBuilder
             }
         }
         $dec = fn ($v) => str_contains((string) $v, '.') ? rtrim(rtrim((string) $v, '0'), '.') : (string) $v;
+        // Service charge on wages only when every sub-bill is on that rule (owner, 2 Dec 2026); older ones on the sub-total.
+        $onWages = $subBills->every(fn ($b) => (bool) $b->service_charge_on_wages);
         $calc = new GemBillCalculator($dec($first->service_charge_percent), $dec($first->gst_percent), (bool) $contract->inter_state,
-            $dec($contract->epf_percent), $dec($contract->esic_percent), (bool) $first->service_charge_includes_gst);
+            $dec($contract->epf_percent), $dec($contract->esic_percent), (bool) $first->service_charge_includes_gst, serviceChargeOnWages: $onWages);
 
         return $calc->monthly($lines);
     }

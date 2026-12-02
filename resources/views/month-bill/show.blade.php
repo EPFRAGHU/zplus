@@ -86,7 +86,7 @@
               @else<tr><td>EPF</td><td class="num">{{ $money($ct['epf']) }}</td></tr>@endif
               <tr><td>ESI</td><td class="num">{{ $money($ct['esic']) }}</td></tr>
               <tr class="fw-semibold"><td>Sub total</td><td class="num">{{ $money($ct['subtotal']) }}</td></tr>
-              <tr><td>Service charge @ {{ $consolidated['serviceCharge'] }}% on sub total{{ $consolidated['includesGst'] ? ' (excluding GST)' : '' }}</td><td class="num">{{ $money($ct['serviceCharge']) }}</td></tr>
+              <tr><td>Service charge @ {{ $consolidated['serviceCharge'] }}% on {{ ($consolidated['onWages'] ?? false) ? 'wages' : 'sub total' }}{{ $consolidated['includesGst'] ? ' (excluding GST)' : '' }}</td><td class="num">{{ $money($ct['serviceCharge']) }}</td></tr>
               <tr class="fw-semibold"><td>Total (before GST)</td><td class="num">{{ $money($ct['taxable']) }}</td></tr>
               @if($consolidated['igst'])<tr><td>IGST @ {{ $consolidated['gst'] }}%</td><td class="num">{{ $money($ct['igst']) }}</td></tr>
               @else<tr><td>CGST</td><td class="num">{{ $money($ct['cgst']) }}</td></tr><tr><td>SGST</td><td class="num">{{ $money($ct['sgst']) }}</td></tr>@endif

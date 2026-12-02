@@ -51,7 +51,7 @@ class PostSummary
                 $epf = Exact::of((string) ($line->epf ?? '0'));
                 $esic = Exact::of((string) ($line->esic ?? '0'));
                 $sub = $wages->plus($epf)->plus($esic);
-                $sc = $sub->multipliedBy($scRate);
+                $sc = ($bill->service_charge_on_wages ? $wages : $sub)->multipliedBy($scRate);   // on wages only from 2 Dec 2026
                 $taxable = $sub->plus($sc);
                 $gst = $taxable->multipliedBy($gstRate);
                 $g['staff']++;

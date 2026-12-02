@@ -108,6 +108,7 @@ final class MonthBill
         return ['taxes' => $taxes, 'rows' => $rows, 'manpower' => array_sum(array_column($rows, 'manpower')), 'days' => $trim($days), 't' => $t,
             'epfSplit' => $allSplit ? $split : null, 'client' => $taxes->first()->client,
             'serviceCharge' => rtrim(rtrim((string) $first?->service_charge_percent, '0'), '.'), 'includesGst' => (bool) $first?->service_charge_includes_gst,
+            'onWages' => $taxes->flatMap->subBills->isNotEmpty() && $taxes->flatMap->subBills->every(fn ($b) => (bool) $b->service_charge_on_wages),
             'gst' => rtrim(rtrim((string) $first?->gst_percent, '0'), '.'), 'igst' => (float) $t['igst'] > 0];
     }
 
