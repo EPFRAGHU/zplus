@@ -2,10 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
-## 2.63.2 (2026-12-02): Sub-bills list opens on last month
+## 2.63.2 (2026-12-02): Month filters open on last month
 
-- The Sub-bills page now opens on the previous month (in December it shows November, in January December) instead of "Any month"
-- Choose "Any month" in the month picker to see every month, as before; the other filters are unchanged
+- The Sub-bills and Tax Invoices pages now open on the previous month (in December they show November, in January December) instead of "Any month"; choose "Any month" in the month picker to see every month, as before
+- Post-wise summary (GeM) also opens on the previous month (it opened on the latest month with a sub-bill)
+- Attendance, the work order page, Month bill, Bank Letter, Post-wise sub-bills and Make tax invoice already opened on the previous month; Payments received keeps its financial-year dates
 
 ## 2.63.1 (2026-12-02): Send for approval works for projects with very long titles
 

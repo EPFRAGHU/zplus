@@ -59,7 +59,7 @@ class BillListsOrderTest extends TestCase
 
     public function test_tax_invoices_in_serial_order_with_clickable_sub_bill_count(): void
     {
-        $html = $this->actingAs($this->dev)->get('/tax-invoices')->assertOk()->getContent();
+        $html = $this->actingAs($this->dev)->get('/tax-invoices?month=')->assertOk()->getContent();
         $numbers = TaxInvoice::query()->pluck('number')->sort(fn ($a, $b) => strnatcmp($a, $b))->values()->all();
         $this->assertCount(2, $numbers);
         $this->assertLessThan(strpos($html, '>'.$numbers[1].'</a>'), strpos($html, '>'.$numbers[0].'</a>'));
@@ -143,5 +143,13 @@ class BillListsOrderTest extends TestCase
         $this->travelTo(\Carbon\CarbonImmutable::parse('2027-01-05 10:00', 'Asia/Kolkata'));
         $this->assertStringContainsString('name="month" value="2026-12"', $this->get('/invoices')->getContent(), 'in January: December');
         $this->assertStringContainsString('Any month', $this->get('/invoices?month=')->getContent());
+    }
+
+    public function test_tax_invoices_and_post_summary_open_on_last_month(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2027-01-05 10:00', 'Asia/Kolkata'));
+        $this->assertStringContainsString('name="month" value="2026-12"', $this->actingAs($this->dev)->get('/tax-invoices')->getContent());
+        $this->assertStringContainsString('Any month', $this->get('/tax-invoices?month=')->getContent());
+        $this->assertStringContainsString('name="month" value="2026-12"', $this->get(route('post-summary.show'))->getContent());
     }
 }

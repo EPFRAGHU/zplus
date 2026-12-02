@@ -24,6 +24,10 @@ class TaxInvoiceController extends Controller
 
     public function index(Request $request): View
     {
+        // Opens on last month, like Sub-bills (owner, 2 Dec 2026); "Any month" in the picker (empty) shows every month.
+        if (! $request->has('month')) {
+            $request->merge(['month' => now('Asia/Kolkata')->subMonthNoOverflow()->format('Y-m')]);
+        }
         $agencyId = $request->integer('agency') ?: null;
         $clientId = $request->integer('client') ?: null;
         $taxInvoices = TaxInvoice::query()->with(['agency', 'client', 'subBills' => fn ($q) => $q->with('project:id,code,name')->orderBy('invoice_no')])->withCount('subBills')

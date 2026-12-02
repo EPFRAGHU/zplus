@@ -12,9 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
-        ['version' => '2.63.2', 'date' => '2026-12-02 08:57', 'title' => 'Sub-bills list opens on last month', 'type' => 'fix', 'notes' => [
-            'The Sub-bills page now opens on the previous month (in December it shows November, in January December) instead of "Any month"',
-            'Choose "Any month" in the month picker to see every month, as before; the other filters are unchanged',
+        ['version' => '2.63.2', 'date' => '2026-12-02 08:57', 'title' => 'Month filters open on last month', 'type' => 'fix', 'notes' => [
+            'The Sub-bills and Tax Invoices pages now open on the previous month (in December they show November, in January December) instead of "Any month"; choose "Any month" in the month picker to see every month, as before',
+            'Post-wise summary (GeM) also opens on the previous month (it opened on the latest month with a sub-bill)',
+            'Attendance, the work order page, Month bill, Bank Letter, Post-wise sub-bills and Make tax invoice already opened on the previous month; Payments received keeps its financial-year dates',
         ]],
         ['version' => '2.63.1', 'date' => '2026-12-02 08:32', 'title' => 'Send for approval works for projects with very long titles', 'type' => 'fix', 'notes' => [
             'Sending a month for approval failed with "Data too long for column \'label\'" when the project\'s name is a long research title (e.g. the PreVenTB project): the approval\'s description is now shortened to 255 characters with "…"',

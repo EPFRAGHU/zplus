@@ -125,7 +125,7 @@ class TaxInvoiceTest extends TestCase
             'number' => '', 'invoice_date' => '2026-11-03'])->assertRedirect();
 
         $tax = TaxInvoice::query()->firstOrFail();
-        $this->get('/tax-invoices')->assertOk()->assertSee('ZP/001/26-27')->assertSee('client-block', false);
+        $this->get('/tax-invoices?month=')->assertOk()->assertSee('ZP/001/26-27')->assertSee('client-block', false);
         $this->get("/tax-invoices/{$tax->id}")->assertOk()->assertSee('₹1,46,561.00')->assertSee('Bank details are missing');
         $this->get("/tax-invoices/{$tax->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
 
