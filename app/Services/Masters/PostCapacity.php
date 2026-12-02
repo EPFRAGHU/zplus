@@ -40,7 +40,7 @@ final class PostCapacity
 
     public function hasRoom(Post $post, ?Employee $except = null, int $adding = 1, bool $withWaiting = true): bool
     {
-        return $this->taken($post, $except, $withWaiting) + $adding <= (int) $post->sanctioned_qty;
+        return $this->taken($post, $except, $withWaiting) + $adding <= $post->capacity();
     }
 
     /** The message shown when a post is full. */
@@ -49,7 +49,7 @@ final class PostCapacity
         $post->loadMissing('project');
         $taken ??= $this->taken($post);
 
-        return "Post already filled: {$post->designation} ({$post->project->code}) has {$post->sanctioned_qty} sanctioned and {$taken} already placed or waiting for approval. "
+        return "Post already filled: {$post->designation} ({$post->project->code}) has {$post->sanctionedLabel()} sanctioned".($post->hasShifts() ? " ({$post->capacity()} people)" : '')." and {$taken} already placed or waiting for approval. "
             .'Raise the sanctioned number on the work order, or move someone off this post / set them Inactive first.';
     }
 
@@ -57,7 +57,7 @@ final class PostCapacity
     public function assertRoom(Post $post, ?Employee $except = null, int $adding = 1, string $field = 'post_id', bool $withWaiting = true): void
     {
         $taken = $this->taken($post, $except, $withWaiting);
-        if ($taken + $adding > (int) $post->sanctioned_qty) {
+        if ($taken + $adding > $post->capacity()) {
             throw ValidationException::withMessages([$field => $this->fullMessage($post, $taken)]);
         }
     }

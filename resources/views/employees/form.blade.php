@@ -61,9 +61,9 @@
             @foreach($posts as $p)
               @php($k = $p->project->contract)
               {{-- A full post cannot be chosen, except the one this employee is already on (owner, 22 Nov 2026). --}}
-              @php($full = $p->active_employees_count >= $p->sanctioned_qty && (string) $employee->post_id !== (string) $p->id)
+              @php($full = $p->active_employees_count >= $p->capacity() && (string) $employee->post_id !== (string) $p->id)
               <option value="{{ $p->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @if($full) data-full="1" disabled @endif @selected($postId === (string) $p->id)>
-                {{ $k->contract_no }} · {{ $p->label() }} ({{ $p->active_employees_count }}/{{ $p->sanctioned_qty }} filled){{ $full ? ' — POST FULL' : '' }}</option>
+                {{ $k->contract_no }} · {{ $p->label() }} ({{ $p->active_employees_count }}/{{ $p->capacity() }} filled){{ $full ? ' — POST FULL' : '' }}</option>
             @endforeach
           </select>
           @error('post_id')<div class="invalid-feedback">{{ $message }}</div>@enderror

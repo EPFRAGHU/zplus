@@ -51,6 +51,7 @@ final class QuickPostCreator
 
             return $project->posts()->create([
                 'designation' => $d['designation'], 'sanctioned_qty' => $d['sanctioned_qty'], 'rate' => $d['rate'],
+                'shifts_per_day' => (int) ($d['shifts_per_day'] ?? 1) ?: 1, 'man_day_rate' => (bool) ($d['man_day_rate'] ?? false),
             ]);
         });
     }

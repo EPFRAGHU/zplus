@@ -87,8 +87,8 @@
               <thead><tr><th style="width:4%">#</th><th style="width:13%">Project Code</th><th>Project Name</th><th>Project In-Charge</th><th class="text-center">Posts (Filled / Total)</th><th style="width:18%">Progress</th><th class="text-end">Actions</th></tr></thead>
               <tbody>
               @forelse($c->projects as $i => $p)
-                @php($pf = $p->posts->sum('active_employees_count')) @php($pt = $p->posts->sum('sanctioned_qty'))
-                @php($po = $p->posts->sum(fn ($x) => max(0, $x->active_employees_count - $x->sanctioned_qty)))
+                @php($pf = $p->posts->sum('active_employees_count')) @php($pt = $p->posts->sum(fn ($x) => $x->capacity()))
+                @php($po = $p->posts->sum(fn ($x) => max(0, $x->active_employees_count - $x->capacity())))
                 <tr @class(['wo-over' => $po > 0, 'wo-full' => ! $po && $pt > 0 && $pf >= $pt, 'wo-vacant' => ! $po && $pf < $pt])><td>{{ $i + 1 }}</td><td><span class="wo-code">{{ $p->code }}</span></td><td>{{ $p->name }}</td>
                   <td>@if($p->incharge?->name ?? $p->pi_name)<i class="bi bi-person me-1 text-secondary"></i>{{ $p->incharge?->name ?? $p->pi_name }}@else<span class="text-secondary">—</span>@endif</td>
                   <td class="text-center fw-semibold"><x-names-pop :class="$po ? 'n-over' : ($pf < $pt ? 'n-vacant' : 'n-full')" :title="'Staff on '.$p->code"

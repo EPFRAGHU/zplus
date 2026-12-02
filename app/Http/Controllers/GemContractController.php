@@ -49,7 +49,7 @@ class GemContractController extends Controller
             foreach ($projects as $p) {
                 $cells = [$c->agency->name, $c->contract_no, $c->bid_no, $c->typeLabel(), ucfirst($row['state']), $c->start_date?->format('d.m.Y'), $c->end_date?->format('d.m.Y'),
                     $c->contract_value, $p?->code, $p?->name, $p ? ($p->incharge?->name ?? $p->pi_name) : null,
-                    $p ? $p->posts->sum('sanctioned_qty') : null, $p ? $p->posts->sum('active_employees_count') : null];
+                    $p ? $p->posts->sum(fn ($x) => $x->capacity()) : null, $p ? $p->posts->sum('active_employees_count') : null];
                 foreach ($cells as $i => $v) {
                     is_numeric($v) && $i >= 7 ? $ws->setCellValue([$i + 1, $r], $v)
                         : $ws->setCellValueExplicit([$i + 1, $r], (string) $v, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
@@ -86,9 +86,9 @@ class GemContractController extends Controller
             ->get()
             ->map(function (GemContract $c) {
                 $posts = $c->projects->flatMap->posts;
-                $sanctioned = (int) $posts->sum('sanctioned_qty');
+                $sanctioned = (int) $posts->sum(fn ($p) => $p->capacity());
                 $filled = (int) $posts->sum('active_employees_count');
-                $over = (int) $posts->sum(fn ($p) => max(0, $p->active_employees_count - $p->sanctioned_qty));   // staff beyond sanctioned (22 Nov 2026)
+                $over = (int) $posts->sum(fn ($p) => max(0, $p->active_employees_count - $p->capacity()));   // staff beyond sanctioned (22 Nov 2026)
                 $state = $c->projects->isEmpty() ? 'draft' : ($c->status === 'closed' || $c->expiry() === 'ended' ? 'completed' : 'active');
 
                 return ['contract' => $c, 'state' => $state, 'projectCount' => $c->projects->count(), 'sanctioned' => $sanctioned, 'filled' => $filled, 'over' => $over,

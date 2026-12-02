@@ -2,6 +2,15 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.63.0 (2026-12-02): Man-days for security guards, sweepers and other shift posts
+
+- Each post now has "Shifts per day" (1 to 4) and a "Rate is per man-day" tick box (work order page, Edit / Add post, and the Add new post window). Existing posts stay at 1 shift with their monthly rate: nothing changes for them
+- Example: a 24-hour guard point = 1 post x 3 shifts (8 hours each) = 3 guards; at Rs 750 per man-day a 31-day month is 93 man-days = Rs 69,750
+- The post then takes 3 people: the filled / sanctioned counts, the over-filled warnings and the post-full check count posts x shifts
+- A post billed per man-day is billed and paid as rate x days worked for each person, even in a work order with monthly rates; the other posts keep their monthly rates
+- Sub-bill page and PDF: rate shown "/man-day" and a Man-days table (posts x shifts, man-days sanctioned for the month, man-days worked, rate, amount), flagged red when worked is more than sanctioned. Tax invoice: the post row shows the people and total man-days
+- New columns posts.shifts_per_day (default 1) and posts.man_day_rate (default off) only; nothing removed
+
 ## 2.62.1 (2026-12-02): Approvals: "The record no longer exists" fixed
 
 - Approving or returning an item whose record had been deleted after it was sent (for example the month reset with "Reset this month") showed "The record no longer exists" and the item stayed on the list

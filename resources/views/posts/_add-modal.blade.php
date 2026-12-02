@@ -47,6 +47,10 @@
           <div class="col-md-6"><label class="form-label small text-secondary mb-1" for="qa-desig">Designation *</label><input class="form-control" id="qa-desig" name="designation" placeholder="e.g. Academic Programme Assistant" required></div>
           <div class="col-md-2"><label class="form-label small text-secondary mb-1" for="qa-qty">Sanctioned *</label><input class="form-control" type="number" min="1" id="qa-qty" name="sanctioned_qty" value="1" required></div>
           <div class="col-md-4"><label class="form-label small text-secondary mb-1" for="qa-rate">Rate (₹) *</label><input class="form-control" type="number" min="0" step="0.01" id="qa-rate" name="rate" placeholder="Per month, or per day" required></div>
+          <div class="col-md-6"><label class="form-label small text-secondary mb-1" for="qa-shifts">Shifts per day</label>
+            <select class="form-select" id="qa-shifts" name="shifts_per_day"><option value="1">1 (normal post)</option><option value="2">2 (12 hrs each)</option><option value="3">3 (8 hrs each, 24-hour point)</option><option value="4">4</option></select>
+            <div class="form-text">Security guards, sweepers etc.: a 24-hour point = 1 post × 3 shifts = 3 people.</div></div>
+          <div class="col-md-6"><div class="form-check mt-4"><input type="hidden" name="man_day_rate" value="0"><input class="form-check-input" type="checkbox" name="man_day_rate" value="1" id="qa-mdr"><label class="form-check-label" for="qa-mdr">Rate is per man-day (billed rate × days worked)</label></div></div>
         </div>
       </div>
       <div class="modal-footer">

@@ -32,7 +32,7 @@ final class SalaryPayoutSheet
         $billLines = $sheet->entries->sortBy('employee.name')->values()->map(function ($entry) use ($daily, $days) {
             $paid = number_format((float) $entry->paid_days, 1, '.', '');
 
-            return $daily ? BillLine::daily($entry->employee->name, $entry->employee->rate(), $paid, $entry)
+            return $daily || $entry->employee->post?->man_day_rate ? BillLine::daily($entry->employee->name, $entry->employee->rate(), $paid, $entry)
                 : BillLine::monthly($entry->employee->name, $entry->employee->rate(), $days, $paid, $entry);
         })->all();
         $calc = new GemBillCalculator('0', '0', roundEachPerson: true);   // salaries in whole rupees

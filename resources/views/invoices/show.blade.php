@@ -55,10 +55,19 @@
           <thead><tr><th>Sl.</th><th>Name</th><th>Post</th><th class="num">Rate</th>@if($invoice->billing_type === 'monthly')<th class="num">Days in month</th>@endif<th class="num">Paid days</th><th class="num">Amount</th></tr></thead>
           <tbody>@foreach($invoice->lines as $l)
             @php($exit = $l->employee?->exitIn($invoice->month))
-            <tr @class(['table-danger' => $exit])><td>{{ $loop->iteration }}</td><td>{{ $l->employee_name }}@if($exit)<div><span class="badge text-bg-danger">Resigned · last day {{ $exit->format('d.m.Y') }}</span></div>@endif</td><td>{{ $l->designation }}</td><td class="num">{{ inr($l->rate) }}{{ $l->rate_type === 'daily' ? '/day' : '' }}</td>
+            <tr @class(['table-danger' => $exit])><td>{{ $loop->iteration }}</td><td>{{ $l->employee_name }}@if($exit)<div><span class="badge text-bg-danger">Resigned · last day {{ $exit->format('d.m.Y') }}</span></div>@endif</td><td>{{ $l->designation }}</td><td class="num">{{ inr($l->rate) }}{{ $l->rate_type === 'daily' ? ($l->employee?->post?->man_day_rate ? '/man-day' : '/day') : '' }}</td>
               @if($invoice->billing_type === 'monthly')<td class="num">{{ $l->days_in_month }}</td>@endif<td class="num">{{ rtrim(rtrim((string) $l->paid_days, '0'), '.') }}</td><td class="num">{{ inr($l->amount, true) }}</td></tr>
           @endforeach</tbody>
         </table></div>
+        @php($manDays = \App\Services\Billing\ManDays::forInvoice($invoice))
+        @if($manDays)
+          {{-- Man-days of shift posts (owner, 2 Dec 2026). --}}
+          <div class="border-top p-3"><div class="fw-semibold mb-2"><i class="bi bi-clock-history me-1 text-primary"></i>Man-days</div>
+            <table class="table table-sm wo-table m-0"><thead><tr><th>Post</th><th class="num">Posts × shifts</th><th class="num">Man-days sanctioned</th><th class="num">Man-days worked</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead>
+            <tbody>@foreach($manDays as $m)<tr @class(['table-danger' => $m['over']])><td>{{ $m['designation'] }}@if($m['over'])<span class="badge text-bg-danger ms-1">more than sanctioned</span>@endif</td>
+              <td class="num">{{ $m['posts'] }} × {{ $m['shifts'] }} = {{ $m['people'] }}</td><td class="num">{{ $m['sanctioned'] }}</td><td class="num">{{ $m['worked'] }}</td>
+              <td class="num">{{ inr($m['rate'], true) }}{{ $m['perManDay'] ? '/man-day' : '' }}</td><td class="num">{{ inr($m['amount'], true) }}</td></tr>@endforeach</tbody></table></div>
+        @endif
       </div>
       @include('payments._box', ['bills' => collect([$invoice])])
     </div>

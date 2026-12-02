@@ -36,7 +36,7 @@ class ClientController extends Controller
             'contracts' => \App\Models\GemContract::query()->when($agencyId, fn ($q, $id) => $q->where('agency_id', $id))->count(),
             'active' => \App\Models\GemContract::query()->when($agencyId, fn ($q, $id) => $q->where('agency_id', $id))->where('status', 'active')->count(),
             'employees' => \App\Models\Employee::query()->when($agencyId, fn ($q, $id) => $q->where('agency_id', $id))->whereIn('status', ['active', 'notice'])->count(),
-            'sanctioned' => (int) \App\Models\Post::query()->when($agencyId, fn ($q, $id) => $q->whereHas('project.contract', fn ($c) => $c->where('agency_id', $id)))->sum('sanctioned_qty'),
+            'sanctioned' => (int) \App\Models\Post::query()->when($agencyId, fn ($q, $id) => $q->whereHas('project.contract', fn ($c) => $c->where('agency_id', $id)))->sum(\Illuminate\Support\Facades\DB::raw(\App\Models\Post::PEOPLE_SQL)),
         ];
 
         return view('clients.index', ['clients' => $clients, 'agencies' => Agency::query()->orderBy('name')->get(), 'blockTotals' => $blockTotals, 'kpi' => $kpi]);

@@ -56,7 +56,7 @@
         <td class="c" style="vertical-align:bottom">1</td>
         <td class="c" style="vertical-align:bottom">{{ rtrim(rtrim((string) $l->paid_days, '0'), '.') }}</td>
         <td class="c" style="vertical-align:bottom">{{ $rs($perDay) }}</td>
-        <td class="c" style="vertical-align:bottom">{{ rtrim(rtrim(number_format((float) $l->rate, 2, '.', ''), '0'), '.') }}</td>
+        <td class="c" style="vertical-align:bottom">{{ rtrim(rtrim(number_format((float) $l->rate, 2, '.', ''), '0'), '.') }}{{ $l->rate_type === 'daily' && ! $daily ? ($l->employee?->post?->man_day_rate ? '/man-day' : '/day') : '' }}</td>
         <td class="r" style="vertical-align:bottom">{{ $rs($l->amount) }}</td></tr>
     @endforeach
     <tr><td class="c">add</td><td class="b i">Total Monthly Wages</td><td class="c">{{ $invoice->lines->count() }}</td><td class="c">{{ rtrim(rtrim(number_format($days, 1, '.', ''), '0'), '.') }}</td><td></td><td></td><td class="r b i">{{ $rs($invoice->wages) }}</td></tr>
@@ -75,6 +75,15 @@
   </tbody>
 </table>
 <div class="c b i sans" style="margin-top:4px">({{ $invoice->amountInWords() }})</div>
+@php($manDays = \App\Services\Billing\ManDays::forInvoice($invoice))
+@if($manDays)
+  {{-- Man-days of shift posts (owner, 2 Dec 2026): posts x shifts x days = man-days sanctioned, against man-days worked. --}}
+  <table class="sans" style="margin-top:4px;font-size:{{ max(6, 9 - $d) }}px">
+    <tr><th>Man-days ({{ $invoice->month->format('M-Y') }})</th><th class="c">Posts × shifts</th><th class="c">Man-days sanctioned</th><th class="c">Man-days worked</th><th class="r">Rate</th><th class="r">Amount</th></tr>
+    @foreach($manDays as $m)<tr><td>{{ $m['designation'] }}@if($m['over']) <b style="color:#b02a37">(more than sanctioned)</b>@endif</td><td class="c">{{ $m['posts'] }} × {{ $m['shifts'] }}</td>
+      <td class="c">{{ $m['sanctioned'] }}</td><td class="c">{{ $m['worked'] }}</td><td class="r">{{ $m['rate'] }}{{ $m['perManDay'] ? ' per man-day' : '' }}</td><td class="r">{{ $m['amount'] }}</td></tr>@endforeach
+  </table>
+@endif
 <table class="nb" style="margin-top:{{ $fit['gap'] }}px;page-break-inside:avoid"><tr>
   <td style="vertical-align:bottom;font-size:{{ max(6, 12 - $d) }}px">@if($pi)Kindly Attention {{ $pi }} (P.I)@endif</td>
   <td style="width:34%;padding:0"><table><tr><td class="r b i sans" style="border:2px solid #111;padding:6px 8px">

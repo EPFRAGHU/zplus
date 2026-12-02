@@ -51,7 +51,7 @@
         <b>{{ $posts->first()?->designation ?? $post }}</b>
         <span>in {{ $inProjects->count() }} {{ \Illuminate\Support\Str::plural('project', $inProjects->count()) }}:</span>
         @foreach($inProjects as $pj)<span class="wo-code">{{ $pj->code }}</span>@endforeach
-        <span class="ms-md-2">{{ $posts->sum('sanctioned_qty') }} sanctioned · {{ $posts->sum('active_employees_count') }} filled</span>
+        <span class="ms-md-2">{{ $posts->sum(fn ($p) => $p->capacity()) }} sanctioned · {{ $posts->sum('active_employees_count') }} filled</span>
         @can('billing')<a class="ms-auto btn btn-sm wo-btn-blue" href="{{ route('reports.post-wise', ['post' => $posts->first()?->designation ?? $post]) }}"><i class="bi bi-receipt me-1"></i>Post-wise sub-bills</a>@endcan
       </div>
     @endif
@@ -59,8 +59,8 @@
     {{-- One card per project, open by default, with its posts in a table. --}}
     @forelse($posts->groupBy('project_id') as $projectPosts)
       @php($pj = $projectPosts->first()->project) @php($k = $pj->contract)
-      @php($sanc = $projectPosts->sum('sanctioned_qty')) @php($fill = $projectPosts->sum(fn ($p) => min($p->active_employees_count, $p->sanctioned_qty)))
-      @php($over = $projectPosts->sum(fn ($p) => max(0, $p->active_employees_count - $p->sanctioned_qty)))
+      @php($sanc = $projectPosts->sum(fn ($p) => $p->capacity())) @php($fill = $projectPosts->sum(fn ($p) => min($p->active_employees_count, $p->capacity())))
+      @php($over = $projectPosts->sum(fn ($p) => max(0, $p->active_employees_count - $p->capacity())))
       <article class="wo-card">
         <div class="wo-row">
           <button type="button" class="wo-toggle" data-bs-toggle="collapse" data-bs-target="#pp-{{ $pj->id }}" aria-expanded="true" aria-controls="pp-{{ $pj->id }}">
@@ -85,14 +85,14 @@
             <thead><tr><th>Designation</th><th class="num">Sanctioned</th><th class="num">Filled</th><th class="num">Vacant</th><th class="num">Rate</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
             @foreach($projectPosts as $p)
-              @php($extra = (int) $p->active_employees_count - (int) $p->sanctioned_qty)
-              <tr @class(['wo-over' => $extra > 0, 'wo-full' => $extra === 0 && $p->sanctioned_qty > 0, 'wo-vacant' => $extra < 0])>
-                <td class="fw-semibold">{{ $p->designation }}</td>
-                <td class="num">{{ $p->sanctioned_qty }}</td>
+              @php($extra = (int) $p->active_employees_count - $p->capacity())
+              <tr @class(['wo-over' => $extra > 0, 'wo-full' => $extra === 0 && $p->capacity() > 0, 'wo-vacant' => $extra < 0])>
+                <td class="fw-semibold">{{ $p->designation }}@if($p->man_day_rate)<span class="badge text-bg-light border ms-1" title="Rate per man-day">per man-day</span>@endif</td>
+                <td class="num" @if($p->hasShifts()) title="{{ $p->capacity() }} people a day" @endif>{{ $p->sanctionedLabel() }}</td>
                 <td class="num"><x-names-pop :class="$extra > 0 ? 'n-over' : ($extra < 0 ? 'n-vacant' : 'n-full')" :title="'Staff on '.$p->designation.' ('.$pj->code.')'"
                   :items="$p->activeEmployees->map(fn ($e) => ['text' => $e->name, 'url' => route('employees.show', $e), 'sub' => $e->emp_code])">{{ $p->active_employees_count }}</x-names-pop></td>
                 <td class="num">@if($extra > 0)<span class="badge text-bg-danger">{{ $extra }} over</span>@else{{ max(0, -$extra) ?: '—' }}@endif</td>
-                <td class="num">{{ inr($p->rate) }}{{ $k->billing_type === 'daily' ? '/day' : '' }}</td>
+                <td class="num">{{ inr($p->rate) }}{{ $p->man_day_rate ? '/man-day' : ($k->billing_type === 'daily' ? '/day' : '') }}</td>
                 <td class="text-end text-nowrap">@can('manage-masters')<a class="btn btn-sm wo-btn-blue" href="{{ route('contracts.show', $k) }}#edit-post{{ $p->id }}"><i class="bi bi-pencil me-1"></i>Edit</a>@endcan
                   <a class="btn btn-sm wo-btn-line" href="{{ route('posts.index', ['post' => $p->designation]) }}" title="This post in every project"><i class="bi bi-funnel"></i></a></td>
               </tr>

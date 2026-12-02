@@ -36,18 +36,18 @@ class PostController extends Controller
         $designations = Post::query()->pluck('designation')->groupBy(fn ($d) => self::postKey($d))->map->first()->sort()->values();
 
         // Tabs in the Work Orders style (owner, 23 Nov 2026): all posts, posts with vacancies, fully filled posts.
-        $counts = ['all' => $posts->count(), 'vacant' => $posts->filter(fn ($p) => $p->active_employees_count < $p->sanctioned_qty)->count()];
+        $counts = ['all' => $posts->count(), 'vacant' => $posts->filter(fn ($p) => $p->active_employees_count < $p->capacity())->count()];
         $counts['filled'] = $counts['all'] - $counts['vacant'];
         // More staff placed than sanctioned (owner, 22 Nov 2026): highlighted in red and given a tab of their own.
-        $counts['over'] = $posts->filter(fn ($p) => $p->active_employees_count > $p->sanctioned_qty)->count();
+        $counts['over'] = $posts->filter(fn ($p) => $p->active_employees_count > $p->capacity())->count();
         $tab = in_array($request->input('tab'), ['vacant', 'filled', 'over'], true) ? $request->input('tab') : 'all';
         $figures = ['posts' => $posts->count(), 'projects' => $posts->pluck('project_id')->unique()->count(),
-            'sanctioned' => $posts->sum('sanctioned_qty'), 'filled' => $posts->sum(fn ($p) => min($p->active_employees_count, $p->sanctioned_qty))];
-        $figures['over'] = $posts->sum(fn ($p) => max(0, $p->active_employees_count - $p->sanctioned_qty));
+            'sanctioned' => $posts->sum(fn ($p) => $p->capacity()), 'filled' => $posts->sum(fn ($p) => min($p->active_employees_count, $p->capacity()))];
+        $figures['over'] = $posts->sum(fn ($p) => max(0, $p->active_employees_count - $p->capacity()));
         $posts = match ($tab) {
-            'vacant' => $posts->filter(fn ($p) => $p->active_employees_count < $p->sanctioned_qty)->values(),
-            'filled' => $posts->filter(fn ($p) => $p->active_employees_count >= $p->sanctioned_qty)->values(),
-            'over' => $posts->filter(fn ($p) => $p->active_employees_count > $p->sanctioned_qty)->values(),
+            'vacant' => $posts->filter(fn ($p) => $p->active_employees_count < $p->capacity())->values(),
+            'filled' => $posts->filter(fn ($p) => $p->active_employees_count >= $p->capacity())->values(),
+            'over' => $posts->filter(fn ($p) => $p->active_employees_count > $p->capacity())->values(),
             default => $posts,
         };
 
@@ -81,7 +81,9 @@ class PostController extends Controller
             'pi_name' => ['nullable', 'string', 'max:255'],
             'designation' => ['required', 'string', 'max:255'],
             'sanctioned_qty' => ['required', 'integer', 'min:1', 'max:999'],
+            'shifts_per_day' => ['nullable', 'integer', 'min:1', 'max:4'],
             'rate' => ['required', 'numeric', 'min:0', 'max:9999999', 'decimal:0,2'],
+            'man_day_rate' => ['nullable', 'boolean'],
         ], [
             'client_id.required' => 'Choose the client first.',
             'gem_contract_id.required_if' => 'Choose the GeM contract, or switch to "New contract".',
@@ -98,7 +100,7 @@ class PostController extends Controller
 
             return response()->json(['post' => [
                 'id' => $post->id, 'agency_id' => $k->agency_id, 'client_id' => $k->client_id,
-                'label' => $k->contract_no.' · '.$post->label().' (0/'.$post->sanctioned_qty.' filled)',
+                'label' => $k->contract_no.' · '.$post->label().' (0/'.$post->capacity().' filled)',
             ]], 201);
         }
 
@@ -130,8 +132,9 @@ class PostController extends Controller
         $data = $this->validated($request);
         // Lowering the sanctioned number below the staff already on the post would over-fill it (owner, 22 Nov 2026).
         $taken = app(\App\Services\Masters\PostCapacity::class)->taken($post);
-        if ((int) $data['sanctioned_qty'] < (int) $post->sanctioned_qty && (int) $data['sanctioned_qty'] < $taken) {
-            return back()->withInput()->withErrors(['sanctioned_qty' => "{$taken} staff are on this post or waiting for approval, so the sanctioned number cannot go below {$taken}. Move someone off the post or set them Inactive first."]);
+        $newPeople = (int) $data['sanctioned_qty'] * max(1, (int) $data['shifts_per_day']);
+        if ($newPeople < $post->capacity() && $newPeople < $taken) {
+            return back()->withInput()->withErrors(['sanctioned_qty' => "{$taken} staff are on this post or waiting for approval, so posts × shifts cannot go below {$taken}. Move someone off the post or set them Inactive first."]);
         }
         try {
             $held = app(\App\Services\Approvals\StaffChanges::class)->updatePost($post, $data, $request->user());
@@ -155,10 +158,16 @@ class PostController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'designation' => ['required', 'string', 'max:255'],
             'sanctioned_qty' => ['required', 'integer', 'min:0', 'max:999'],
+            'shifts_per_day' => ['nullable', 'integer', 'min:1', 'max:4'],
             'rate' => ['required', 'numeric', 'min:0', 'max:9999999', 'decimal:0,2'],
+            'man_day_rate' => ['nullable', 'boolean'],
         ]);
+        $data['shifts_per_day'] = (int) ($data['shifts_per_day'] ?? 1) ?: 1;   // man-days (owner, 2 Dec 2026)
+        $data['man_day_rate'] = $request->boolean('man_day_rate');
+
+        return $data;
     }
 }

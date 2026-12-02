@@ -167,7 +167,7 @@ final class EmployeeSheet extends MasterSheet
         if ($post && ! $errors && \App\Services\Masters\PostCapacity::placing($existing, ['post_id' => $post->id, 'status' => $v['status'] ?: ($existing?->status ?? 'active')])) {
             $capacity = app(\App\Services\Masters\PostCapacity::class);
             $taken = $capacity->taken($post, $existing) + ($this->planned[$post->id] ?? 0);
-            if ($taken + 1 > (int) $post->sanctioned_qty) {
+            if ($taken + 1 > $post->capacity()) {
                 $errors[] = $capacity->fullMessage($post, $taken);
             } else {
                 $this->planned[$post->id] = ($this->planned[$post->id] ?? 0) + 1;

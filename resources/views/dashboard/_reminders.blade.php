@@ -31,7 +31,7 @@
         <span class="text-secondary">– ask the client about extension / a new contract, or set it Closed.</span></li>
     @endforeach
     @foreach($overPosts as $p)
-      <li class="list-group-item"><i class="bi bi-people text-danger me-1"></i>{{ $p->active_employees_count }} staff on post <b>{{ $p->designation }}</b> ({{ $p->project->code }}, work order <a class="mono" href="{{ route('contracts.show', $p->project->contract) }}">{{ $p->project->contract->contract_no }}</a>), sanctioned only {{ $p->sanctioned_qty }}.</li>
+      <li class="list-group-item"><i class="bi bi-people text-danger me-1"></i>{{ $p->active_employees_count }} staff on post <b>{{ $p->designation }}</b> ({{ $p->project->code }}, work order <a class="mono" href="{{ route('contracts.show', $p->project->contract) }}">{{ $p->project->contract->contract_no }}</a>), sanctioned only {{ $p->capacity() }}.</li>
     @endforeach
   </ul>
   @endif

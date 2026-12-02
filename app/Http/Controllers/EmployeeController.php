@@ -134,7 +134,7 @@ class EmployeeController extends Controller
         $project = $employee->post->project;
         $contract = $project->contract;
         $rate = $employee->rate();
-        $daily = $contract->billing_type === 'daily';
+        $daily = $contract->billing_type === 'daily' || $employee->post->man_day_rate;   // man-day posts are paid per day too
         $cuts = $daily ? null : app(\App\Services\Payroll\SalaryPayoutSheet::class)->deductions(\App\Support\Money::toPaise((string) $rate),
             (bool) $employee->pf_applicable, (bool) $employee->esic_applicable, (bool) ($employee->tds_applicable ?? true));
 

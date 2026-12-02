@@ -11,7 +11,7 @@
   </div>
   <div class="wo-kpis">
     <div class="wo-kpi k-blue"><i class="bi bi-diagram-3"></i><div><div class="l">Projects</div><div class="v">{{ $contract->projects->count() }}</div></div></div>
-    <div class="wo-kpi k-green"><i class="bi bi-people"></i><div><div class="l">Posts filled / sanctioned</div><div class="v">{{ $contract->projects->flatMap->posts->sum(fn ($p) => $p->activeEmployees->count()) }} <small>/ {{ $contract->projects->flatMap->posts->sum('sanctioned_qty') }}</small></div></div></div>
+    <div class="wo-kpi k-green"><i class="bi bi-people"></i><div><div class="l">Posts filled / sanctioned</div><div class="v">{{ $contract->projects->flatMap->posts->sum(fn ($p) => $p->activeEmployees->count()) }} <small>/ {{ $contract->projects->flatMap->posts->sum(fn ($p) => $p->capacity()) }}</small></div></div></div>
     <div class="wo-kpi k-violet"><i class="bi bi-receipt"></i><div><div class="l">Sub-bills, {{ $month->format('M Y') }}</div><div class="v" style="font-size:1.2rem">{{ $subBills->count() }} <small>· {{ inr($subBills->sum(fn ($b) => (float) $b->rounded_total)) }}</small></div></div></div>
     <div class="wo-kpi k-amber"><i class="bi bi-currency-rupee"></i><div><div class="l">Billed to date</div><div class="v" style="font-size:1.2rem">{{ inr((float) \App\Models\Invoice::query()->where('gem_contract_id', $contract->id)->sum('rounded_total')) }}@if($contract->contract_value !== null)<small> of {{ inr($contract->contract_value) }}</small>@endif</div></div></div>
     <div class="wo-kpi k-red"><i class="bi bi-calendar-event"></i><div><div class="l">Service period ends</div><div class="v"><span style="font-size:1.05rem">{{ $contract->end_date?->format('d M Y') ?? '—' }}</span></div></div></div>
@@ -147,10 +147,11 @@
           {{-- Over-filled posts in red; names that repeat on the post (capitals and Dr./Mr./Mrs./Ms. ignored) flagged as possible duplicates (owner, 22 Nov 2026). --}}
           @php($nameKey = fn ($name) => preg_replace('/\s+/', ' ', trim(preg_replace('/^(dr|mr|mrs|ms|miss|shri|smt)\.?\s+/i', '', mb_strtolower(trim($name))))))
           @php($repeats = $post->activeEmployees->countBy(fn ($e) => $nameKey($e->name))->filter(fn ($c) => $c > 1))
-          <tr @class(['wo-over' => $n > (int) $post->sanctioned_qty, 'wo-full' => $n === (int) $post->sanctioned_qty && $n > 0, 'wo-vacant' => $n < (int) $post->sanctioned_qty])>
-            <td class="fw-semibold">{{ $post->designation }}</td><td class="num">{{ $post->sanctioned_qty }}</td><td class="num">{{ inr($post->rate) }}</td>
+          @php($cap = $post->capacity())
+          <tr @class(['wo-over' => $n > $cap, 'wo-full' => $n === $cap && $n > 0, 'wo-vacant' => $n < $cap])>
+            <td class="fw-semibold">{{ $post->designation }}@if($post->hasShifts() || $post->man_day_rate)<div class="small text-secondary">{{ $post->hasShifts() ? $post->shifts_per_day.' shifts a day = '.$cap.' people' : '' }}{{ $post->hasShifts() && $post->man_day_rate ? ' · ' : '' }}{{ $post->man_day_rate ? 'billed per man-day' : '' }}</div>@endif</td><td class="num">{{ $post->sanctionedLabel() }}</td><td class="num">{{ inr($post->rate) }}{{ $post->man_day_rate ? ' /man-day' : '' }}</td>
             <td>@forelse($post->activeEmployees as $e)<a href="{{ route('employees.show', $e) }}" class="me-2">{{ $e->name }}</a>@if($repeats->has($nameKey($e->name)))<span class="badge text-bg-warning me-2" title="Another employee on this post has the same name: probably entered twice">same name?</span>@endif @empty<span class="text-secondary">—</span>@endforelse</td>
-            <td>@if($n < $post->sanctioned_qty)<span class="badge text-bg-warning">{{ $post->sanctioned_qty - $n }} due</span>@elseif($n > $post->sanctioned_qty)<span class="badge text-bg-danger">{{ $n - $post->sanctioned_qty }} over</span>@else<span class="text-secondary small">Filled</span>@endif</td>
+            <td>@if($n < $cap)<span class="badge text-bg-warning">{{ $cap - $n }} due</span>@elseif($n > $cap)<span class="badge text-bg-danger">{{ $n - $cap }} over</span>@else<span class="text-secondary small">Filled</span>@endif</td>
             <td class="text-end text-nowrap">@can('manage-masters')
               <button class="btn btn-sm btn-link" data-bs-toggle="collapse" data-bs-target="#edit-post{{ $post->id }}">Edit</button>
               <form method="post" action="{{ route('posts.destroy', $post) }}" class="d-inline" onsubmit="return confirm('Remove this post?')">@csrf @method('delete')<button class="btn btn-sm btn-link text-danger">Remove</button></form>

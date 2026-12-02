@@ -43,7 +43,7 @@ class DashboardController extends Controller
             ->when($clientId, fn ($q) => $q->where('client_id', $clientId))
             ->when($narrowed, fn ($q) => $q->whereHas('post.project', $byProject));
 
-        $sanctioned = (int) Post::query()->whereHas('project', $byProject)->sum('sanctioned_qty');
+        $sanctioned = (int) Post::query()->whereHas('project', $byProject)->sum(\Illuminate\Support\Facades\DB::raw(Post::PEOPLE_SQL));
         $filled = $employees()->whereNotNull('post_id')->count();
 
         return view('dashboard', [
@@ -81,7 +81,7 @@ class DashboardController extends Controller
             'ending' => $contracts()->with('agency', 'client')->where('status', 'active')->whereNotNull('end_date')
                 ->where('end_date', '<=', now()->addDays(30)->toDateString())->orderBy('end_date')->get(),
             'overPosts' => Post::query()->whereHas('project', $byProject)->with('project.contract')->withCount('activeEmployees')->get()
-                ->filter(fn ($p) => $p->active_employees_count > $p->sanctioned_qty)->values(),
+                ->filter(fn ($p) => $p->active_employees_count > $p->capacity())->values(),
             'summary' => $this->summary($agencyId, $clientId, $month),
             'projectRows' => $this->projectRows($projects(), $month),
         ]);
@@ -118,7 +118,7 @@ class DashboardController extends Controller
     private function projectRows(Builder $projects, string $month)
     {
         $rows = $projects->with(['contract.agency', 'contract.client', 'attendanceSheets' => fn ($q) => $q->where('month', $month)->with('invoice')])
-            ->withSum('posts as sanctioned', 'sanctioned_qty')
+            ->withSum('posts as sanctioned', \Illuminate\Support\Facades\DB::raw(Post::PEOPLE_SQL))
             ->withCount(['employees as staff' => fn ($q) => $q->whereIn('employees.status', ['active', 'notice'])])
             ->get();
         $billed = Invoice::query()->whereIn('project_id', $rows->pluck('id'))->whereYear('month', now()->year)
@@ -154,7 +154,7 @@ class DashboardController extends Controller
         $sanctioned = Post::query()->join('projects', 'projects.id', '=', 'posts.project_id')
             ->join('gem_contracts', 'gem_contracts.id', '=', 'projects.gem_contract_id')
             ->whereIn('gem_contracts.client_id', $ids)->groupBy('gem_contracts.client_id')
-            ->selectRaw('gem_contracts.client_id, sum(posts.sanctioned_qty) as total')->pluck('total', 'client_id');
+            ->selectRaw('gem_contracts.client_id, sum(posts.sanctioned_qty * posts.shifts_per_day) as total')->pluck('total', 'client_id');
         $invoiceTotals = fn ($q) => Invoice::query()->join('gem_contracts', 'gem_contracts.id', '=', 'invoices.gem_contract_id')
             ->whereIn('gem_contracts.client_id', $ids)->tap($q)->groupBy('gem_contracts.client_id')
             ->selectRaw('gem_contracts.client_id, sum(invoices.rounded_total) as total')->pluck('total', 'client_id');

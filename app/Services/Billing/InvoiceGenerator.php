@@ -104,7 +104,8 @@ final class InvoiceGenerator
         foreach ($sheet->entries as $entry) {
             $e = $entry->employee;
             $paid = number_format((float) $entry->paid_days, 1, '.', '');
-            $lines[] = $contract->isDaily()
+            // Day rate for the whole work order, or for a post billed per man-day (owner, 2 Dec 2026).
+            $lines[] = $contract->isDaily() || $e->post?->man_day_rate
                 ? BillLine::daily($e->name, $e->rate(), $paid, $entry, (bool) $e->pf_applicable, (bool) $e->esic_applicable)
                 : BillLine::monthly($e->name, $e->rate(), $daysInMonth, $paid, $entry, (bool) $e->pf_applicable, (bool) $e->esic_applicable);
         }

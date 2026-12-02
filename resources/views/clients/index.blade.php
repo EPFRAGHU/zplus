@@ -69,7 +69,7 @@
           <td class="mono small">{{ $k->contract_no }}</td>
           <td class="small">{{ $k->isDaily() ? 'Daily rate' : 'Monthly rate' }}</td>
           <td class="num">{{ $k->projects_count }}</td>
-          <td class="num">{{ $kPosts->sum('active_employees_count') }} / {{ $kPosts->sum('sanctioned_qty') }}</td>
+          <td class="num">{{ $kPosts->sum('active_employees_count') }} / {{ $kPosts->sum(fn ($p) => $p->capacity()) }}</td>
           <td><x-status :value="$k->status" /></td>
           <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ route('contracts.show', $k) }}">Open</a></td>
         </tr>
