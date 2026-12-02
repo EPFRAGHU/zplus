@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.70.2', 'date' => '2026-12-02 15:22', 'title' => 'Sub-bills list shows project short codes', 'type' => 'fix', 'notes' => [
+            'The Project column of the Sub-bills list shows the project\'s short code (e.g. HTA, MPH) instead of the full title, so each bill is one line; hover over it to see the full name',
+        ]],
         ['version' => '2.70.1', 'date' => '2026-12-02 15:11', 'title' => 'Approval in its own column', 'type' => 'fix', 'notes' => [
             'On the Sub-bills and Tax Invoices lists the owner approval now has its own "Approval" column next to Status, so Draft and Approved sit side by side on one line',
         ]],

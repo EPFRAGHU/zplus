@@ -149,7 +149,7 @@
       @endif
       @php($openGroup = $i)
       <tr><td class="text-nowrap"><a class="mono" href="{{ route('invoices.show', $i) }}">{{ $i->invoice_no }}</a></td>
-        <td><span class="fw-semibold">{{ $i->project->name }}</span>@if($i->project->pi_name) <div class="small text-secondary">PI: {{ $i->project->pi_name }}</div> @endif</td>
+        <td class="text-nowrap" title="{{ $i->project->name }}"><span class="wo-code">{{ $i->project->code ?: \Illuminate\Support\Str::limit($i->project->name, 18) }}</span>@if($i->project->pi_name) <div class="small text-secondary">PI: {{ \Illuminate\Support\Str::limit($i->project->pi_name, 22) }}</div> @endif</td>
         <td class="text-nowrap">{{ $i->month->format('M Y') }}</td>
         {{-- How many employees the bill is worked out for; click to see them (owner, 22 Nov 2026). --}}
         <td class="text-center"><x-names-pop class="n-full" :title="'Staff on '.$i->invoice_no"
@@ -158,7 +158,7 @@
         <td class="num">{{ $money($i->service_charge) }}</td><td class="num">{{ $money($i->taxable) }}</td>
         <td class="num">{{ $money($i->cgst) }}</td><td class="num">{{ $money($i->sgst) }}</td>@if($igst)<td class="num">{{ $money($i->igst) }}</td>@endif
         <td class="num fw-semibold">{{ $money($i->rounded_total) }}</td>
-        <td><x-status :value="$i->status" />@if($i->tax_invoice_id) <div class="small"><a href="{{ route('tax-invoices.show', $i->tax_invoice_id) }}">In tax invoice</a></div>@endif</td><td><x-approval-badge type="sub_bill" :subject="$i" /></td></tr>
+        <td class="text-nowrap"><x-status :value="$i->status" />@if($i->tax_invoice_id) <div class="small"><a href="{{ route('tax-invoices.show', $i->tax_invoice_id) }}">In tax invoice</a></div>@endif</td><td><x-approval-badge type="sub_bill" :subject="$i" /></td></tr>
     @empty
       <tr><td colspan="{{ $cols }}" class="text-center text-secondary py-4">No bills match. Bills appear here after you click <b>Make bill</b> on a locked month.</td></tr>
     @endforelse

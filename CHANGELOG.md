@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.70.2 (2026-12-02): Sub-bills list shows project short codes
+
+- The Project column of the Sub-bills list shows the project's short code (e.g. HTA, MPH) instead of the full title, so each bill is one line; hover over it to see the full name
+
 ## 2.70.1 (2026-12-02): Approval in its own column
 
 - On the Sub-bills and Tax Invoices lists the owner approval now has its own "Approval" column next to Status, so Draft and Approved sit side by side on one line
