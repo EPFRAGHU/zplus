@@ -27,6 +27,11 @@ class InvoiceController extends Controller
 
     public function index(Request $request): View
     {
+        // Opens on last month (owner, 2 Dec 2026: in December show November, in January December). "Any month" in the
+        // picker sends an empty month and still shows every month.
+        if (! $request->has('month')) {
+            $request->merge(['month' => now('Asia/Kolkata')->subMonthNoOverflow()->format('Y-m')]);
+        }
         $agencyId = $request->integer('agency') ?: null;
         $clientId = $request->integer('client') ?: null;
         $filtered = Invoice::query()

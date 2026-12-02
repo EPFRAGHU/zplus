@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.63.2 (2026-12-02): Sub-bills list opens on last month
+
+- The Sub-bills page now opens on the previous month (in December it shows November, in January December) instead of "Any month"
+- Choose "Any month" in the month picker to see every month, as before; the other filters are unchanged
+
 ## 2.63.1 (2026-12-02): Send for approval works for projects with very long titles
 
 - Sending a month for approval failed with "Data too long for column 'label'" when the project's name is a long research title (e.g. the PreVenTB project): the approval's description is now shortened to 255 characters with "…"

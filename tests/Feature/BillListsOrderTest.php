@@ -38,7 +38,7 @@ class BillListsOrderTest extends TestCase
 
     public function test_sub_bills_are_grouped_by_contract_in_serial_order(): void
     {
-        $html = $this->actingAs($this->dev)->get('/invoices')->assertOk()->getContent();
+        $html = $this->actingAs($this->dev)->get('/invoices?month=')->assertOk()->getContent();
         $numbers = Invoice::query()->orderBy('invoice_no')->pluck('invoice_no')->all();
         $this->assertCount(3, $numbers);
         $positions = array_map(fn ($n) => strpos($html, '>'.$n.'</a>'), $numbers);
@@ -131,5 +131,17 @@ class BillListsOrderTest extends TestCase
 
         $this->get('/invoices?month=2026-10&agency='.$agency->id)->assertSee(route('month-documents.zip', ['agency' => $agency->id, 'month' => '2026-10', 'contract' => $second->id]));
         $this->get(route('month-documents.zip', ['agency' => $agency->id, 'month' => '2026-10', 'contract' => $second->id]))->assertOk()->assertHeader('content-type', 'application/zip');
+    }
+
+    /** Owner, 2 Dec 2026: the Sub-bills list opens on last month; "Any month" (empty) shows every month. */
+    public function test_sub_bills_open_on_last_month(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-20 10:00', 'Asia/Kolkata'));
+        $page = $this->actingAs($this->dev)->get('/invoices')->assertOk();
+        $page->assertSee('October 2026');                                 // the month picker shows last month
+        $this->assertStringContainsString('name="month" value="2026-10"', $page->getContent());
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2027-01-05 10:00', 'Asia/Kolkata'));
+        $this->assertStringContainsString('name="month" value="2026-12"', $this->get('/invoices')->getContent(), 'in January: December');
+        $this->assertStringContainsString('Any month', $this->get('/invoices?month=')->getContent());
     }
 }

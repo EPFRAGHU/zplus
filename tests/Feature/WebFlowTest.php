@@ -184,9 +184,9 @@ class WebFlowTest extends TestCase
         $this->actingAs($admin)->get('/invoices')->assertOk()->assertSee('Ready to bill')->assertSee('ZPS')->assertSee('ICMR-NIHR (RMRCBB), Bhubaneswar');
         $this->post('/invoices', ['attendance_sheet_id' => $sheet->id]);
 
-        $this->get('/invoices')->assertSee('id="f-agency"', false)->assertSee('id="f-client"', false)->assertSee('ZP/001/26-27(MPH)');
-        $this->get('/invoices?agency='.$swh->id)->assertDontSee('ZP/001/26-27(MPH)');
-        $this->get('/invoices?agency='.$zps->id)->assertSee('ZP/001/26-27(MPH)');
+        $this->get('/invoices?month=')->assertSee('id="f-agency"', false)->assertSee('id="f-client"', false)->assertSee('ZP/001/26-27(MPH)');
+        $this->get('/invoices?month=&agency='.$swh->id)->assertDontSee('ZP/001/26-27(MPH)');
+        $this->get('/invoices?month=&agency='.$zps->id)->assertSee('ZP/001/26-27(MPH)');
         $this->get('/invoices/1')->assertSee('Agency:')->assertSee('M/S Z Plus Surakhya Seva')->assertSee('Client:');
     }
 
@@ -309,12 +309,12 @@ class WebFlowTest extends TestCase
         app(InvoiceGenerator::class)->generate($sheet->fresh(), $admin);
         $other = $mph->contract->projects()->create(['name' => 'Second Project', 'code' => 'SECOND']);
 
-        $this->actingAs($admin)->get('/invoices')->assertOk()
+        $this->actingAs($admin)->get('/invoices?month=')->assertOk()
             ->assertSee('<th>Bill no.</th><th>Project</th><th>Month</th><th class="text-center">Staff</th><th class="num">Wages</th>', false)   // work order heads its group; Staff column (22 Nov 2026)
             ->assertSee('GEMC-511687731718030</a>', false)->assertSee('PI: Dr. S. Kanungo')->assertSee('Total GEMC-511687731718030')
             ->assertSee('id="f-contract"', false)->assertSee('id="f-project"', false);
-        $this->get('/invoices?contract='.$mph->gem_contract_id)->assertSee('ZP/001/26-27(MPH)');
-        $this->get('/invoices?project='.$other->id)->assertDontSee('ZP/001/26-27(MPH)</a>', false);
+        $this->get('/invoices?month=&contract='.$mph->gem_contract_id)->assertSee('ZP/001/26-27(MPH)');
+        $this->get('/invoices?month=&project='.$other->id)->assertDontSee('ZP/001/26-27(MPH)</a>', false);
     }
 
     public function test_dashboard_shows_and_filters_by_contract_and_project(): void
@@ -377,7 +377,7 @@ class WebFlowTest extends TestCase
             app(InvoiceGenerator::class)->generate($sheet->fresh(), $user);
         }
 
-        $html = $this->actingAs($user)->get('/invoices')->assertOk()->getContent();
+        $html = $this->actingAs($user)->get('/invoices?month=')->assertOk()->getContent();
         $zps = strpos($html, '<b class="fs-6">M/S Z Plus Surakhya Seva</b>');
         $swh = strpos($html, '<b class="fs-6">SWACHHA</b>');
         $this->assertNotFalse($zps);
@@ -413,7 +413,7 @@ class WebFlowTest extends TestCase
         $service->lock($sheet, $admin, null);
         app(InvoiceGenerator::class)->generate($sheet->fresh(), $admin);
 
-        foreach (['/agencies', '/clients', '/contracts', '/posts', '/employees', '/attendance?month=2026-10', '/invoices'] as $url) {
+        foreach (['/agencies', '/clients', '/contracts', '/posts', '/employees', '/attendance?month=2026-10', '/invoices?month='] as $url) {
             $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
             if (! in_array($url, ['/agencies', '/contracts', '/posts', '/employees', '/attendance?month=2026-10'], true)) {   // agency details / Work Orders style cards instead (owner, 21 and 23 Nov 2026)
                 $this->assertStringContainsString('client-block', $html, "No client block on {$url}");
@@ -424,6 +424,6 @@ class WebFlowTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/@(else|endif|endforeach|endcan)\b/', strip_tags($html), "Stray template code on {$url}");
         }
         $this->get('/employees')->assertSee('2 employees · 2 placed on posts');
-        $this->get('/invoices')->assertSee('1 bill · ₹1,04,791 billed · ₹0 awaiting payment');
+        $this->get('/invoices?month=')->assertSee('1 bill · ₹1,04,791 billed · ₹0 awaiting payment');
     }
 }

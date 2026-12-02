@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.63.2', 'date' => '2026-12-02 08:57', 'title' => 'Sub-bills list opens on last month', 'type' => 'fix', 'notes' => [
+            'The Sub-bills page now opens on the previous month (in December it shows November, in January December) instead of "Any month"',
+            'Choose "Any month" in the month picker to see every month, as before; the other filters are unchanged',
+        ]],
         ['version' => '2.63.1', 'date' => '2026-12-02 08:32', 'title' => 'Send for approval works for projects with very long titles', 'type' => 'fix', 'notes' => [
             'Sending a month for approval failed with "Data too long for column \'label\'" when the project\'s name is a long research title (e.g. the PreVenTB project): the approval\'s description is now shortened to 255 characters with "…"',
             'Activity log descriptions are shortened the same way, so no entry is lost',
