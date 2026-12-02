@@ -105,6 +105,7 @@ class GemContract extends Model
     /** Dropdown text that tells work orders apart: one GeM bid can have several contracts. */
     public function pickLabel(): string
     {
-        return collect([$this->bid_no, $this->contract_no, $this->client?->short_code ?: $this->client?->name])->filter()->implode(' · ');
+        // Bid and contract number only (owner, 2 Dec 2026: the client's code, e.g. "SW/004/26-27", is not shown in the menus).
+        return collect([$this->bid_no, $this->contract_no])->filter()->unique()->implode(' · ');
     }
 }

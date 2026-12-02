@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.70.4 (2026-12-02): Work order menus without the client code
+
+- The Work order drop-down on every page (Sub-bills, Attendance, Employees, Posts, Dashboard, Payments received, Post-wise summary …) shows only the GeM bid and contract number, without the client's code (e.g. "SW/004/26-27") after it
+
 ## 2.70.3 (2026-12-02): Attendance list shows project short codes
 
 - The Attendance list has one Project column showing the short code (e.g. HTA, MPH) instead of a short-name column plus the full title, so each project is one line; hover over the code to see the full name

@@ -22,7 +22,7 @@
       <div class="wo-pick"><span>Month:</span><x-month-picker :value="$month->format('Y-m')" /></div>
       <label class="wo-pick"><span>Work order:</span>
         <select name="contract" class="form-select" data-ps="contract"><option value="">Choose…</option>
-          @foreach($contracts as $c)<option value="{{ $c->id }}" @selected($contract?->id === $c->id)>{{ $c->contract_no }} – {{ $c->client?->short_code ?: $c->client?->name }} ({{ $c->agency?->code }})</option>@endforeach</select></label>
+          @foreach($contracts as $c)<option value="{{ $c->id }}" @selected($contract?->id === $c->id)>{{ $c->contract_no }} ({{ $c->agency?->code }})</option>@endforeach</select></label>
       <label class="wo-pick"><span>Sub-bill:</span>
         <select name="bill" class="form-select" data-ps="bill" @disabled(! $contract)><option value="">All sub-bills</option>
           @foreach($bills as $b)<option value="{{ $b->id }}" @selected($bill?->id === $b->id)>{{ $b->invoice_no }}</option>@endforeach</select></label>

@@ -151,7 +151,7 @@ class TwoLevelRolesTest extends TestCase
             'epf_percent' => '13', 'esic_percent' => '3.25', 'service_charge_percent' => '3.85', 'gst_percent' => '18']);
         foreach (['employees.index', 'attendance.index', 'invoices.index', 'posts.index', 'dashboard'] as $route) {
             $this->actingAs($this->zMaker)->get(route($route))->assertOk()
-                ->assertSee('GEM/1 · GEMC-1 · ICMR</option>', false)->assertSee('GEM/1 · GEMC-2 · ICMR</option>', false);
+                ->assertSee('GEM/1 · GEMC-1</option>', false)->assertSee('GEM/1 · GEMC-2</option>', false)->assertDontSee('GEMC-1 · ICMR</option>', false);   // no client code (owner, 2 Dec 2026)
         }
     }
 

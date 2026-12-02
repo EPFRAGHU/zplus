@@ -36,7 +36,7 @@
       @endif
       <label class="wo-pick"><span>Work order:</span>
         <select name="contract" class="form-select"><option value="">All</option>
-          @foreach($contracts as $c)<option value="{{ $c->id }}" @selected($contract?->id === $c->id)>{{ $c->contract_no }} – {{ $c->client?->short_code ?: $c->client?->name }} ({{ $c->agency?->code }})</option>@endforeach</select></label>
+          @foreach($contracts as $c)<option value="{{ $c->id }}" @selected($contract?->id === $c->id)>{{ $c->contract_no }} ({{ $c->agency?->code }})</option>@endforeach</select></label>
       @if($tab === 'tds')<label class="form-check ms-1"><input class="form-check-input" type="checkbox" name="pending" value="1" @checked(request('pending'))> <span class="form-check-label small">Only not yet seen / accepted</span></label>@endif
       <button class="btn wo-btn-primary">Show</button>
       <span class="ms-auto d-flex gap-2">

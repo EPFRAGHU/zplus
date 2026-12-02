@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.70.4', 'date' => '2026-12-02 22:19', 'title' => 'Work order menus without the client code', 'type' => 'fix', 'notes' => [
+            'The Work order drop-down on every page (Sub-bills, Attendance, Employees, Posts, Dashboard, Payments received, Post-wise summary …) shows only the GeM bid and contract number, without the client\'s code (e.g. "SW/004/26-27") after it',
+        ]],
         ['version' => '2.70.3', 'date' => '2026-12-02 16:55', 'title' => 'Attendance list shows project short codes', 'type' => 'fix', 'notes' => [
             'The Attendance list has one Project column showing the short code (e.g. HTA, MPH) instead of a short-name column plus the full title, so each project is one line; hover over the code to see the full name',
         ]],
