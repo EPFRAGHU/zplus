@@ -9,9 +9,9 @@
       <div class="me-auto"><h1>Month bill – {{ $month->format('F Y') }}</h1>
         <p>{{ $agency?->name ?? 'Choose an agency' }}@if($rows->isNotEmpty()) · client: {{ $rows->map(fn ($r) => $r['contract']->client?->name)->filter()->unique()->implode('; ') }}@endif · all tax invoices of the month in one sheet, one row per work order. Internal summary, not a GST invoice.</p></div>
       @if($agency && $rows->isNotEmpty())
-        <div class="wo-actions d-flex gap-2 flex-wrap"><a class="btn wo-btn-primary" href="{{ route('month-bill.pdf', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</a> <x-word-button :href="route('month-bill.pdf', ['agency' => $agency->id, 'month' => $month->format('Y-m')])" label="Month bill (Word)" />
-          <a class="btn wo-btn-green" href="{{ route('month-bill.sub-bills', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}" target="_blank"><i class="bi bi-table me-1"></i>Sub-bills statement (PDF)</a> <x-word-button :href="route('month-bill.sub-bills', ['agency' => $agency->id, 'month' => $month->format('Y-m')])" label="Sub-bills statement (Word)" />
-          @if($consolidated)<a class="btn wo-btn-line" href="{{ route('month-bill.consolidated', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}" target="_blank"><i class="bi bi-file-earmark-ruled me-1"></i>Consolidated tax invoice statement (PDF)</a> <x-word-button :href="route('month-bill.consolidated', ['agency' => $agency->id, 'month' => $month->format('Y-m')])" label="Consolidated statement (Word)" />@endif</div>
+        <div class="wo-actions d-flex gap-2 flex-wrap"><a class="btn wo-btn-pdf" href="{{ route('month-bill.pdf', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</a> <x-word-button :href="route('month-bill.pdf', ['agency' => $agency->id, 'month' => $month->format('Y-m')])" label="Month bill (Word)" />
+          <a class="btn wo-btn-pdf" href="{{ route('month-bill.sub-bills', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}" target="_blank"><i class="bi bi-table me-1"></i>Sub-bills statement (PDF)</a> <x-word-button :href="route('month-bill.sub-bills', ['agency' => $agency->id, 'month' => $month->format('Y-m')])" label="Sub-bills statement (Word)" />
+          @if($consolidated)<a class="btn wo-btn-pdf" href="{{ route('month-bill.consolidated', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}" target="_blank"><i class="bi bi-file-earmark-ruled me-1"></i>Consolidated tax invoice statement (PDF)</a> <x-word-button :href="route('month-bill.consolidated', ['agency' => $agency->id, 'month' => $month->format('Y-m')])" label="Consolidated statement (Word)" />@endif</div>
       @endif
     </div>
 
@@ -72,7 +72,7 @@
           <div class="wo-row border-bottom">
             <div class="me-auto"><b><i class="bi bi-file-earmark-ruled me-1 text-primary"></i>Consolidated tax invoice statement – {{ $month->format('F Y') }}</b>
               <div class="wo-meta">Combines {{ $consolidated['taxes']->count() }} tax {{ \Illuminate\Support\Str::plural('invoice', $consolidated['taxes']->count()) }}: {{ $consolidated['taxes']->pluck('number')->implode(', ') }}. Same layout as a tax invoice; not a separate tax invoice and not numbered (GST is on those tax invoices).</div></div>
-            <a class="btn btn-sm wo-btn-primary" href="{{ route('month-bill.consolidated', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</a> <x-word-button :href="route('month-bill.consolidated', ['agency' => $agency->id, 'month' => $month->format('Y-m')])" label="Word" :small="true" />
+            <a class="btn btn-sm wo-btn-pdf" href="{{ route('month-bill.consolidated', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF</a> <x-word-button :href="route('month-bill.consolidated', ['agency' => $agency->id, 'month' => $month->format('Y-m')])" label="Word" :small="true" />
           </div>
           <div class="row g-0">
             <div class="col-lg-7 p-2"><div class="table-responsive"><table class="table table-sm align-middle wo-table m-0">

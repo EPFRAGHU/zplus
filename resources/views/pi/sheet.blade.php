@@ -1,7 +1,7 @@
 @php($draft = $sheet->status === 'draft')
 <x-layouts.app :title="($sheet->project->title ?: $sheet->project->name).' · '.$sheet->month->format('F Y')" :crumb="'<a href=\''.route('pi.home').'\'>My projects</a>'">
   <x-slot:actions>
-    <a class="btn btn-outline-secondary" href="{{ route('pi.pdf', $sheet) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>{{ $draft ? 'Preview PDF' : 'Download PDF' }}</a>
+    <a class="btn wo-btn-pdf" href="{{ route('pi.pdf', $sheet) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>{{ $draft ? 'Preview PDF' : 'Download PDF' }}</a>
   </x-slot:actions>
 
   <div class="d-flex flex-wrap gap-3 small mb-3">

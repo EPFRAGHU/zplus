@@ -5,7 +5,7 @@
   <div class="z-card-h flex-wrap gap-2">
     <h2>Monthly papers, {{ $month->format('F Y') }}</h2>
     <span class="small text-secondary">GeM pays only with these: wages paid by {{ $due->format('7 M') }}, EPF / ESIC deposited by {{ $due->format('15 M') }}</span>
-    <a class="btn btn-sm btn-primary ms-auto" href="{{ route('contracts.bill-pack', ['contract' => $contract, 'month' => $month->format('Y-m')]) }}"><i class="bi bi-file-earmark-zip me-1"></i>Download bill pack (ZIP)</a>
+    <a class="btn btn-sm wo-btn-zip ms-auto" href="{{ route('contracts.bill-pack', ['contract' => $contract, 'month' => $month->format('Y-m')]) }}"><i class="bi bi-file-earmark-zip me-1"></i>Download bill pack (ZIP)</a>
   </div>
   @error('pack')<div class="alert alert-warning small m-3 mb-0">{{ $message }}</div>@enderror
   <div class="table-responsive px-2"><table class="table table-sm mb-0">

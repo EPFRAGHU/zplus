@@ -12,7 +12,7 @@
       <p>One sub-bill per project per month. Combine a work order's sub-bills into one GST <a href="{{ route('tax-invoices.index') }}">tax invoice</a> with <b>Make tax invoice</b> on its row.</p></div>
     @can('billing')<div class="wo-actions d-flex gap-2 flex-wrap">
       <a class="btn wo-btn-line" href="{{ route('reports.post-wise', array_filter(['month' => substr((string) request('month'), 0, 7) ?: null])) }}"><i class="bi bi-diagram-3 me-1"></i>Post-wise sub-bills</a>
-      <a class="btn wo-btn-green" href="{{ route('post-summary.show', array_filter(['month' => substr((string) request('month'), 0, 7) ?: null, 'contract' => request()->integer('contract') ?: null])) }}"><i class="bi bi-table me-1"></i>Post-wise summary (GeM)</a>
+      <a class="btn wo-btn-blue" href="{{ route('post-summary.show', array_filter(['month' => substr((string) request('month'), 0, 7) ?: null, 'contract' => request()->integer('contract') ?: null])) }}"><i class="bi bi-table me-1"></i>Post-wise summary (GeM)</a>
     </div>@endcan
   </div>
 
@@ -97,7 +97,7 @@
   @php($zipAgency = $agencyId ?: ($agencies->count() === 1 ? $agencies->first()->id : null))
   @if(request('month') && $zipAgency)
     <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
-      <a class="btn wo-btn-line" href="{{ route('month-documents.zip', ['agency' => $zipAgency, 'month' => substr(request('month'), 0, 7)]) }}"><i class="bi bi-file-zip me-1"></i>Download all PDFs of this month (ZIP)</a>
+      <a class="btn wo-btn-zip" href="{{ route('month-documents.zip', ['agency' => $zipAgency, 'month' => substr(request('month'), 0, 7)]) }}"><i class="bi bi-file-zip me-1"></i>Download all PDFs of this month (ZIP)</a>
       <span class="small text-secondary">A folder per work order with its sub-bills, covering letters, attendance sheets (and the PI's signed certificates) and tax invoice{{ \Illuminate\Support\Facades\Gate::allows('view-bank-details') ? ', plus the bank letter' : '' }}. One work order only: <b>Download PDFs (ZIP)</b> on its row below. Sign them with the DSC token, then upload each signed copy on its page.</span>
       @error('zip')<span class="small text-danger">{{ $message }}</span>@enderror
     </div>
@@ -144,8 +144,8 @@
         <tr class="wo-group contract-group"><td colspan="{{ $cols }}"><i class="bi bi-file-earmark-text me-1"></i>Work order <a class="mono fw-semibold text-decoration-none" href="{{ route('contracts.show', $i->contract) }}">{{ $i->contract->contract_no }}</a>
           @if($kt)<span class="wo-meta ms-2">{{ $kt->bills }} {{ \Illuminate\Support\Str::plural('sub-bill', $kt->bills) }} · {{ inr($kt->billed) }}</span>@endif
           @can('billing')<a class="btn btn-sm wo-btn-blue ms-2 py-0" href="{{ route('tax-invoices.create', ['contract' => $i->gem_contract_id, 'month' => $i->month->format('Y-m')]) }}"><i class="bi bi-file-earmark-ruled me-1"></i>Make tax invoice</a>
-            @if(request('month'))<a class="btn btn-sm wo-btn-line ms-1 py-0" href="{{ route('month-documents.zip', ['agency' => $i->agency_id, 'month' => substr((string) request('month'), 0, 7), 'contract' => $i->gem_contract_id]) }}" title="This work order's sub-bills, covering letters, attendance sheets and tax invoice"><i class="bi bi-file-zip me-1"></i>Download PDFs (ZIP)</a>@endif
-            <a class="btn btn-sm wo-btn-green ms-1 py-0" href="{{ route('post-summary.show', ['contract' => $i->gem_contract_id, 'month' => $i->month->format('Y-m')]) }}" title="Wages, EPF, ESIC, service charge and GST per post, for GeM returns (Excel and PDF)"><i class="bi bi-diagram-3 me-1"></i>Post-wise summary</a> @endcan</td></tr>
+            @if(request('month'))<a class="btn btn-sm wo-btn-zip ms-1 py-0" href="{{ route('month-documents.zip', ['agency' => $i->agency_id, 'month' => substr((string) request('month'), 0, 7), 'contract' => $i->gem_contract_id]) }}" title="This work order's sub-bills, covering letters, attendance sheets and tax invoice"><i class="bi bi-file-zip me-1"></i>Download PDFs (ZIP)</a>@endif
+            <a class="btn btn-sm wo-btn-blue ms-1 py-0" href="{{ route('post-summary.show', ['contract' => $i->gem_contract_id, 'month' => $i->month->format('Y-m')]) }}" title="Wages, EPF, ESIC, service charge and GST per post, for GeM returns (Excel and PDF)"><i class="bi bi-diagram-3 me-1"></i>Post-wise summary</a> @endcan</td></tr>
       @endif
       @php($openGroup = $i)
       <tr><td class="text-nowrap"><a class="mono" href="{{ route('invoices.show', $i) }}">{{ $i->invoice_no }}</a></td>
@@ -183,7 +183,7 @@
     <div class="d-flex flex-wrap gap-2 align-items-center mt-3 month-bill-buttons">
       @foreach($mbAgencies as $a)
         <a class="btn wo-btn-primary" href="{{ route('month-bill.show', ['agency' => $a->id, 'month' => $mbMonth]) }}"><i class="bi bi-journal-text me-1"></i>Show {{ \Carbon\CarbonImmutable::parse($mbMonth.'-01')->format('F Y') }} month bill{{ $mbAgencies->count() > 1 ? ' – '.$a->name : '' }}</a>
-        <a class="btn wo-btn-green" href="{{ route('month-bill.sub-bills', ['agency' => $a->id, 'month' => $mbMonth]) }}" target="_blank"><i class="bi bi-table me-1"></i>Sub-bills statement (PDF){{ $mbAgencies->count() > 1 ? ' – '.$a->code : '' }}</a> <x-word-button :href="route('month-bill.sub-bills', ['agency' => $a->id, 'month' => $mbMonth])" label="Sub-bills statement (Word){{ $mbAgencies->count() > 1 ? ' – '.$a->code : '' }}" />
+        <a class="btn wo-btn-pdf" href="{{ route('month-bill.sub-bills', ['agency' => $a->id, 'month' => $mbMonth]) }}" target="_blank"><i class="bi bi-table me-1"></i>Sub-bills statement (PDF){{ $mbAgencies->count() > 1 ? ' – '.$a->code : '' }}</a> <x-word-button :href="route('month-bill.sub-bills', ['agency' => $a->id, 'month' => $mbMonth])" label="Sub-bills statement (Word){{ $mbAgencies->count() > 1 ? ' – '.$a->code : '' }}" />
       @endforeach
       <a class="btn wo-btn-line" href="{{ route('post-summary.show', array_filter(['month' => $mbMonth, 'contract' => request()->integer('contract') ?: null])) }}"><i class="bi bi-diagram-3 me-1"></i>Post-wise summary for GeM (Excel / PDF)</a>
       <span class="small text-secondary">All tax invoices of the month in one sheet, one row per work order, with PDF. Post-wise summary: work order → sub-bill → post.</span>

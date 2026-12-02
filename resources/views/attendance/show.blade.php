@@ -7,12 +7,12 @@
       <p>Agency: <b class="text-body">{{ $sheet->project->contract->agency->name }}</b> · Client: <b class="text-body">{{ $sheet->project->contract->client->name }}</b>
         · PI: <b class="text-body">{{ $sheet->project->pi_name ?? '—' }}</b> · work order <span class="mono">{{ $sheet->project->contract->contract_no }}</span></p></div>
     <div class="wo-actions d-flex gap-2 flex-wrap align-items-center">
-    <a class="btn btn-outline-secondary" href="{{ route('attendance.certificate', $sheet) }}" target="_blank"><i class="bi bi-printer me-1"></i>Print certificate for PI</a> <x-word-button :href="route('attendance.certificate', $sheet)" label="Certificate (Word)" />
+    <a class="btn wo-btn-pdf" href="{{ route('attendance.certificate', $sheet) }}" target="_blank"><i class="bi bi-printer me-1"></i>Print certificate for PI</a> <x-word-button :href="route('attendance.certificate', $sheet)" label="Certificate (Word)" />
     @if($locked)
       @can('view-bank-details')
         @if(\App\Services\Approvals\Approvals::canApprove(auth()->user()) || app(\App\Services\Approvals\Approvals::class)->payoutClearedFor($sheet))
-        <a class="btn btn-outline-secondary" href="{{ route('attendance.payouts', $sheet) }}" target="_blank"><i class="bi bi-cash-stack me-1"></i>Salary payout sheet</a> <x-word-button :href="route('attendance.payouts', $sheet)" label="Payout sheet (Word)" />
-        <a class="btn btn-outline-secondary" href="{{ route('attendance.bank-letter', $sheet) }}" target="_blank"><i class="bi bi-bank me-1"></i>Bank letter</a> <x-word-button :href="route('attendance.bank-letter', $sheet)" label="Bank letter (Word)" />
+        <a class="btn wo-btn-pdf" href="{{ route('attendance.payouts', $sheet) }}" target="_blank"><i class="bi bi-cash-stack me-1"></i>Salary payout sheet</a> <x-word-button :href="route('attendance.payouts', $sheet)" label="Payout sheet (Word)" />
+        <a class="btn wo-btn-pdf" href="{{ route('attendance.bank-letter', $sheet) }}" target="_blank"><i class="bi bi-bank me-1"></i>Bank letter</a> <x-word-button :href="route('attendance.bank-letter', $sheet)" label="Bank letter (Word)" />
         @else
         <a class="btn btn-outline-secondary" href="{{ route('bank-letters.index', ['agency' => $sheet->project->contract->agency_id, 'month' => $sheet->month->format('Y-m')]) }}" title="The owner must approve the month's salary payout first"><i class="bi bi-lock me-1"></i>Payout: owner approval needed</a>
         @endif
@@ -57,7 +57,7 @@
     <div><i class="bi bi-person-check me-1"></i><b>Submitted by the PI</b> ({{ $sheet->submitter?->name ?? 'PI' }}) on {{ $sheet->submitted_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') }}.
       @if($sheet->isSubmitted()) Check it against the signed copy, correct any day the PI changed by hand, then approve below. @endif</div>
     <div class="ms-auto d-flex gap-2">
-      @if($sheet->submitted_pdf_path)<a class="btn btn-sm btn-outline-secondary" href="{{ route('attendance.submitted-pdf', $sheet) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>PDF as submitted</a>@endif
+      @if($sheet->submitted_pdf_path)<a class="btn btn-sm wo-btn-pdf" href="{{ route('attendance.submitted-pdf', $sheet) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>PDF as submitted</a>@endif
       @if($sheet->certificate_path)<a class="btn btn-sm btn-outline-secondary" href="{{ route('attendance.scan', $sheet) }}" target="_blank"><i class="bi bi-file-earmark-check me-1"></i>Signed copy</a>@endif
     </div>
   </div>

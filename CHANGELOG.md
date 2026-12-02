@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.67.0 (2026-12-02): File buttons in one colour scheme
+
+- The same colour for the same kind of button on every page: green = PDF (sub-bill, tax invoice, covering and forwarding letters, certificate, salary sheet, bank letter, NEFT, appointment letter, statements, reports), blue = Word, purple = Excel, orange = ZIP / bill pack
+- Approve stays green and Return / Delete / Reset red, so red always means take care; links that only open another page are blue outline
+- No amounts or numbers change
+
 ## 2.66.0 (2026-12-02): Filters apply at once
 
 - On every list page (Sub-bills, Tax Invoices, Attendance, Employees, Employee Management, Work Orders, Project In-charge, Clients, Dashboard, Month bill, Bank Letter, Payments received, Approvals, Post-wise reports, Activity log …) the data shows as soon as a filter is changed: agency, client, work order, project, status, month, dates. The Show button still works

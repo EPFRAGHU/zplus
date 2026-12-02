@@ -5,7 +5,7 @@
     <div class="me-auto"><h1>Activity log</h1>
       <p>Every add, change, delete, approval, download and sign-in, with who, when and the old → new values. Developer only; nothing here can be changed.</p></div>
     <div class="wo-actions d-flex gap-2 flex-wrap align-items-center">
-    <a class="btn wo-btn-green" href="{{ route('activity.export', $filters) }}"><i class="bi bi-file-earmark-excel me-1"></i>Download Excel</a>
+    <a class="btn wo-btn-excel" href="{{ route('activity.export', $filters) }}"><i class="bi bi-file-earmark-excel me-1"></i>Download Excel</a>
     </div>
   </div>
   <div class="wo-kpis">
