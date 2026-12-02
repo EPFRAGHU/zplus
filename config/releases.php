@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.70.1', 'date' => '2026-12-02 15:11', 'title' => 'Approval in its own column', 'type' => 'fix', 'notes' => [
+            'On the Sub-bills and Tax Invoices lists the owner approval now has its own "Approval" column next to Status, so Draft and Approved sit side by side on one line',
+        ]],
         ['version' => '2.70.0', 'date' => '2026-12-02 15:01', 'title' => 'Approval badge in the Sub-bills and Tax Invoices lists', 'type' => 'feature', 'notes' => [
             'Under each bill\'s status (Draft / Submitted) the lists now show the owner approval: green "Approved" (ready to send), amber "Waiting approval", red "Returned", amber "Changed – send again" (changed after approval) or grey "Not sent for approval"',
             'Nothing is shown for paid bills or months before approvals began (October 2026). No amounts or numbers change',

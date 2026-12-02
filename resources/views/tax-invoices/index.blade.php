@@ -36,9 +36,9 @@
   </form>
   {{-- GST split in columns and a total of everything listed at the bottom (owner, 22 Nov 2026). --}}
   @php($igst = $taxInvoices->sum(fn ($x) => (float) $x->igst) > 0)
-  @php($cols = $igst ? 10 : 9)
+  @php($cols = $igst ? 11 : 10)
   <div class="wo-card"><div class="table-responsive"><table class="table table-hover align-middle wo-table m-0 bills-table">
-    <thead><tr><th>Tax invoice no.</th><th class="text-center">Sub-bills</th><th>Month</th><th>Date</th><th class="num">Before GST</th><th class="num">CGST</th><th class="num">SGST</th>@if($igst)<th class="num">IGST</th>@endif<th class="num">Invoice amount</th><th>Status</th></tr></thead>
+    <thead><tr><th>Tax invoice no.</th><th class="text-center">Sub-bills</th><th>Month</th><th>Date</th><th class="num">Before GST</th><th class="num">CGST</th><th class="num">SGST</th>@if($igst)<th class="num">IGST</th>@endif<th class="num">Invoice amount</th><th>Status</th><th>Approval</th></tr></thead>
     <tbody>
     @php($agencyBlock = false) @php($clientBlock = false)
     @forelse($taxInvoices as $t)
@@ -64,7 +64,7 @@
         <td class="num">{{ inr($t->taxable, true) }}</td>
         <td class="num">{{ inr($t->cgst, true) }}</td><td class="num">{{ inr($t->sgst, true) }}</td>@if($igst)<td class="num">{{ inr($t->igst, true) }}</td>@endif
         <td class="num fw-semibold">{{ inr($t->rounded_total, true) }}</td>
-        <td><x-status :value="$t->status" /><x-approval-badge type="tax_invoice" :subject="$t" /></td>
+        <td><x-status :value="$t->status" /></td><td><x-approval-badge type="tax_invoice" :subject="$t" /></td>
       </tr>
     @empty
       <tr><td colspan="{{ $cols }}" class="text-center text-secondary py-4">No tax invoices yet. Make the month's sub-bills first, then click <b>Make tax invoice</b>.</td></tr>
@@ -76,7 +76,7 @@
       <td class="num">{{ inr($taxInvoices->sum(fn ($x) => (float) $x->taxable), true) }}</td>
       <td class="num">{{ inr($taxInvoices->sum(fn ($x) => (float) $x->cgst), true) }}</td><td class="num">{{ inr($taxInvoices->sum(fn ($x) => (float) $x->sgst), true) }}</td>
       @if($igst)<td class="num">{{ inr($taxInvoices->sum(fn ($x) => (float) $x->igst), true) }}</td>@endif
-      <td class="num">{{ inr($taxInvoices->sum(fn ($x) => (float) $x->rounded_total), true) }}</td><td></td></tr></tfoot>
+      <td class="num">{{ inr($taxInvoices->sum(fn ($x) => (float) $x->rounded_total), true) }}</td><td></td><td></td></tr></tfoot>
     @endif
     </table></div></div>
   </div>

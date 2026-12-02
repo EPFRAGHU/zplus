@@ -9,4 +9,4 @@
     'changed' => ['text-bg-warning', 'bi-exclamation-triangle', 'Changed – send again', 'Changed after approval: send it for approval again'],
     'not_sent' => ['text-bg-light border text-secondary', 'bi-send', 'Not sent for approval', 'Not yet sent to the owner for approval'],
 ][$state] ?? null)
-@if($b)<div class="mt-1"><span class="badge {{ $b[0] }}" style="font-weight:600" title="{{ $b[3] }}"><i class="bi {{ $b[1] }} me-1"></i>{{ $b[2] }}</span></div>@endif
+@if($b)<span class="badge {{ $b[0] }} text-nowrap" style="font-weight:600" title="{{ $b[3] }}"><i class="bi {{ $b[1] }} me-1"></i>{{ $b[2] }}</span>@else<span class="text-secondary">—</span>@endif

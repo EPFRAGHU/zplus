@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.70.1 (2026-12-02): Approval in its own column
+
+- On the Sub-bills and Tax Invoices lists the owner approval now has its own "Approval" column next to Status, so Draft and Approved sit side by side on one line
+
 ## 2.70.0 (2026-12-02): Approval badge in the Sub-bills and Tax Invoices lists
 
 - Under each bill's status (Draft / Submitted) the lists now show the owner approval: green "Approved" (ready to send), amber "Waiting approval", red "Returned", amber "Changed – send again" (changed after approval) or grey "Not sent for approval"
