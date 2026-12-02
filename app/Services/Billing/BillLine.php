@@ -11,6 +11,9 @@ final class BillLine
     /** Exact (unrounded) amount, as Excel carries it; $amount is this shown to 2 decimals. */
     public ?\Brick\Math\BigRational $exact = null;
 
+    /** EPF wage ceiling for this line when it differs from the calculator's (a stored bill's own ceiling). */
+    public ?\Brick\Math\BigRational $epfCeiling = null;
+
     private function __construct(
         public readonly string $label,
         public readonly string $rate,

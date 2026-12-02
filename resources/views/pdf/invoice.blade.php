@@ -61,7 +61,7 @@
     @endforeach
     <tr><td class="c">add</td><td class="b i">Total Monthly Wages</td><td class="c">{{ $invoice->lines->count() }}</td><td class="c">{{ rtrim(rtrim(number_format($days, 1, '.', ''), '0'), '.') }}</td><td></td><td></td><td class="r b i">{{ $rs($invoice->wages) }}</td></tr>
     @if((float) $invoice->epf > 0)
-      <tr><td class="c">Add</td><td colspan="5">EPF @ {{ (float) $contract->epf_percent }}% (employer share, on wages up to ₹15,000)</td><td class="r">{{ $rs($invoice->epf) }}</td></tr>
+      <tr><td class="c">Add</td><td colspan="5">EPF @ {{ (float) $contract->epf_percent }}% (employer share, on wages up to {{ \App\Support\Statutory::ceilingLabel(\App\Support\Statutory::storedCeiling($invoice->epf_ceiling), $invoice->month) }})</td><td class="r">{{ $rs($invoice->epf) }}</td></tr>
     @endif
     @if((float) $invoice->esic > 0)
       <tr><td class="c">Add</td><td colspan="5">ESIC @ {{ (float) $contract->esic_percent }}% (employer share)</td><td class="r">{{ $rs($invoice->esic) }}</td></tr>

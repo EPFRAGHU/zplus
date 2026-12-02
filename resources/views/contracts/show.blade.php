@@ -32,7 +32,7 @@
       <div class="col-md-3"><div class="text-secondary">Contract value</div><div>{{ $contract->contract_value !== null ? inr($contract->contract_value) : '—' }}</div></div>
       <div class="col-md-6"><div class="text-secondary">Billing</div><div>{{ $contract->isDaily() ? 'Daily rate × paid days' : 'Monthly rate × paid days ÷ days in month' }}</div></div>
       <div class="col-12"><div class="text-secondary">Bill calculation</div>
-        <div>Wages + employer EPF {{ (float) $contract->epf_percent }}% (on wages up to ₹15,000) and ESIC {{ (float) $contract->esic_percent }}% for staff with them switched on, then
+        <div>Wages + employer EPF {{ (float) $contract->epf_percent }}% (on wages up to {{ \App\Support\Statutory::ceilingLabel(\App\Support\Statutory::epfCeiling()) }}; ₹15,000 before 17.09.2026) and ESIC {{ (float) $contract->esic_percent }}% for staff with them switched on, then
           service charge {{ (float) $contract->service_charge_percent }}%{{ $contract->service_charge_includes_gst ? ' incl. GST (charged as amount × '.(float) $contract->service_charge_percent.'% ÷ '.(1 + (float) $contract->gst_percent / 100).')' : '' }} on the total before GST, then GST {{ (float) $contract->gst_percent }}% {{ $contract->inter_state ? '(IGST)' : '(CGST + SGST)' }}</div></div>
     </div>
     <div class="small text-secondary mt-2">These details are entered once and used for every project, sub-bill and tax invoice of this work order. Change them with <b>Edit work order</b>.</div>

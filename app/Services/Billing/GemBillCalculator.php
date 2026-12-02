@@ -17,7 +17,7 @@ use App\Support\Statutory;
  * shown to 2 decimals, the grand total being rounded to rupees at the end. The salary payout sheet rounds each person
  * to whole rupees.
  * Employer EPF and ESIC are added per person, only for staff with EPF / ESIC switched on (set on the employee):
- *   EPF  = EPF % of wages up to the Rs 15,000 ceiling;  ESIC = ESIC % of wages.
+ *   EPF  = EPF % of wages up to the EPF wage ceiling of the bill's month (Statutory::epfCeiling);  ESIC = ESIC % of wages.
  */
 final class GemBillCalculator
 {
@@ -29,6 +29,7 @@ final class GemBillCalculator
         private readonly string $esicPercent = '0',
         private readonly bool $serviceChargeIncludesGst = false,
         private readonly bool $roundEachPerson = false,
+        private readonly ?\Brick\Math\BigRational $epfCeiling = null,   // null = Rs 15,000 (bills made before the change)
     ) {}
 
     /** @param BillLine[] $lines */
@@ -48,8 +49,9 @@ final class GemBillCalculator
     {
         // Exact throughout, like the agencies' Excel: each figure is only shown to 2 decimals; the grand total is rounded at the end.
         $wages = $epf = $esic = Exact::zero();
-        $ceiling = Exact::of((string) Statutory::EPF_WAGE_CEILING);
+        $default = $this->epfCeiling ?? Exact::of((string) Statutory::EPF_WAGE_CEILING);
         foreach ($lines as $line) {
+            $ceiling = $line->epfCeiling ??= $default;
             $amount = $line->rateType === 'monthly'
                 ? Exact::mulDiv(Exact::of($line->rate), $line->paidDays, $line->daysInMonth)
                 : Exact::of($line->rate)->multipliedBy($line->paidDays);

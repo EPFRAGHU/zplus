@@ -106,7 +106,7 @@
           <div class="fw-semibold mb-2">EPF, ESIC and TDS</div>
           <input type="hidden" name="statutory_form" value="1">
           <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="pf_applicable" value="1" id="pf" @checked(old('pf_applicable', $employee->pf_applicable))>
-            <label class="form-check-label" for="pf"><b>EPF</b>: deduct 12% from salary and add the employer's EPF to the bill (worked out on wages up to ₹15,000)</label></div>
+            <label class="form-check-label" for="pf"><b>EPF</b>: deduct 12% from salary and add the employer's EPF to the bill (worked out on wages up to {{ \App\Support\Statutory::ceilingLabel(\App\Support\Statutory::epfCeiling()) }})</label></div>
           <div class="form-check form-switch mt-1"><input class="form-check-input" type="checkbox" role="switch" name="esic_applicable" value="1" id="esi" @checked(old('esic_applicable', $employee->esic_applicable))>
             <label class="form-check-label" for="esi"><b>ESIC</b>: deduct 0.75% from salary and add the employer's ESIC to the bill (normally for wages up to ₹21,000)</label></div>
           <div class="form-check form-switch mt-1"><input class="form-check-input" type="checkbox" role="switch" name="tds_applicable" value="1" id="tds" @checked(old('tds_applicable', $employee->tds_applicable ?? false))>

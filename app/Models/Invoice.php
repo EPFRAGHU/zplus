@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['agency_id', 'invoice_no', 'gem_contract_id', 'project_id', 'attendance_sheet_id', 'month', 'invoice_date', 'billing_type',
     'service_charge_percent', 'service_charge_includes_gst', 'gst_percent', 'wages', 'epf', 'esic', 'subtotal', 'service_charge', 'taxable',
-    'cgst', 'sgst', 'igst', 'total', 'rounded_total', 'status', 'created_by'])]
+    'cgst', 'sgst', 'igst', 'total', 'rounded_total', 'status', 'created_by', 'epf_ceiling'])]
 class Invoice extends Model
 {
     use LogsActivity, ScopedToAgency;

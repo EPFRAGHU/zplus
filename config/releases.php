@@ -12,6 +12,14 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.62.0', 'date' => '2026-12-02 07:44', 'title' => 'EPF wage ceiling Rs 25,000 from 17.09.2026', 'type' => 'feature', 'notes' => [
+            'AMOUNTS CHANGE: EPF (employer share on bills, employee 12% on salary sheets) is now worked out on wages up to Rs 25,000 from 17.09.2026 (was Rs 15,000)',
+            'September 2026 is split by days: 16 days at Rs 15,000 and 14 days at Rs 25,000 = Rs 19,666.67 for the month; from October 2026 Rs 25,000; August 2026 and earlier stay at Rs 15,000. The bill and salary sheet say which ceiling was used',
+            'Each sub-bill now stores the ceiling it was made with, so paid and older bills and their tax invoices keep their figures',
+            'Salary payout sheets, bank letters and NEFT files from September 2026 show the new EPF deduction (lower net pay for staff earning over Rs 15,000 with EPF on); their payout approvals must be given again',
+            'One-time update of unpaid bills, run on the server after a backup: php artisan bills:apply-epf-ceiling (preview), then with --apply. It keeps all bill and tax invoice numbers, never changes paid bills, and records each change in the Activity log; changed bills need the owner\'s approval again',
+            'New column invoices.epf_ceiling only (added; nothing removed)',
+        ]],
         ['version' => '2.61.1', 'date' => '2026-12-01 16:01', 'title' => 'Tax invoice forwarding letter always on one page', 'type' => 'fix', 'notes' => [
             'The forwarding letter spilled onto a second page from 4 sub-bills (from 2 on the SWACHHA banner letterhead), with only the signature on page 2',
             'Now one page up to 25 sub-bills on either letterhead: the more sub-bills, the smaller the type, row height and gaps; from 4 sub-bills the table shows the short project name; "Thanking you … signature" always stays together',

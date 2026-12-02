@@ -67,7 +67,7 @@
       const val = id => parseFloat((document.getElementById(id) || {}).value) || 0;
       const inr = n => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       function show() {
-        const wages = 20000, epf = Math.min(wages, 15000) * val('f-epf_percent') / 100, esic = wages * val('f-esic_percent') / 100;
+        const wages = 20000, epf = Math.min(wages, {{ \App\Support\Statutory::epfCeilingOn(now('Asia/Kolkata')) }}) * val('f-epf_percent') / 100, esic = wages * val('f-esic_percent') / 100;
         const sub = wages + epf + esic, incl = document.getElementById('sc_incl').checked;
         const sc = sub * val('f-service_charge_percent') / 100 / (incl ? 1 + val('f-gst_percent') / 100 : 1);
         const taxable = sub + sc, gst = taxable * val('f-gst_percent') / 100;

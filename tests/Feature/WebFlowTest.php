@@ -248,10 +248,10 @@ class WebFlowTest extends TestCase
         $this->assertStringContainsString('No. ZPS/NIHR/MPH/001/26', $text);
         $this->assertStringContainsString('M/S Z Plus Surakhya Seva', $text);          // agency
         $this->assertStringContainsString('ICMR-NIHR (RMRCBB), Bhubaneswar', $text);   // client
-        $this->assertMatchesRegularExpression('/EPF, employee share @ 12%.*Applicable 1,800/', $text);   // 12% of 15,000
+        $this->assertMatchesRegularExpression('/EPF, employee share @ 12%.*Applicable 3,000/', $text);   // 12% of 25,000 (ceiling from 17.09.2026)
         $this->assertMatchesRegularExpression('/ESI, employee share @ 0.75% Not applicable –/u', $text);
         $this->assertMatchesRegularExpression('/TDS @ 2% Applicable 500/', $text);
-        $this->assertStringContainsString('22,700', $text);                             // net for a full month
+        $this->assertStringContainsString('21,500', $text);                             // net for a full month: 25,000 − 3,000 − 500
         $this->assertStringContainsString('ACCEPTANCE OF APPOINTMENT', $text);
         $this->assertStringContainsString('Your Appointment Order No. ZPS/NIHR/MPH/001/26', $text);
         $this->assertStringContainsString('(Signature of the appointee)', $text);

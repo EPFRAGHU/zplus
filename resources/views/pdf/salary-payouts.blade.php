@@ -32,7 +32,7 @@
 </table>
 <p style="font-size:10px;margin-top:6px"><b>Total net pay to transfer: ₹{{ $rs($sum('net')) }}</b> ({{ \App\Support\AmountInWords::rupees(number_format($sum('net') / 100, 2, '.', '')) }})</p>
 <p style="font-size:8.5px;color:#444">Earned = rate × paid days ÷ {{ $sheet->month->daysInMonth }} days (rate × paid days for daily posts), rounded to whole rupees, as on the bill.
-  EPF 12% on earned wages up to ₹15,000 and ESIC 0.75% on earned wages (rounded up), deducted only for staff with EPF / ESIC switched on. TDS {{ \App\Support\Statutory::TDS_PERCENT }}% on earned wages (rounded to the rupee) deducted for staff with TDS switched on. Net pay = earned − EPF − ESIC − TDS.
+  EPF 12% on earned wages up to {{ \App\Support\Statutory::ceilingLabel(\App\Support\Statutory::epfCeiling($sheet->month), $sheet->month) }} and ESIC 0.75% on earned wages (rounded up), deducted only for staff with EPF / ESIC switched on. TDS {{ \App\Support\Statutory::TDS_PERCENT }}% on earned wages (rounded to the rupee) deducted for staff with TDS switched on. Net pay = earned − EPF − ESIC − TDS.
   The employer's EPF and ESIC are charged to the client on the bill.</p>
 <table class="sign"><tr><td style="vertical-align:bottom">Prepared by: ____________</td><td class="r">For {{ $agency->name }}<br><br><br>Authorised signatory</td></tr></table>
 </body></html>

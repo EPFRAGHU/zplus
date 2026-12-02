@@ -70,26 +70,26 @@ class StatutorySwitchTest extends TestCase
         $sheet = $this->lockedSheet();
 
         $invoice = app(InvoiceGenerator::class)->generate($sheet, $this->admin)->load('lines', 'contract.agency', 'contract.client', 'project');
-        $this->assertSame('1950.00', $invoice->epf);            // 13% of 15,000 for the APM only
+        $this->assertSame('3250.00', $invoice->epf);            // 13% of 25,000 (October 2026 ceiling) for the APM only
         $this->assertSame('0.00', $invoice->esic);
-        $this->assertSame('87950.00', $invoice->subtotal);      // 86,000 + 1,950
-        $this->assertSame('1950.00', $invoice->lines->firstWhere('employee_id', $apm->id)->epf);
+        $this->assertSame('89250.00', $invoice->subtotal);      // 86,000 + 3,250
+        $this->assertSame('3250.00', $invoice->lines->firstWhere('employee_id', $apm->id)->epf);
 
         $html = view('pdf.invoice', ['invoice' => $invoice, 'agency' => $invoice->contract->agency, 'client' => $invoice->contract->client,
             'project' => $invoice->project, 'contract' => $invoice->contract])->render();
-        $this->assertStringContainsString('EPF @ 13% (employer share, on wages up to ₹15,000)', $html);
+        $this->assertStringContainsString('EPF @ 13% (employer share, on wages up to ₹25,000)', $html);
         $this->assertStringNotContainsString('ESIC @', $html);
         $this->actingAs($this->admin)->get("/invoices/{$invoice->id}")->assertOk()->assertSee('Employer EPF');
 
         $tax = app(TaxInvoiceBuilder::class)->create($invoice->contract, CarbonImmutable::parse('2026-10-01'), [$invoice->id], $this->admin);
         $html = view('pdf.tax-invoice', \App\Http\Controllers\TaxInvoiceController::pdfData($tax))->render();
         $this->assertStringContainsString('EPF@12%', $html);          // 13% employer EPF printed as 12% + EDLI 0.5% + admin 0.5%
-        $this->assertStringContainsString('1800.00', $html);          // 12% of 15,000
+        $this->assertStringContainsString('3000.00', $html);          // 12% of 25,000
         $this->assertStringContainsString('EDIL@0.5%', $html);
         $this->get("/tax-invoices/{$tax->id}")->assertOk()->assertSee('Add: Employer EPF');
 
         $line = app(SalaryPayoutSheet::class)->lines($sheet)->first(fn ($l) => $l['employee']->id === $apm->id);
-        $this->assertSame(180000, $line['epf']);               // employee 12% of 15,000
+        $this->assertSame(300000, $line['epf']);               // employee 12% of 25,000
         $other = app(SalaryPayoutSheet::class)->lines($sheet)->first(fn ($l) => $l['employee']->id !== $apm->id);
         $this->assertSame(0, $other['epf']);
     }

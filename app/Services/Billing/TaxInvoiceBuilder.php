@@ -93,11 +93,13 @@ final class TaxInvoiceBuilder
         $first = $subBills->first();
         $lines = [];
         foreach ($subBills as $b) {
+            $ceiling = \App\Support\Statutory::storedCeiling($b->epf_ceiling);   // each bill keeps the ceiling it was made with
             foreach ($b->lines as $l) {
                 $paid = number_format((float) $l->paid_days, 1, '.', '');
-                $lines[] = $l->rate_type === 'daily'
+                $lines[] = $line = $l->rate_type === 'daily'
                     ? BillLine::daily($l->designation, (string) $l->rate, $paid, ['bill' => $b, 'line' => $l], (float) $l->epf > 0, (float) $l->esic > 0)
                     : BillLine::monthly($l->designation, (string) $l->rate, (int) $l->days_in_month, $paid, ['bill' => $b, 'line' => $l], (float) $l->epf > 0, (float) $l->esic > 0);
+                $line->epfCeiling = $ceiling;
             }
         }
         $dec = fn ($v) => str_contains((string) $v, '.') ? rtrim(rtrim((string) $v, '0'), '.') : (string) $v;
@@ -118,7 +120,6 @@ final class TaxInvoiceBuilder
     public static function particulars(BillTotals $t, string $epfPercent): array
     {
         $groups = [];
-        $ceiling = \App\Support\Exact::of((string) \App\Support\Statutory::EPF_WAGE_CEILING);
         $epf12 = $edli = $admin = \App\Support\Exact::zero();
         foreach ($t->lines as $line) {
             $bill = $line->ref['bill'];
@@ -132,6 +133,7 @@ final class TaxInvoiceBuilder
             $groups[$key]['days'] = $groups[$key]['days']->plus($line->paidDays);
             $groups[$key]['amount'] = $groups[$key]['amount']->plus($line->exact);
             if ($line->epf) {
+                $ceiling = $line->epfCeiling ?? \App\Support\Exact::of((string) \App\Support\Statutory::EPF_WAGE_CEILING);
                 $base = $line->exact->compareTo($ceiling) > 0 ? $ceiling : $line->exact;
                 $epf12 = $epf12->plus(\App\Support\Exact::mulDiv($base, '12', 100));
                 $edli = $edli->plus(\App\Support\Exact::mulDiv($base, '0.5', 100));
@@ -183,7 +185,7 @@ final class TaxInvoiceBuilder
             'current' => \App\Support\Exact::money($current), 'closing' => \App\Support\Exact::money($opening->minus($current)), 'count' => $earlier->count()];
     }
 
-    public function refresh(TaxInvoice $tax): array
+    public function refresh(TaxInvoice $tax, bool $keepNumber = false): array
     {
         if ($tax->status === 'paid') {
             throw new RuntimeException("Tax invoice {$tax->number} is already paid, so it cannot be changed.");
@@ -198,9 +200,9 @@ final class TaxInvoiceBuilder
         $contract = GemContract::query()->with('agency')->findOrFail($subBills->first()->gem_contract_id);
         [$oldNo, $oldTotal] = [$tax->number, (string) $tax->rounded_total];
 
-        DB::transaction(function () use ($tax, $contract, $subBills) {
+        DB::transaction(function () use ($tax, $contract, $subBills, $keepNumber) {
             $number = $tax->number;
-            if (! self::isNewStyle($number, $contract)) {
+            if (! $keepNumber && ! self::isNewStyle($number, $contract)) {
                 $base = $this->numbers->taxInvoiceNumber($contract, $tax->month);
                 $number = $base;
                 for ($n = 2; TaxInvoice::query()->where('agency_id', $contract->agency_id)->where('number', $number)->whereKeyNot($tax->id)->exists(); $n++) {

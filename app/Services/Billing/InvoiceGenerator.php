@@ -45,7 +45,7 @@ final class InvoiceGenerator
      *
      * @return array{0: string, 1: string}
      */
-    public function recalculate(Invoice $invoice, User $user): array
+    public function recalculate(Invoice $invoice, User $user, bool $keepNumbers = false): array
     {
         if ($invoice->status === 'paid') {
             throw new RuntimeException("Bill {$invoice->invoice_no} is already paid, so it cannot be changed.");
@@ -61,15 +61,15 @@ final class InvoiceGenerator
         [$project, $contract, $totals] = $this->compute($sheet);
         $old = (string) $invoice->rounded_total;
 
-        DB::transaction(function () use ($invoice, $sheet, $project, $contract, $totals, $tax) {
-            $number = self::isNewStyle($invoice->invoice_no, $contract) ? $invoice->invoice_no : $this->newNumber($sheet, $project, $contract, $invoice->id);
+        DB::transaction(function () use ($invoice, $sheet, $project, $contract, $totals, $tax, $keepNumbers) {
+            $number = $keepNumbers || self::isNewStyle($invoice->invoice_no, $contract) ? $invoice->invoice_no : $this->newNumber($sheet, $project, $contract, $invoice->id);
             $invoice->update($this->figures($sheet, $contract, $totals) + ['invoice_no' => $number]);
             $invoice->lines()->delete();
             $this->writeLines($invoice, $sheet, $totals);
 
             if ($tax) {
                 try {
-                    app(TaxInvoiceBuilder::class)->refresh($tax->refresh());   // new number + totals
+                    app(TaxInvoiceBuilder::class)->refresh($tax->refresh(), $keepNumbers);   // new number (unless kept) + totals
                 } catch (RuntimeException) {
                     // e.g. it mixes work orders: its figures are refreshed when it is remade; the bill itself is done
                 }
@@ -108,7 +108,7 @@ final class InvoiceGenerator
                 ? BillLine::daily($e->name, $e->rate(), $paid, $entry, (bool) $e->pf_applicable, (bool) $e->esic_applicable)
                 : BillLine::monthly($e->name, $e->rate(), $daysInMonth, $paid, $entry, (bool) $e->pf_applicable, (bool) $e->esic_applicable);
         }
-        $calc = $contract->calculator();
+        $calc = $contract->calculator(\App\Support\Statutory::epfCeiling($sheet->month));
 
         return [$project, $contract, $contract->isDaily() ? $calc->daily($lines) : $calc->monthly($lines)];
     }
@@ -124,6 +124,7 @@ final class InvoiceGenerator
             'subtotal' => $totals->subtotal, 'service_charge' => $totals->serviceCharge,
             'taxable' => $totals->taxable, 'cgst' => $totals->cgst, 'sgst' => $totals->sgst, 'igst' => $totals->igst,
             'total' => $totals->total, 'rounded_total' => $totals->roundedTotal,
+            'epf_ceiling' => (string) \App\Support\Statutory::epfCeiling($sheet->month),
         ];
     }
 

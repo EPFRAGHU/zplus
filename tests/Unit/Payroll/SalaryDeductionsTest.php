@@ -24,9 +24,12 @@ class SalaryDeductionsTest extends TestCase
         $this->assertSame(['epf' => 0, 'esic' => 90, 'tds' => 240, 'net' => 11670], $this->d(12000, false, true));
     }
 
-    public function test_epf_is_worked_out_on_wages_up_to_15000(): void
+    public function test_epf_is_worked_out_on_wages_up_to_the_ceiling(): void
     {
-        $this->assertSame(['epf' => 1800, 'esic' => 0, 'tds' => 620, 'net' => 28580], $this->d(31000, true, false));
+        // Rs 25,000 from 17.09.2026 (owner, 2 Dec 2026); Rs 15,000 before.
+        $this->assertSame(['epf' => 3000, 'esic' => 0, 'tds' => 620, 'net' => 27380], $this->d(31000, true, false));
+        $old = array_map(fn ($p) => $p / 100, (new SalaryPayoutSheet)->deductions(3100000, true, false, true, \Brick\Math\BigRational::of(15000)));
+        $this->assertSame(['epf' => 1800, 'esic' => 0, 'tds' => 620, 'net' => 28580], $old);
     }
 
     public function test_esic_rounds_up_to_the_next_rupee(): void
