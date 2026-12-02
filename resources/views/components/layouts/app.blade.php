@@ -151,6 +151,19 @@
 </script>
 @endif
 <script>
+  // Filters apply at once (owner, 2 Dec 2026): changing any filter on a list page shows the data straight away; the
+  // Show button still works. Only search forms (GET), never a form that opens a PDF in a new tab, a field with its own
+  // handler, or a group of tick boxes (those keep their Update button). Text search applies on Enter or leaving the box.
+  document.addEventListener('change', function (e) {
+    const el = e.target, form = el.form;
+    if (!form || (form.getAttribute('method') || 'get').toLowerCase() !== 'get' || form.target || form.hasAttribute('data-no-auto')) return;
+    if (el.hasAttribute('onchange') || el.hasAttribute('data-ps') || el.getAttribute('role') === 'combobox' || (el.type === 'checkbox' && el.name.endsWith('[]'))) return;
+    if (form.dataset.autoSubmitting) return;
+    form.dataset.autoSubmitting = '1';
+    setTimeout(function () { form.requestSubmit ? form.requestSubmit() : form.submit(); }, 0);   // after the page's own narrowing of lists
+  });
+</script>
+<script>
   // Forms (owner, 26 Nov 2026): after a save with mistakes, go to the first one and mark its section card.
   document.addEventListener('DOMContentLoaded', function () {
     const bad = document.querySelector('form.wo-form .is-invalid');

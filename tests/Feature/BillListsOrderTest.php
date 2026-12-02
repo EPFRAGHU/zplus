@@ -152,4 +152,14 @@ class BillListsOrderTest extends TestCase
         $this->assertStringContainsString('Any month', $this->get('/tax-invoices?month=')->getContent());
         $this->assertStringContainsString('name="month" value="2026-12"', $this->get(route('post-summary.show'))->getContent());
     }
+
+    /** Owner, 2 Dec 2026: filters apply as soon as they change; the Show button stays. */
+    public function test_filters_apply_at_once_and_show_button_stays(): void
+    {
+        $html = $this->actingAs($this->dev)->get('/invoices')->assertOk()->getContent();
+        $this->assertStringContainsString('Filters apply at once', $html);
+        $this->assertStringContainsString('form.requestSubmit', $html);
+        $this->assertStringContainsString('>Show</button>', $html);
+        $this->assertStringContainsString("input.dispatchEvent(new Event('change', { bubbles: true })); });", $html, '"Any month" applies at once too');
+    }
 }

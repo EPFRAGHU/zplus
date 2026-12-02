@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.66.0 (2026-12-02): Filters apply at once
+
+- On every list page (Sub-bills, Tax Invoices, Attendance, Employees, Employee Management, Work Orders, Project In-charge, Clients, Dashboard, Month bill, Bank Letter, Payments received, Approvals, Post-wise reports, Activity log …) the data shows as soon as a filter is changed: agency, client, work order, project, status, month, dates. The Show button still works
+- A text search applies when you press Enter or leave the search box; "Any month" in the month picker applies at once too
+- Not changed: the bank letter PDF / Excel / NEFT buttons and the project tick boxes on the Bank Letter page, which keep their Update button
+- No amounts or numbers change
+
 ## 2.65.0 (2026-12-02): Tax invoice number can be changed
 
 - New "Change the tax invoice number" box on the tax invoice page, like the sub-bill one: for the Accounts login of the agency and Super Admins, on any tax invoice including paid; letters, digits and / ( ) - . _ only, up to 40 characters, not used by another tax invoice of the same agency

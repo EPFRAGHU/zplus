@@ -48,7 +48,8 @@
     root.querySelector('[data-mp-this]').addEventListener('click', () => { const d = new Date(); year = d.getFullYear(); pick(year, d.getMonth() + 1); });
     const clear = root.querySelector('[data-mp-clear]');
     if (clear) clear.addEventListener('click', () => { input.value = ''; label.textContent = 'Any month'; paint();
-      bootstrap.Dropdown.getOrCreateInstance(root.querySelector('[data-mp-label]')).hide(); });
+      bootstrap.Dropdown.getOrCreateInstance(root.querySelector('[data-mp-label]')).hide();
+      input.dispatchEvent(new Event('change', { bubbles: true })); });
     paint();
   }));
 </script>

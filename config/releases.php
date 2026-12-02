@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.66.0', 'date' => '2026-12-02 09:58', 'title' => 'Filters apply at once', 'type' => 'feature', 'notes' => [
+            'On every list page (Sub-bills, Tax Invoices, Attendance, Employees, Employee Management, Work Orders, Project In-charge, Clients, Dashboard, Month bill, Bank Letter, Payments received, Approvals, Post-wise reports, Activity log …) the data shows as soon as a filter is changed: agency, client, work order, project, status, month, dates. The Show button still works',
+            'A text search applies when you press Enter or leave the search box; "Any month" in the month picker applies at once too',
+            'Not changed: the bank letter PDF / Excel / NEFT buttons and the project tick boxes on the Bank Letter page, which keep their Update button',
+            'No amounts or numbers change',
+        ]],
         ['version' => '2.65.0', 'date' => '2026-12-02 09:53', 'title' => 'Tax invoice number can be changed', 'type' => 'feature', 'notes' => [
             'New "Change the tax invoice number" box on the tax invoice page, like the sub-bill one: for the Accounts login of the agency and Super Admins, on any tax invoice including paid; letters, digits and / ( ) - . _ only, up to 40 characters, not used by another tax invoice of the same agency',
             'For a tax invoice already submitted or paid, a tick box confirms the client has the old number; the change (old → new) is recorded in the Activity log; an approved tax invoice needs approval again. Its sub-bills keep their own numbers',
