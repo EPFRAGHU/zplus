@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.68.2', 'date' => '2026-12-02 13:49', 'title' => 'Tax invoice: one page with long post names', 'type' => 'fix', 'notes' => [
+            'A tax invoice with long designations (e.g. "PROJECT RESEARCHSCIENTISIT-II", "PROJECT TECHNICAL SUPPORT - II") spilled its grand total and signature onto a second page: the wrapped lines are now counted when choosing the type size, so it stays on one page',
+            'No amounts or numbers change',
+        ]],
         ['version' => '2.68.1', 'date' => '2026-12-02 13:43', 'title' => 'Attendance: Holidays in their own column', 'type' => 'fix', 'notes' => [
             'The holidays box no longer hides behind the Start / Open sheet button: it has its own "Holidays" column; once the sheet is started the column shows the holidays given',
             'Long project titles in tables now wrap between words (they were split in the middle of a word)',

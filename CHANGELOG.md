@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.68.2 (2026-12-02): Tax invoice: one page with long post names
+
+- A tax invoice with long designations (e.g. "PROJECT RESEARCHSCIENTISIT-II", "PROJECT TECHNICAL SUPPORT - II") spilled its grand total and signature onto a second page: the wrapped lines are now counted when choosing the type size, so it stays on one page
+- No amounts or numbers change
+
 ## 2.68.1 (2026-12-02): Attendance: Holidays in their own column
 
 - The holidays box no longer hides behind the Start / Open sheet button: it has its own "Holidays" column; once the sheet is started the column shows the holidays given

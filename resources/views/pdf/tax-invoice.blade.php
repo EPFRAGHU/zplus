@@ -16,7 +16,9 @@
 @php($leavers = collect($t->lines)->map(fn ($line) => ['line' => $line->ref['line'], 'bill' => $line->ref['bill']])
     ->filter(fn ($r) => $r['line']->employee?->exitIn($r['bill']->month))->values())
 {{-- Always one page (owner, 22 Nov 2026): the more post rows (plus contract balance and leavers), the tighter the type. --}}
-@php($lines = count($p['rows']) + ($bal ? 7 : 0) + ($leavers->isNotEmpty() ? 2 + intdiv($leavers->count(), 2) : 0))
+{{-- A long designation wraps onto 2 or 3 lines in the DES column (about 22 characters a line), so it counts as that many rows (owner, 2 Dec 2026). --}}
+@php($wraps = collect($p['rows'])->sum(fn ($r) => max(0, (int) ceil(mb_strlen((string) $r['designation']) / 22) - 1)))
+@php($lines = count($p['rows']) + $wraps + ($bal ? 7 : 0) + ($leavers->isNotEmpty() ? 2 + intdiv($leavers->count(), 2) : 0))
 @php($fit = $lines <= 9 ? ['font' => 10, 'pad' => '3px 5px', 'title' => 20, 'gap' => 40] : ($lines <= 16 ? ['font' => 9, 'pad' => '2px 4px', 'title' => 17, 'gap' => 22] : ['font' => 8, 'pad' => '1px 3px', 'title' => 15, 'gap' => 12]))
 <html><head><meta charset="utf-8">
 <style>

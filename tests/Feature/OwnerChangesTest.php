@@ -252,6 +252,38 @@ class OwnerChangesTest extends TestCase
     }
 
     /** The SWACHHA tax invoice of October 2026 (GEMC-511687731718030), figure for figure. */
+    /** Owner, 2 Dec 2026: SW/001/26-27 spilled onto a second page with its real agency details and long, wrapping designations. */
+    public function test_tax_invoice_with_long_designations_stays_on_one_page(): void
+    {
+        $agency = Agency::query()->create(['name' => 'SWACHHA', 'code' => 'SWH', 'number_prefix' => 'SW', 'gstin' => '21AADAS8034Q1Z6', 'pan' => 'AADAS8034Q',
+            'address' => "Plot No- 1468/5398/7693, Bhaktamadhu Nagar,\nGandamunda, Bhubaneswar-751030", 'registrations' => "EPF No: ORBBS2612050000\nESIC No: 44000594740000999",
+            'phones' => '9337219868', 'letterhead_emails' => 'hr.swachha@gmail.com, swachha38@yahoo.com',
+            'bank_name' => 'STATE BANK OF INDIA ,(RAJBHAWAN)', 'bank_account_no' => '00000000000', 'bank_ifsc' => 'SBIN0000000']);
+        $client = Client::query()->create(['agency_id' => $agency->id, 'name' => 'Administrative Officer NIHR - Regional Medical Research Centre, Bhubaneswar', 'short_code' => 'ICMR',
+            'state_code' => '21', 'addressee' => 'The Administrative Officer NIHR-Regional Medical Research Centre', 'billing_address' => "C S PUR\nBHUBANSWAR"]);
+        $contract = GemContract::query()->create(['agency_id' => $agency->id, 'client_id' => $client->id, 'bid_no' => 'GEM/2026/B/7972720',
+            'contract_no' => 'GEMC-511687731718030', 'contract_date' => '2026-10-01']);
+        $plan = ['HTA' => [['PROJECT SENIOR HEALTH ECONOMIST', 147600, 1], ['PROJECT RESEARCHSCIENTISIT-II', 80400, 2], ['PROJECT RESEARCHSCIENTISIT-III', 93600, 1], ['ADMIN OFFICER', 40000, 1], ['FIELD OFFICE', 30000, 1]],
+            'MPH' => [['ACADEMIC PROGRAMME MANAGER-', 55000, 1], ['ACADEMIC PROGRAMME ASSISTANT', 31000, 1]],
+            'CCRH' => [['PROJECT TECHNICAL SUPPORT - II', 24000, 1], ['PROJECT TECHNICAL SUPPORT-I', 21600, 1]]];
+        $n = 0;
+        foreach ($plan as $code => $posts) {
+            $project = $contract->projects()->create(['name' => $code, 'code' => $code]);
+            foreach ($posts as [$designation, $rate, $count]) {
+                $post = $project->posts()->create(['designation' => $designation, 'sanctioned_qty' => $count, 'rate' => $rate]);
+                for ($i = 0; $i < $count; $i++) {
+                    Employee::query()->create(['emp_code' => 'L-'.(++$n), 'name' => "Person {$n}", 'agency_id' => $agency->id, 'client_id' => $client->id,
+                        'post_id' => $post->id, 'status' => 'active', 'joining_date' => '2026-04-01']);
+                }
+            }
+        }
+        $bills = $this->billMonth($contract->load('projects'), '2026-10-01');
+        $tax = app(TaxInvoiceBuilder::class)->create($contract, CarbonImmutable::parse('2026-10-01'), collect($bills)->pluck('id')->all(), $this->admin, null, '2026-12-01');
+        $this->assertSame('735487.00', $tax->rounded_total);
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.tax-invoice', \App\Http\Controllers\TaxInvoiceController::pdfData($tax))->setPaper('a4')->output();
+        $this->assertSame(1, preg_match_all('#/Type\s*/Page[^s]#', $pdf), 'one page');
+    }
+
     public function test_tax_invoice_reproduces_the_swachha_october_invoice_exactly(): void
     {
         $agency = Agency::query()->create(['name' => 'SWACHHA', 'code' => 'SWH', 'number_prefix' => 'SW']);
@@ -288,6 +320,9 @@ class OwnerChangesTest extends TestCase
         }
         // 10 persons, 310 working days. (The Excel sheet showed 248: its total formula =SUM(F13:F19) leaves out the PTS-I and PTS-II rows.)
         $this->assertMatchesRegularExpression('/<td class="c">10<\/td><td class="c">310<\/td>/', $html);
+        // One page, also with long designations that wrap (owner, 2 Dec 2026: this invoice spilled onto a second page).
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.tax-invoice', \App\Http\Controllers\TaxInvoiceController::pdfData($tax))->setPaper('a4')->output();
+        $this->assertSame(1, preg_match_all('#/Type\s*/Page[^s]#', $pdf), 'the tax invoice fits on one page');
     }
 
     public function test_old_approved_bills_can_be_recalculated_with_the_current_rules(): void
