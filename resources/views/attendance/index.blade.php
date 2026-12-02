@@ -43,15 +43,15 @@
     {{-- One table, a row per project, grouped by agency and client (owner, 2 Dec 2026: columns like Posts and Employees). --}}
     @php($rows = $shown->sortBy(fn ($p) => [$p->contract->agency->name, $p->contract->client->name, $p->contract->contract_no, $p->code])->values())
     <div class="wo-card"><div class="table-responsive"><table class="table align-middle wo-table m-0 wo-list-table">
-      <colgroup><col style="width:3%"><col style="width:9%"><col style="width:27%"><col style="width:14%"><col style="width:11%"><col style="width:5%"><col style="width:8%"><col style="width:12%"><col style="width:11%"></colgroup>
-      <thead><tr><th>#</th><th>Short name</th><th>Project</th><th>Work order</th><th>Project In-charge</th><th class="num">Staff</th><th>Status</th><th>Sub-bill</th><th class="text-end">Action</th></tr></thead>
+      <colgroup><col style="width:3%"><col style="width:9%"><col style="width:25%"><col style="width:13%"><col style="width:11%"><col style="width:5%"><col style="width:8%"><col style="width:11%"><col style="width:8%"><col style="width:7%"></colgroup>
+      <thead><tr><th>#</th><th>Short name</th><th>Project</th><th>Work order</th><th>Project In-charge</th><th class="num">Staff</th><th>Status</th><th>Sub-bill</th><th>Holidays</th><th class="text-end">Action</th></tr></thead>
       <tbody>
       @php($group = null)
       @forelse($rows as $p)
         @php($sheet = $sheets[$p->id] ?? null) @php($state = \App\Http\Controllers\AttendanceController::sheetState($sheet))
         @if($group !== $p->contract->agency_id.'-'.$p->contract->client_id)
           @php($group = $p->contract->agency_id.'-'.$p->contract->client_id)
-          <tr class="wo-group"><td colspan="9"><i class="bi bi-buildings me-1"></i><b>{{ $p->contract->agency->name }}</b> <span class="wo-type off">{{ $p->contract->agency->code }}</span>
+          <tr class="wo-group"><td colspan="10"><i class="bi bi-buildings me-1"></i><b>{{ $p->contract->agency->name }}</b> <span class="wo-type off">{{ $p->contract->agency->code }}</span>
             <span class="mx-2 text-secondary">·</span><i class="bi bi-bank me-1"></i>Client: <b>{{ $p->contract->client->name }}</b>
             <span class="text-secondary small ms-2">{{ $rows->filter(fn ($x) => $x->contract->agency_id.'-'.$x->contract->client_id === $group)->count() }} projects</span></td></tr>
         @endif
@@ -64,13 +64,14 @@
           <td class="num"><x-names-pop class="wo-fill none" :title="'Staff on '.$p->code" :items="$p->employees->map(fn ($e) => ['text' => $e->name, 'url' => route('employees.show', $e), 'sub' => $e->emp_code])">{{ $sheet?->entries_count ?? $p->employees_count }}</x-names-pop></td>
           <td>@if(! $sheet)<span class="badge text-bg-light border">Not started</span>@elseif($sheet->invoice)<span class="badge text-bg-success">Billed</span>@elseif($sheet->isSubmitted())<span class="badge text-bg-info">Submitted by PI · check</span>@else<x-status :value="$sheet->status" />@endif</td>
           <td class="text-nowrap">@if($sheet?->invoice)<a class="mono small text-decoration-none" href="{{ route('invoices.show', $sheet->invoice) }}">{{ $sheet->invoice->invoice_no }}</a>@else<span class="text-secondary">—</span>@endif</td>
+          {{-- Holidays of the month, used when the sheet is started (its own column so it never hides behind the button). --}}
+          <td>@if(! $sheet)<input name="holidays" form="start-{{ $p->id }}" class="form-control form-control-sm" placeholder="e.g. 2, 19" aria-label="Holiday dates for {{ $p->name }}">@else<span class="small text-secondary">{{ $sheet->holidays ?: '—' }}</span>@endif</td>
           <td class="text-end">
             @if($sheet)
               <a @class(['btn btn-sm text-nowrap', 'wo-btn-primary' => $state !== 'locked', 'wo-btn-blue' => $state === 'locked']) href="{{ route('attendance.show', $sheet) }}"><i class="bi bi-box-arrow-up-right me-1"></i>Open sheet</a>
             @else
-              <form method="post" action="{{ route('attendance.open') }}" class="d-flex gap-1 justify-content-end">@csrf
+              <form method="post" action="{{ route('attendance.open') }}" id="start-{{ $p->id }}" class="d-inline">@csrf
                 <input type="hidden" name="project_id" value="{{ $p->id }}"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
-                <input name="holidays" class="form-control form-control-sm" placeholder="Holidays e.g. 2, 19" aria-label="Holiday dates for {{ $p->name }}" style="max-width:120px">
                 <button class="btn btn-sm wo-btn-primary text-nowrap" @disabled($p->employees_count === 0) title="{{ $p->employees_count === 0 ? 'No employees on this project yet' : '' }}"><i class="bi bi-play-fill me-1"></i>Start</button>
               </form>
               @can('show-delete')@if($p->employees_count === 0 && ! \App\Http\Controllers\ProjectController::cannotDelete($p))
@@ -81,7 +82,7 @@
           </td>
         </tr>
       @empty
-        <tr><td colspan="9"><div class="wo-empty border-0"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No projects match. Change the filters or the tab, or add work orders first.</div></td></tr>
+        <tr><td colspan="10"><div class="wo-empty border-0"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No projects match. Change the filters or the tab, or add work orders first.</div></td></tr>
       @endforelse
       </tbody>
     </table></div></div>

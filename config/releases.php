@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.68.1', 'date' => '2026-12-02 13:43', 'title' => 'Attendance: Holidays in their own column', 'type' => 'fix', 'notes' => [
+            'The holidays box no longer hides behind the Start / Open sheet button: it has its own "Holidays" column; once the sheet is started the column shows the holidays given',
+            'Long project titles in tables now wrap between words (they were split in the middle of a word)',
+        ]],
         ['version' => '2.68.0', 'date' => '2026-12-02 10:26', 'title' => 'Attendance list in columns', 'type' => 'feature', 'notes' => [
             'The Attendance page now lists the projects in a table like Posts and Employees: #, short name, project, work order, Project In-charge, staff, status, sub-bill and action (Start with holidays, or Open sheet)',
             'Projects are grouped under a dark row per agency and client, in order of agency, client, work order and short name; the tabs and filters work as before',

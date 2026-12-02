@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.68.1 (2026-12-02): Attendance: Holidays in their own column
+
+- The holidays box no longer hides behind the Start / Open sheet button: it has its own "Holidays" column; once the sheet is started the column shows the holidays given
+- Long project titles in tables now wrap between words (they were split in the middle of a word)
+
 ## 2.68.0 (2026-12-02): Attendance list in columns
 
 - The Attendance page now lists the projects in a table like Posts and Employees: #, short name, project, work order, Project In-charge, staff, status, sub-bill and action (Start with holidays, or Open sheet)

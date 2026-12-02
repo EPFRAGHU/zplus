@@ -177,6 +177,7 @@ div.client-block{background:#f2f7ff!important;border-color:#dbe6fb!important;bor
 .wo-group td{background:#f3f7ff!important;color:var(--wo-text);font-size:.88rem;padding-top:9px;padding-bottom:9px;border-color:var(--wo-line)}
 .wo-list-table{margin:0}
 .wo-list-table thead th{border-top:0}
+.wo-list-table .wo-no{word-break:normal;overflow-wrap:break-word}   /* long titles wrap between words in tables (owner, 2 Dec 2026) */
 .wo-card > .table-responsive{border-radius:14px}
 .wo-head > .me-auto{flex:1 1 320px;min-width:0}
 .wo-row .wo-code{min-width:54px;text-align:center}
