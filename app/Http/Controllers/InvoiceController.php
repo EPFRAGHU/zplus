@@ -207,7 +207,7 @@ class InvoiceController extends Controller
             return back()->with('status', 'The number is unchanged.');
         }
         $old = $invoice->invoice_no;
-        $invoice->update(['invoice_no' => $new]);
+        $invoice->forceFill(['invoice_no' => $new, 'number_set_by_hand' => true])->save();
         \App\Support\Activity\Activity::log('updated', $invoice, [], "Sub-bill number changed by hand: {$old} → {$new} (status {$invoice->status})", section: 'Sub-bills', label: $new);
 
         return back()->with('status', "Sub-bill number changed from {$old} to {$new}.".($sent ? ' Send the client the corrected PDF.' : ''));

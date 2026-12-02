@@ -204,7 +204,7 @@ final class TaxInvoiceBuilder
 
         DB::transaction(function () use ($tax, $contract, $subBills, $keepNumber) {
             $number = $tax->number;
-            if (! $keepNumber && ! self::isNewStyle($number, $contract)) {
+            if (! $keepNumber && ! $tax->number_set_by_hand && ! self::isNewStyle($number, $contract)) {
                 $base = $this->numbers->taxInvoiceNumber($contract, $tax->month);
                 $number = $base;
                 for ($n = 2; TaxInvoice::query()->where('agency_id', $contract->agency_id)->where('number', $number)->whereKeyNot($tax->id)->exists(); $n++) {
@@ -225,7 +225,7 @@ final class TaxInvoiceBuilder
     public static function outdated(): \Illuminate\Database\Eloquent\Builder
     {
         return TaxInvoice::query()->where('status', '!=', 'paid')
-            ->where(fn ($q) => $q->whereNull('gem_contract_id')->orWhere('number', 'not like', '%/___/__-__'));
+            ->where(fn ($q) => $q->whereNull('gem_contract_id')->orWhere(fn ($n) => $n->where('number', 'not like', '%/___/__-__')->where('number_set_by_hand', false)));
     }
 
     /** SW/001/26-27 (optionally -2) with the work order's agency prefix. */

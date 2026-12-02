@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.65.0 (2026-12-02): Tax invoice number can be changed
+
+- New "Change the tax invoice number" box on the tax invoice page, like the sub-bill one: for the Accounts login of the agency and Super Admins, on any tax invoice including paid; letters, digits and / ( ) - . _ only, up to 40 characters, not used by another tax invoice of the same agency
+- For a tax invoice already submitted or paid, a tick box confirms the client has the old number; the change (old → new) is recorded in the Activity log; an approved tax invoice needs approval again. Its sub-bills keep their own numbers
+- Sub-bill and tax invoice numbers set by hand are now kept when a bill is recalculated, whatever their style
+- New columns invoices.number_set_by_hand and tax_invoices.number_set_by_hand only (added; nothing removed). No amounts change
+
 ## 2.64.0 (2026-12-02): Service charge on wages only
 
 - AMOUNTS CHANGE: service charge (3.85% incl. GST, i.e. x 3.85% / 1.18) is now worked out on the wages only, not on wages + EPF + ESIC, as on the agencies' own bills (e.g. SW/009/26-27(TDT): Rs 15,911.85 on wages 4,87,688)

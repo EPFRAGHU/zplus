@@ -47,7 +47,7 @@ class Invoice extends Model
 
     protected function casts(): array
     {
-        $money = ['service_charge_includes_gst' => 'boolean', 'service_charge_on_wages' => 'boolean'] + array_fill_keys(['wages', 'epf', 'esic', 'subtotal', 'service_charge', 'taxable', 'cgst', 'sgst', 'igst', 'total', 'rounded_total'], 'decimal:2');
+        $money = ['service_charge_includes_gst' => 'boolean', 'service_charge_on_wages' => 'boolean', 'number_set_by_hand' => 'boolean'] + array_fill_keys(['wages', 'epf', 'esic', 'subtotal', 'service_charge', 'taxable', 'cgst', 'sgst', 'igst', 'total', 'rounded_total'], 'decimal:2');
 
         return $money + ['invoice_date' => 'date', 'approved_at' => 'datetime', 'paid_on' => 'date'];
     }

@@ -37,7 +37,7 @@ class TaxInvoice extends Model
     {
         $money = array_fill_keys(['taxable', 'cgst', 'sgst', 'igst', 'total', 'rounded_total'], 'decimal:2');
 
-        return $money + ['invoice_date' => 'date', 'paid_on' => 'date'];
+        return $money + ['invoice_date' => 'date', 'paid_on' => 'date', 'number_set_by_hand' => 'boolean'];
     }
 
     /** Stored as "Y-m-d" (first of the month), like sub-bills. */

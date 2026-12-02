@@ -134,6 +134,31 @@ class TaxInvoiceController extends Controller
         return redirect()->route('tax-invoices.show', $taxInvoice)->with('status', "Tax invoice {$oldNo} is now {$newNo}: ₹".number_format((float) $oldTotal, 2).' → ₹'.number_format((float) $newTotal, 2).'.');
     }
 
+    /** Change the tax invoice number by hand (owner, 2 Dec 2026), like the sub-bill number: Accounts of the agency and Super Admins, any status. */
+    public function renumber(Request $request, TaxInvoice $taxInvoice): RedirectResponse
+    {
+        Gate::authorize('edit-bill-number');
+        $sent = in_array($taxInvoice->status, ['submitted', 'paid'], true);
+        $data = $request->validate([
+            'number' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[A-Za-z0-9\/()._ -]+$/',
+                Rule::unique('tax_invoices', 'number')->where('agency_id', $taxInvoice->agency_id)->ignore($taxInvoice->id)],
+            'confirm_sent' => [$sent ? 'accepted' : 'nullable'],
+        ], [
+            'number.regex' => 'Use letters, digits and / ( ) - . _ only.',
+            'number.unique' => 'Another tax invoice of this agency already has this number.',
+            'confirm_sent.accepted' => 'This tax invoice is already with the client: tick the box to confirm the change.',
+        ]);
+        $new = trim(preg_replace('/\s+/', ' ', $data['number']));
+        if ($new === $taxInvoice->number) {
+            return back()->with('status', 'The number is unchanged.');
+        }
+        $old = $taxInvoice->number;
+        $taxInvoice->forceFill(['number' => $new, 'number_set_by_hand' => true])->save();
+        \App\Support\Activity\Activity::log('updated', $taxInvoice, [], "Tax invoice number changed by hand: {$old} → {$new} (status {$taxInvoice->status})", section: 'Tax invoices', label: $new);
+
+        return back()->with('status', "Tax invoice number changed from {$old} to {$new}.".($sent ? ' Send the client the corrected PDF.' : ''));
+    }
+
     public function destroy(TaxInvoice $taxInvoice): RedirectResponse
     {
         Gate::authorize('billing');

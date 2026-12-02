@@ -13,6 +13,33 @@
     @can('show-delete-bills')@if($tax->status === 'submitted')<x-delete-button :action="route('tax-invoices.destroy', $tax)" :small="false" label="Delete tax invoice" :confirm="'Delete submitted tax invoice '.$tax->number.'? Its sub-bills are released and can be invoiced again.'" />@endif @endcan
     </div>
   </div>
+  @can('edit-bill-number')
+  {{-- Tax invoice number changed by hand (owner, 2 Dec 2026), e.g. to match a number already given on paper. --}}
+  @php($numErr = $errors->has('number') || $errors->has('confirm_sent'))
+  <details class="wo-card p-3 mb-3" @if($numErr) open @endif>
+    <summary class="fw-semibold"><i class="bi bi-pencil-square me-1"></i>Change the tax invoice number</summary>
+    <form method="post" action="{{ route('tax-invoices.number', $tax) }}" class="row g-3 align-items-end mt-1">
+      @csrf
+      <div class="col-md-6">
+        <label class="form-label small" for="f-tax-number">New number</label>
+        <input id="f-tax-number" name="number" maxlength="40" required class="form-control mono @error('number') is-invalid @enderror" value="{{ old('number', $tax->number) }}">
+        @error('number')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        <div class="form-text">Letters, digits and / ( ) - . _ only; must not be used by another tax invoice of this agency. Its sub-bills keep their own numbers.</div>
+      </div>
+      @if(in_array($tax->status, ['submitted', 'paid'], true))
+      <div class="col-md-4">
+        <div class="form-check small">
+          <input class="form-check-input @error('confirm_sent') is-invalid @enderror" type="checkbox" name="confirm_sent" value="1" id="f-tax-confirm">
+          <label class="form-check-label" for="f-tax-confirm"><b>This tax invoice is already {{ $tax->status === 'paid' ? 'paid' : 'with the client' }}.</b> I understand the client has the old number and will send the corrected PDF.</label>
+          @error('confirm_sent')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        </div>
+      </div>
+      @endif
+      <div class="col-md-2 text-md-end"><button class="btn btn-primary">Change number</button></div>
+      <div class="col-12 small text-muted">Recorded in the Activity log. A tax invoice already approved by the owner needs approval again after the change.</div>
+    </form>
+  </details>
+  @endcan
   <div class="wo-kpis">
     <div class="wo-kpi k-blue"><i class="bi bi-receipt"></i><div><div class="l">Sub-bills</div><div class="v">{{ $tax->subBills->count() }} <small>/ {{ $tax->subBills->sum(fn ($b) => $b->lines()->count()) }} staff</small></div></div></div>
     <div class="wo-kpi k-violet"><i class="bi bi-cash-stack"></i><div><div class="l">Before GST</div><div class="v" style="font-size:1.2rem">{{ inr($tax->taxable, true) }}</div></div></div>

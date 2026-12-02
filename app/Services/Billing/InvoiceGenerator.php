@@ -62,7 +62,7 @@ final class InvoiceGenerator
         $old = (string) $invoice->rounded_total;
 
         DB::transaction(function () use ($invoice, $sheet, $project, $contract, $totals, $tax, $keepNumbers) {
-            $number = $keepNumbers || self::isNewStyle($invoice->invoice_no, $contract) ? $invoice->invoice_no : $this->newNumber($sheet, $project, $contract, $invoice->id);
+            $number = $keepNumbers || $invoice->number_set_by_hand || self::isNewStyle($invoice->invoice_no, $contract) ? $invoice->invoice_no : $this->newNumber($sheet, $project, $contract, $invoice->id);
             $invoice->update($this->figures($sheet, $contract, $totals) + ['invoice_no' => $number]);
             $invoice->lines()->delete();
             $this->writeLines($invoice, $sheet, $totals);
@@ -83,7 +83,7 @@ final class InvoiceGenerator
     public static function outdated(): \Illuminate\Database\Eloquent\Builder
     {
         return Invoice::query()->whereIn('status', ['draft', 'approved', 'submitted'])
-            ->where(fn ($q) => $q->where('service_charge_includes_gst', false)->orWhere('invoice_no', 'not like', '%/___/__-__(%'))
+            ->where(fn ($q) => $q->where('service_charge_includes_gst', false)->orWhere(fn ($n) => $n->where('invoice_no', 'not like', '%/___/__-__(%')->where('number_set_by_hand', false)))
             ->where(fn ($q) => $q->whereNull('tax_invoice_id')->orWhereHas('taxInvoice', fn ($t) => $t->where('status', '!=', 'paid')));
     }
 
