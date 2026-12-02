@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.70.3 (2026-12-02): Attendance list shows project short codes
+
+- The Attendance list has one Project column showing the short code (e.g. HTA, MPH) instead of a short-name column plus the full title, so each project is one line; hover over the code to see the full name
+
 ## 2.70.2 (2026-12-02): Sub-bills list shows project short codes
 
 - The Project column of the Sub-bills list shows the project's short code (e.g. HTA, MPH) instead of the full title, so each bill is one line; hover over it to see the full name

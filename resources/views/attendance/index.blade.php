@@ -43,22 +43,22 @@
     {{-- One table, a row per project, grouped by agency and client (owner, 2 Dec 2026: columns like Posts and Employees). --}}
     @php($rows = $shown->sortBy(fn ($p) => [$p->contract->agency->name, $p->contract->client->name, $p->contract->contract_no, $p->code])->values())
     <div class="wo-card"><div class="table-responsive"><table class="table align-middle wo-table m-0 wo-list-table">
-      <colgroup><col style="width:3%"><col style="width:9%"><col style="width:25%"><col style="width:13%"><col style="width:11%"><col style="width:5%"><col style="width:8%"><col style="width:11%"><col style="width:8%"><col style="width:7%"></colgroup>
-      <thead><tr><th>#</th><th>Short name</th><th>Project</th><th>Work order</th><th>Project In-charge</th><th class="num">Staff</th><th>Status</th><th>Sub-bill</th><th>Holidays</th><th class="text-end">Action</th></tr></thead>
+      <colgroup><col style="width:4%"><col style="width:15%"><col style="width:16%"><col style="width:16%"><col style="width:6%"><col style="width:10%"><col style="width:13%"><col style="width:10%"><col style="width:10%"></colgroup>
+      <thead><tr><th>#</th><th>Project</th><th>Work order</th><th>Project In-charge</th><th class="num">Staff</th><th>Status</th><th>Sub-bill</th><th>Holidays</th><th class="text-end">Action</th></tr></thead>
       <tbody>
       @php($group = null)
       @forelse($rows as $p)
         @php($sheet = $sheets[$p->id] ?? null) @php($state = \App\Http\Controllers\AttendanceController::sheetState($sheet))
         @if($group !== $p->contract->agency_id.'-'.$p->contract->client_id)
           @php($group = $p->contract->agency_id.'-'.$p->contract->client_id)
-          <tr class="wo-group"><td colspan="10"><i class="bi bi-buildings me-1"></i><b>{{ $p->contract->agency->name }}</b> <span class="wo-type off">{{ $p->contract->agency->code }}</span>
+          <tr class="wo-group"><td colspan="9"><i class="bi bi-buildings me-1"></i><b>{{ $p->contract->agency->name }}</b> <span class="wo-type off">{{ $p->contract->agency->code }}</span>
             <span class="mx-2 text-secondary">·</span><i class="bi bi-bank me-1"></i>Client: <b>{{ $p->contract->client->name }}</b>
             <span class="text-secondary small ms-2">{{ $rows->filter(fn ($x) => $x->contract->agency_id.'-'.$x->contract->client_id === $group)->count() }} projects</span></td></tr>
         @endif
         <tr>
           <td class="text-secondary">{{ $loop->iteration }}</td>
-          <td><span class="wo-code">{{ $p->code }}</span></td>
-          <td style="white-space:normal;word-break:normal;overflow-wrap:break-word"><span class="wo-no">{{ $p->name }}</span></td>
+          {{-- Short code only, one line per project (owner, 2 Dec 2026); the full title shows on hover. --}}
+          <td class="text-nowrap" title="{{ $p->name }}"><span class="wo-code" data-project="{{ $p->name }}">{{ $p->code ?: \Illuminate\Support\Str::limit($p->name, 18) }}</span></td>
           <td class="text-nowrap"><a class="mono small text-decoration-none" href="{{ route('contracts.show', $p->contract) }}">{{ $p->contract->contract_no }}</a></td>
           <td class="small">{{ $p->pi_name ?? '—' }}</td>
           <td class="num"><x-names-pop class="wo-fill none" :title="'Staff on '.$p->code" :items="$p->employees->map(fn ($e) => ['text' => $e->name, 'url' => route('employees.show', $e), 'sub' => $e->emp_code])">{{ $sheet?->entries_count ?? $p->employees_count }}</x-names-pop></td>
@@ -82,7 +82,7 @@
           </td>
         </tr>
       @empty
-        <tr><td colspan="10"><div class="wo-empty border-0"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No projects match. Change the filters or the tab, or add work orders first.</div></td></tr>
+        <tr><td colspan="9"><div class="wo-empty border-0"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No projects match. Change the filters or the tab, or add work orders first.</div></td></tr>
       @endforelse
       </tbody>
     </table></div></div>

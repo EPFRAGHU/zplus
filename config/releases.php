@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.70.3', 'date' => '2026-12-02 16:55', 'title' => 'Attendance list shows project short codes', 'type' => 'fix', 'notes' => [
+            'The Attendance list has one Project column showing the short code (e.g. HTA, MPH) instead of a short-name column plus the full title, so each project is one line; hover over the code to see the full name',
+        ]],
         ['version' => '2.70.2', 'date' => '2026-12-02 15:22', 'title' => 'Sub-bills list shows project short codes', 'type' => 'fix', 'notes' => [
             'The Project column of the Sub-bills list shows the project\'s short code (e.g. HTA, MPH) instead of the full title, so each bill is one line; hover over it to see the full name',
         ]],

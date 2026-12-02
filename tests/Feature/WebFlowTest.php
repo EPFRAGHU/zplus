@@ -163,8 +163,8 @@ class WebFlowTest extends TestCase
 
         $this->actingAs($admin)->get('/attendance?month=2026-10')->assertOk()
             ->assertSee('id="f-agency"', false)->assertSee('id="f-client"', false)->assertSee('MPH')->assertSee('ZPS');
-        $this->get('/attendance?month=2026-10&agency='.$swh->id)->assertOk()->assertDontSee('<span class="wo-no">MPH</span>', false);
-        $this->get('/attendance?month=2026-10&agency='.$zps->id)->assertOk()->assertSee('<span class="wo-no">MPH</span>', false);
+        $this->get('/attendance?month=2026-10&agency='.$swh->id)->assertOk()->assertDontSee('data-project="MPH"', false);
+        $this->get('/attendance?month=2026-10&agency='.$zps->id)->assertOk()->assertSee('data-project="MPH"', false);
 
         $this->post('/attendance', ['project_id' => 1, 'month' => '2026-10']);
         $this->get('/attendance/1')->assertSee('Agency:')->assertSee('M/S Z Plus Surakhya Seva')->assertSee('ICMR-NIHR (RMRCBB), Bhubaneswar');
@@ -282,7 +282,7 @@ class WebFlowTest extends TestCase
             ->assertSee('Second Project')->assertSee('GEMC-511687731718030</a>', false);
         $this->get('/attendance?month=2026-10&contract='.$contract->id)->assertSee('Second Project');
         $mph = Project::query()->where('code', 'MPH')->firstOrFail();
-        $this->get('/attendance?month=2026-10&project='.$mph->id)->assertDontSee('<span class="wo-no">Second Project</span>', false);
+        $this->get('/attendance?month=2026-10&project='.$mph->id)->assertDontSee('data-project="Second Project"', false);
     }
 
     public function test_attendance_locked_count_only_covers_listed_projects(): void
@@ -350,8 +350,8 @@ class WebFlowTest extends TestCase
 
         $html = $this->actingAs($admin)->get('/attendance?month=2026-10')->assertOk()->getContent();
         // Work Orders style (owner, 23 Nov 2026): one card per project, agencies in order, each card naming its agency and client.
-        $mph = strpos($html, '<span class="wo-no">MPH</span>');
-        $aaa = strpos($html, '<span class="wo-no">AAA Swachha Project</span>');
+        $mph = strpos($html, 'data-project="MPH"');
+        $aaa = strpos($html, 'data-project="AAA Swachha Project"');
         $this->assertNotFalse($mph);
         $this->assertGreaterThan($mph, $aaa);   // M/S Z Plus before SWACHHA
         // Columns (owner, 2 Dec 2026): a dark row per agency and client above its projects.
