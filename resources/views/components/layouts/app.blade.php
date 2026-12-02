@@ -30,7 +30,7 @@
       <a class="{{ $is('dashboard') }}" href="{{ route('dashboard') }}"><i class="bi bi-grid"></i>Dashboard</a>
       @php($apCount = \App\Services\Approvals\Approvals::canApprove(auth()->user())
           ? \App\Models\Approval::query()->where('status', 'pending')->where('submitted_by', '<>', auth()->id())->count()
-          : \App\Models\Approval::query()->where('status', 'returned')->where('submitted_by', auth()->id())->where('decided_at', '>=', now()->subDays(14))->count())
+          : \App\Models\Approval::openReturnsFor(auth()->user())->count())   {{-- the same items as "Returned to you" --}}
       @php($apWaiting = \App\Services\Approvals\Approvals::canApprove(auth()->user()) ? 0 : \App\Models\Approval::query()->where('status', 'pending')->count())
       <a class="{{ $is('approvals.*') }}" href="{{ route('approvals.index') }}"><i class="bi bi-person-check"></i>Approvals @if($apWaiting || $apCount)<span class="ms-auto d-inline-flex gap-1">@if($apWaiting)<span class="badge rounded-pill text-bg-secondary" title="Sent, waiting for Super Admin approval">{{ $apWaiting }}</span>@endif @if($apCount)<span class="badge rounded-pill text-bg-danger" title="{{ \App\Services\Approvals\Approvals::canApprove(auth()->user()) ? 'Waiting for your approval' : 'Returned to you' }}">{{ $apCount }}</span>@endif</span>@endif</a>
       <div class="z-label">Masters</div>

@@ -111,6 +111,29 @@ class Approval extends Model
         };
     }
 
+    /**
+     * Items returned to this maker and not sent again since for the same record: the "Returned to you" list and the
+     * red number next to Approvals for makers (owner, 2 Dec 2026: the number also counted returns already sent again).
+     */
+    public static function openReturnsFor(User $user, int $limit = 30): \Illuminate\Support\Collection
+    {
+        return self::query()->where('status', 'returned')->where('submitted_by', $user->id)->latest('decided_at')->limit($limit)->get()
+            ->filter(fn (self $a) => ! self::query()->where('type', $a->type)->where('id', '>', $a->id)->where(self::sameRecord($a))->exists())->values();
+    }
+
+    /** Approvals about the same record as $a (the same month, bill, employee or post). */
+    public static function sameRecord(self $a): \Closure
+    {
+        return fn ($q) => match (true) {
+            (bool) $a->attendance_sheet_id => $q->where('attendance_sheet_id', $a->attendance_sheet_id),
+            (bool) $a->invoice_id => $q->where('invoice_id', $a->invoice_id),
+            (bool) $a->tax_invoice_id => $q->where('tax_invoice_id', $a->tax_invoice_id),
+            (bool) $a->employee_id => $q->where('employee_id', $a->employee_id),
+            (bool) $a->post_id => $q->where('post_id', $a->post_id),
+            default => $q->where('agency_id', $a->agency_id)->where('month', $a->month->toDateString()),
+        };
+    }
+
     /** Where to look at the thing being approved. */
     public function url(): ?string
     {

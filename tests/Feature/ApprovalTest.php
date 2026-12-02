@@ -284,4 +284,20 @@ class ApprovalTest extends TestCase
         $this->assertStringStartsWith('Attendance Extended follow-up of the PreVenTB', $approval->label);
         $this->assertTrue(\App\Models\ActivityLog::query()->get()->every(fn ($l) => mb_strlen((string) $l->subject_label) <= 255));
     }
+
+    /** Owner, 2 Dec 2026: the red number next to Approvals said 11 for a maker while "Returned to you" listed only 2. */
+    public function test_the_makers_red_number_counts_only_returns_still_waiting_for_them(): void
+    {
+        $badge = fn () => preg_match('#title="Returned to you">(\d+)<#', $this->actingAs($this->operator)->get(route('approvals.index'))->getContent(), $m) ? (int) $m[1] : 0;
+        $oct = $this->lockAs($this->operator, '2026-10-01');
+        $this->actingAs($this->owner)->post(route('approvals.return', Approval::query()->latest('id')->first()), ['reason' => 'Two days wrong']);
+        $nov = $this->lockAs($this->operator, '2026-11-01');
+        $this->actingAs($this->owner)->post(route('approvals.return', Approval::query()->latest('id')->first()), ['reason' => 'Certificate missing']);
+        $this->assertSame(2, $badge());
+
+        // October corrected and sent again: no longer waiting for the maker.
+        $this->lockAs($this->operator, '2026-10-01');
+        $this->assertSame(1, $badge(), 'only November is still returned');
+        $this->actingAs($this->operator)->get(route('approvals.index'))->assertSee('Returned to you (1)');
+    }
 }

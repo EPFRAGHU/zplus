@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.63.3 (2026-12-02): Approvals: the red number matches "Returned to you"
+
+- For Accounts / maker logins the red number next to Approvals counted every item returned in the last 14 days, including ones already corrected and sent again (e.g. 11 while "Returned to you" listed 2)
+- It now counts exactly the items listed under "Returned to you" (returned and not sent again yet). The Super Admin's number is unchanged
+
 ## 2.63.2 (2026-12-02): Month filters open on last month
 
 - The Sub-bills and Tax Invoices pages now open on the previous month (in December they show November, in January December) instead of "Any month"; choose "Any month" in the month picker to see every month, as before

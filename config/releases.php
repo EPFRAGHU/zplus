@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.63.3', 'date' => '2026-12-02 09:11', 'title' => 'Approvals: the red number matches "Returned to you"', 'type' => 'fix', 'notes' => [
+            'For Accounts / maker logins the red number next to Approvals counted every item returned in the last 14 days, including ones already corrected and sent again (e.g. 11 while "Returned to you" listed 2)',
+            'It now counts exactly the items listed under "Returned to you" (returned and not sent again yet). The Super Admin\'s number is unchanged',
+        ]],
         ['version' => '2.63.2', 'date' => '2026-12-02 08:57', 'title' => 'Month filters open on last month', 'type' => 'fix', 'notes' => [
             'The Sub-bills and Tax Invoices pages now open on the previous month (in December they show November, in January December) instead of "Any month"; choose "Any month" in the month picker to see every month, as before',
             'Post-wise summary (GeM) also opens on the previous month (it opened on the latest month with a sub-bill)',
