@@ -9,7 +9,7 @@
     <div class="wo-head-icon"><i class="bi bi-file-earmark-ruled"></i></div>
     <div class="me-auto"><h1>Tax Invoices</h1>
       <p>A tax invoice combines a work order's sub-bills for one month (one sub-bill per project) into a single GST invoice.</p></div>
-    @can('billing')<div class="wo-actions"><a class="btn wo-btn-primary" href="{{ route('tax-invoices.create') }}"><i class="bi bi-plus-lg me-1"></i>Make tax invoice</a></div>@endcan
+    @can('billing')<div class="wo-actions"><a class="btn wo-btn-make" href="{{ route('tax-invoices.create') }}"><i class="bi bi-plus-lg me-1"></i>Make tax invoice</a></div>@endcan
   </div>
 
   <div class="wo-kpis">
@@ -52,7 +52,7 @@
         @php($clientBlock = $t->client_id)
         @php($inClient = $taxInvoices->where('client_id', $t->client_id))
         <x-client-block :client="$t->client" :colspan="$cols" :meta="$inClient->count().' '.\Illuminate\Support\Str::plural('tax invoice', $inClient->count()).' · '.inr($inClient->sum(fn ($x) => (float) $x->rounded_total))">
-          @can('billing')<a class="btn btn-sm btn-outline-primary" href="{{ route('tax-invoices.create', array_filter(['contract' => $t->gem_contract_id])) }}"><i class="bi bi-plus-lg"></i> Tax invoice for this client</a>@endcan
+          @can('billing')<a class="btn btn-sm wo-btn-make" href="{{ route('tax-invoices.create', array_filter(['contract' => $t->gem_contract_id])) }}"><i class="bi bi-plus-lg"></i> Tax invoice for this client</a>@endcan
         </x-client-block>
       @endif
       <tr>

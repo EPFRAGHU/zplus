@@ -11,8 +11,8 @@
     <div class="me-auto"><h1>Sub-bills</h1>
       <p>One sub-bill per project per month. Combine a work order's sub-bills into one GST <a href="{{ route('tax-invoices.index') }}">tax invoice</a> with <b>Make tax invoice</b> on its row.</p></div>
     @can('billing')<div class="wo-actions d-flex gap-2 flex-wrap">
-      <a class="btn wo-btn-line" href="{{ route('reports.post-wise', array_filter(['month' => substr((string) request('month'), 0, 7) ?: null])) }}"><i class="bi bi-diagram-3 me-1"></i>Post-wise sub-bills</a>
-      <a class="btn wo-btn-blue" href="{{ route('post-summary.show', array_filter(['month' => substr((string) request('month'), 0, 7) ?: null, 'contract' => request()->integer('contract') ?: null])) }}"><i class="bi bi-table me-1"></i>Post-wise summary (GeM)</a>
+      <a class="btn wo-btn-report" href="{{ route('reports.post-wise', array_filter(['month' => substr((string) request('month'), 0, 7) ?: null])) }}"><i class="bi bi-diagram-3 me-1"></i>Post-wise sub-bills</a>
+      <a class="btn wo-btn-report" href="{{ route('post-summary.show', array_filter(['month' => substr((string) request('month'), 0, 7) ?: null, 'contract' => request()->integer('contract') ?: null])) }}"><i class="bi bi-table me-1"></i>Post-wise summary (GeM)</a>
     </div>@endcan
   </div>
 
@@ -66,7 +66,7 @@
       @foreach($ready as $s)
         <tr><td><span class="wo-code">{{ $s->project->contract->agency->code }}</span></td><td>{{ $s->project->contract->client->name }}</td><td class="mono small">{{ $s->project->contract->contract_no }}</td>
           <td class="fw-semibold">{{ $s->project->name }}</td><td>{{ $s->month->format('F Y') }}</td>
-          <td class="text-end">@can('billing')<form method="post" action="{{ route('invoices.store') }}">@csrf<input type="hidden" name="attendance_sheet_id" value="{{ $s->id }}"><button class="btn btn-sm wo-btn-primary">Make bill</button></form>@endcan</td></tr>
+          <td class="text-end">@can('billing')<form method="post" action="{{ route('invoices.store') }}">@csrf<input type="hidden" name="attendance_sheet_id" value="{{ $s->id }}"><button class="btn btn-sm wo-btn-make">Make bill</button></form>@endcan</td></tr>
       @endforeach
       </tbody>
     </table></div>
@@ -134,7 +134,7 @@
         @php($clientBlock = $i->contract->client_id)
         @php($ct = $clientTotals[$i->contract->client_id] ?? null)
         <x-client-block :client="$i->contract->client" :colspan="$cols" :meta="$ct ? $ct->bills.' '.\Illuminate\Support\Str::plural('sub-bill', $ct->bills).' · '.inr($ct->billed).' billed · '.inr($ct->unpaid).' awaiting payment' : null">
-          @can('billing')<a class="btn btn-sm btn-outline-primary" href="{{ route('tax-invoices.create', ['contract' => $i->gem_contract_id, 'month' => $i->month->format('Y-m')]) }}"><i class="bi bi-file-earmark-ruled"></i> Make tax invoice</a>@endcan
+          @can('billing')<a class="btn btn-sm wo-btn-make" href="{{ route('tax-invoices.create', ['contract' => $i->gem_contract_id, 'month' => $i->month->format('Y-m')]) }}"><i class="bi bi-file-earmark-ruled"></i> Make tax invoice</a>@endcan
         </x-client-block>
       @endif
       @if($contractBlock === false || $contractBlock !== $i->gem_contract_id)
@@ -143,9 +143,9 @@
         {{-- One group per GeM contract, its sub-bills in serial order (owner, 22 Nov 2026). --}}
         <tr class="wo-group contract-group"><td colspan="{{ $cols }}"><i class="bi bi-file-earmark-text me-1"></i>Work order <a class="mono fw-semibold text-decoration-none" href="{{ route('contracts.show', $i->contract) }}">{{ $i->contract->contract_no }}</a>
           @if($kt)<span class="wo-meta ms-2">{{ $kt->bills }} {{ \Illuminate\Support\Str::plural('sub-bill', $kt->bills) }} · {{ inr($kt->billed) }}</span>@endif
-          @can('billing')<a class="btn btn-sm wo-btn-blue ms-2 py-0" href="{{ route('tax-invoices.create', ['contract' => $i->gem_contract_id, 'month' => $i->month->format('Y-m')]) }}"><i class="bi bi-file-earmark-ruled me-1"></i>Make tax invoice</a>
+          @can('billing')<a class="btn btn-sm wo-btn-make ms-2 py-0" href="{{ route('tax-invoices.create', ['contract' => $i->gem_contract_id, 'month' => $i->month->format('Y-m')]) }}"><i class="bi bi-file-earmark-ruled me-1"></i>Make tax invoice</a>
             @if(request('month'))<a class="btn btn-sm wo-btn-zip ms-1 py-0" href="{{ route('month-documents.zip', ['agency' => $i->agency_id, 'month' => substr((string) request('month'), 0, 7), 'contract' => $i->gem_contract_id]) }}" title="This work order's sub-bills, covering letters, attendance sheets and tax invoice"><i class="bi bi-file-zip me-1"></i>Download PDFs (ZIP)</a>@endif
-            <a class="btn btn-sm wo-btn-blue ms-1 py-0" href="{{ route('post-summary.show', ['contract' => $i->gem_contract_id, 'month' => $i->month->format('Y-m')]) }}" title="Wages, EPF, ESIC, service charge and GST per post, for GeM returns (Excel and PDF)"><i class="bi bi-diagram-3 me-1"></i>Post-wise summary</a> @endcan</td></tr>
+            <a class="btn btn-sm wo-btn-report ms-1 py-0" href="{{ route('post-summary.show', ['contract' => $i->gem_contract_id, 'month' => $i->month->format('Y-m')]) }}" title="Wages, EPF, ESIC, service charge and GST per post, for GeM returns (Excel and PDF)"><i class="bi bi-diagram-3 me-1"></i>Post-wise summary</a> @endcan</td></tr>
       @endif
       @php($openGroup = $i)
       <tr><td class="text-nowrap"><a class="mono" href="{{ route('invoices.show', $i) }}">{{ $i->invoice_no }}</a></td>
@@ -182,10 +182,10 @@
     @php($mbAgencies = $agencyId ? $agencies->where('id', $agencyId) : $agencies->whereIn('id', $invoices->pluck('agency_id')->unique()))
     <div class="d-flex flex-wrap gap-2 align-items-center mt-3 month-bill-buttons">
       @foreach($mbAgencies as $a)
-        <a class="btn wo-btn-primary" href="{{ route('month-bill.show', ['agency' => $a->id, 'month' => $mbMonth]) }}"><i class="bi bi-journal-text me-1"></i>Show {{ \Carbon\CarbonImmutable::parse($mbMonth.'-01')->format('F Y') }} month bill{{ $mbAgencies->count() > 1 ? ' – '.$a->name : '' }}</a>
+        <a class="btn wo-btn-report" href="{{ route('month-bill.show', ['agency' => $a->id, 'month' => $mbMonth]) }}"><i class="bi bi-journal-text me-1"></i>Show {{ \Carbon\CarbonImmutable::parse($mbMonth.'-01')->format('F Y') }} month bill{{ $mbAgencies->count() > 1 ? ' – '.$a->name : '' }}</a>
         <a class="btn wo-btn-pdf" href="{{ route('month-bill.sub-bills', ['agency' => $a->id, 'month' => $mbMonth]) }}" target="_blank"><i class="bi bi-table me-1"></i>Sub-bills statement (PDF){{ $mbAgencies->count() > 1 ? ' – '.$a->code : '' }}</a> <x-word-button :href="route('month-bill.sub-bills', ['agency' => $a->id, 'month' => $mbMonth])" label="Sub-bills statement (Word){{ $mbAgencies->count() > 1 ? ' – '.$a->code : '' }}" />
       @endforeach
-      <a class="btn wo-btn-line" href="{{ route('post-summary.show', array_filter(['month' => $mbMonth, 'contract' => request()->integer('contract') ?: null])) }}"><i class="bi bi-diagram-3 me-1"></i>Post-wise summary for GeM (Excel / PDF)</a>
+      <a class="btn wo-btn-report" href="{{ route('post-summary.show', array_filter(['month' => $mbMonth, 'contract' => request()->integer('contract') ?: null])) }}"><i class="bi bi-diagram-3 me-1"></i>Post-wise summary for GeM (Excel / PDF)</a>
       <span class="small text-secondary">All tax invoices of the month in one sheet, one row per work order, with PDF. Post-wise summary: work order → sub-bill → post.</span>
     </div>
   @endif

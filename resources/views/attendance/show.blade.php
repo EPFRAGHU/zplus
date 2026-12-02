@@ -85,7 +85,7 @@
   <div class="z-card p-3 d-flex gap-2 align-items-center flex-wrap">
     <span><i class="bi bi-lock-fill text-success me-1"></i>Locked {{ $sheet->locked_at?->format('d M Y, H:i') }}</span>
     @if(! $sheet->invoice)
-      @can('billing')<form method="post" action="{{ route('invoices.store') }}" class="ms-auto">@csrf<input type="hidden" name="attendance_sheet_id" value="{{ $sheet->id }}"><button class="btn btn-primary"><i class="bi bi-receipt me-1"></i>Make bill</button></form>@endcan
+      @can('billing')<form method="post" action="{{ route('invoices.store') }}" class="ms-auto">@csrf<input type="hidden" name="attendance_sheet_id" value="{{ $sheet->id }}"><button class="btn wo-btn-make"><i class="bi bi-receipt me-1"></i>Make bill</button></form>@endcan
       @can('unlock-attendance')<form method="post" action="{{ route('attendance.unlock', $sheet) }}">@csrf<button class="btn btn-outline-secondary">Unlock</button></form>@endcan
     @endif
   </div>

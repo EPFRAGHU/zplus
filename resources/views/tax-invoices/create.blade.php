@@ -46,7 +46,7 @@
     <div class="row g-3 p-3 border-top align-items-end">
       <x-field name="number" label="Tax invoice number" :value="$suggested" col="col-md-4" class="mono" hint="Given automatically (same serial as its sub-bills); change only if needed." />
       <x-field name="invoice_date" label="Invoice date" type="date" :value="now()->toDateString()" required col="col-md-3" />
-      <div class="col-md-5 text-end"><button class="btn wo-btn-primary"><i class="bi bi-file-earmark-ruled me-1"></i>Make tax invoice</button></div>
+      <div class="col-md-5 text-end"><button class="btn wo-btn-make"><i class="bi bi-file-earmark-ruled me-1"></i>Make tax invoice</button></div>
     </div>
     @endif
   </form>

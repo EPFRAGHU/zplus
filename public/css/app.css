@@ -105,7 +105,11 @@ div.client-block{background:#f2f7ff!important;border-color:#dbe6fb!important;bor
 .wo-btn-word{background:#1d4ed8;border-color:#1d4ed8}.wo-btn-word:hover,.wo-btn-word:focus{background:#1e40af;border-color:#1e40af;color:#fff}
 .wo-btn-excel{background:#7c3aed;border-color:#7c3aed}.wo-btn-excel:hover,.wo-btn-excel:focus{background:#6d28d9;border-color:#6d28d9;color:#fff}
 .wo-btn-zip{background:#ea580c;border-color:#ea580c}.wo-btn-zip:hover,.wo-btn-zip:focus{background:#c2410c;border-color:#c2410c;color:#fff}
-.wo-btn-pdf:disabled,.wo-btn-word:disabled,.wo-btn-excel:disabled,.wo-btn-zip:disabled{opacity:.55;color:#fff}
+.wo-btn-pdf:disabled,.wo-btn-word:disabled,.wo-btn-excel:disabled,.wo-btn-zip:disabled,.wo-btn-report:disabled,.wo-btn-make:disabled{opacity:.55;color:#fff}
+/* Teal = report pages (post-wise summary / sub-bills, month bill); indigo = make a bill or tax invoice (owner, 2 Dec 2026). */
+.wo-btn-report,.wo-btn-make{color:#fff;font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.12)}
+.wo-btn-report{background:#0d9488;border-color:#0d9488}.wo-btn-report:hover,.wo-btn-report:focus{background:#0f766e;border-color:#0f766e;color:#fff}
+.wo-btn-make{background:#4f46e5;border-color:#4f46e5}.wo-btn-make:hover,.wo-btn-make:focus{background:#4338ca;border-color:#4338ca;color:#fff}
 .wo-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px}
 .wo-kpis.wo-kpis-6{grid-template-columns:repeat(6,minmax(0,1fr))}
 .wo-kpi{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:14px;border:1px solid var(--wo-line);background:var(--k-bg)}

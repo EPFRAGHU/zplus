@@ -11,7 +11,7 @@
       <div class="me-auto"><h1>Posts – {{ $workingAgency?->name ?? 'Both agencies' }}</h1><p>Each post sits under a project, and each project under a work order. Use <b>Add post</b> to enter one; you can create the contract and project in the same window.</p></div>
       <div class="wo-actions d-flex gap-2 flex-wrap">
         @can('manage-masters')<button class="btn wo-btn-primary" data-bs-toggle="modal" data-bs-target="#addPostModal"><i class="bi bi-plus-lg me-1"></i>Add post</button>@endcan
-        @can('billing')<a class="btn wo-btn-line" href="{{ route('reports.post-wise') }}"><i class="bi bi-receipt me-1"></i>Post-wise sub-bills</a>@endcan
+        @can('billing')<a class="btn wo-btn-report" href="{{ route('reports.post-wise') }}"><i class="bi bi-receipt me-1"></i>Post-wise sub-bills</a>@endcan
       </div>
     </div>
 
@@ -52,7 +52,7 @@
         <span>in {{ $inProjects->count() }} {{ \Illuminate\Support\Str::plural('project', $inProjects->count()) }}:</span>
         @foreach($inProjects as $pj)<span class="wo-code">{{ $pj->code }}</span>@endforeach
         <span class="ms-md-2">{{ $posts->sum(fn ($p) => $p->capacity()) }} sanctioned · {{ $posts->sum('active_employees_count') }} filled</span>
-        @can('billing')<a class="ms-auto btn btn-sm wo-btn-blue" href="{{ route('reports.post-wise', ['post' => $posts->first()?->designation ?? $post]) }}"><i class="bi bi-receipt me-1"></i>Post-wise sub-bills</a>@endcan
+        @can('billing')<a class="ms-auto btn btn-sm wo-btn-report" href="{{ route('reports.post-wise', ['post' => $posts->first()?->designation ?? $post]) }}"><i class="bi bi-receipt me-1"></i>Post-wise sub-bills</a>@endcan
       </div>
     @endif
 

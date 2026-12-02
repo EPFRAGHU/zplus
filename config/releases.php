@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.67.1', 'date' => '2026-12-02 10:18', 'title' => 'Report and "Make" buttons in colour too', 'type' => 'fix', 'notes' => [
+            'Teal for report pages: Post-wise summary (GeM), Post-wise sub-bills, Show month bill. Indigo for making a bill: Make tax invoice, Make bill. With green PDF, blue Word, purple Excel and orange ZIP, every button on the Sub-bills, Tax Invoices, Attendance and Posts pages is now a solid colour',
+        ]],
         ['version' => '2.67.0', 'date' => '2026-12-02 10:09', 'title' => 'File buttons in one colour scheme', 'type' => 'feature', 'notes' => [
             'The same colour for the same kind of button on every page: green = PDF (sub-bill, tax invoice, covering and forwarding letters, certificate, salary sheet, bank letter, NEFT, appointment letter, statements, reports), blue = Word, purple = Excel, orange = ZIP / bill pack',
             'Approve stays green and Return / Delete / Reset red, so red always means take care; links that only open another page are blue outline',

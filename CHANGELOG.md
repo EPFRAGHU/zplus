@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.67.1 (2026-12-02): Report and "Make" buttons in colour too
+
+- Teal for report pages: Post-wise summary (GeM), Post-wise sub-bills, Show month bill. Indigo for making a bill: Make tax invoice, Make bill. With green PDF, blue Word, purple Excel and orange ZIP, every button on the Sub-bills, Tax Invoices, Attendance and Posts pages is now a solid colour
+
 ## 2.67.0 (2026-12-02): File buttons in one colour scheme
 
 - The same colour for the same kind of button on every page: green = PDF (sub-bill, tax invoice, covering and forwarding letters, certificate, salary sheet, bank letter, NEFT, appointment letter, statements, reports), blue = Word, purple = Excel, orange = ZIP / bill pack
