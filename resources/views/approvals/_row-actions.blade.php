@@ -1,5 +1,12 @@
 {{-- Approve / Return for one pending approval ($a) in a table row (owner, 26 Nov 2026). The four-eyes rule: never the sender. --}}
-@if((int) $a->submitted_by === (int) auth()->id())
+@if($a->recordMissing())
+  {{-- Its record was deleted after sending (e.g. month reset): nothing to approve, a Super Admin takes it off the list (owner, 2 Dec 2026). --}}
+  <div class="d-flex gap-1 justify-content-end align-items-center">
+    <span class="badge text-bg-secondary" title="Deleted after it was sent, for example the month was reset">Record deleted</span>
+    <form method="post" action="{{ route('approvals.approve', $a) }}">@csrf
+      <button class="btn btn-sm btn-outline-secondary text-nowrap"><i class="bi bi-x-lg me-1"></i>Remove from list</button></form>
+  </div>
+@elseif((int) $a->submitted_by === (int) auth()->id())
   <span class="small text-secondary" title="You sent this yourself, so another Super Admin must approve it (four-eyes rule)"><i class="bi bi-person-lock"></i> Another Super Admin approves</span>
 @else
   <div class="d-flex gap-1 justify-content-end">

@@ -19,7 +19,7 @@ class Approval extends Model
 
     public const STAFF_TYPES = ['new_employee', 'employee_change', 'post_rate'];
 
-    public const STATUSES = ['pending' => 'Waiting for approval', 'approved' => 'Approved', 'returned' => 'Returned', 'superseded' => 'Sent again', 'withdrawn' => 'Withdrawn (employee deleted)'];
+    public const STATUSES = ['pending' => 'Waiting for approval', 'approved' => 'Approved', 'returned' => 'Returned', 'superseded' => 'Sent again', 'withdrawn' => 'Withdrawn (record deleted)'];
 
     protected function casts(): array
     {
@@ -72,6 +72,29 @@ class Approval extends Model
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    /**
+     * Closes approvals still waiting for a record that is being deleted (month reset, bill deleted), so none is left on
+     * the Approvals page without its record (owner, 2 Dec 2026: "The record no longer exists" on approve/return).
+     */
+    public static function withdrawFor(string $column, int $id, string $reason): void
+    {
+        self::query()->withoutGlobalScopes()->where($column, $id)->where('status', 'pending')
+            ->update(['status' => 'withdrawn', 'decided_by' => auth()->id(), 'decided_at' => now(), 'reason' => $reason]);
+    }
+
+    /** True when the record this approval is about has been deleted (approvals sent before v2.62.1 could be left so). */
+    public function recordMissing(): bool
+    {
+        return match ($this->type) {
+            'attendance' => ! $this->attendance_sheet_id || ! AttendanceSheet::query()->withoutGlobalScopes()->whereKey($this->attendance_sheet_id)->exists(),
+            'sub_bill' => ! $this->invoice_id || ! Invoice::query()->withoutGlobalScopes()->whereKey($this->invoice_id)->exists(),
+            'tax_invoice' => ! $this->tax_invoice_id || ! TaxInvoice::query()->withoutGlobalScopes()->whereKey($this->tax_invoice_id)->exists(),
+            'new_employee', 'employee_change' => ! $this->employee_id,
+            'post_rate' => ! $this->post_id,
+            default => false,
+        };
     }
 
     /** Where to look at the thing being approved. */

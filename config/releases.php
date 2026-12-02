@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.62.1', 'date' => '2026-12-02 07:55', 'title' => 'Approvals: "The record no longer exists" fixed', 'type' => 'fix', 'notes' => [
+            'Approving or returning an item whose record had been deleted after it was sent (for example the month reset with "Reset this month") showed "The record no longer exists" and the item stayed on the list',
+            'Such an item now shows a grey "Record deleted" tag and a "Remove from list" button (Approve or Return also clear it); it is closed as "Withdrawn (record deleted)" and recorded in the Activity log',
+            'From now on, resetting a month or deleting a sub-bill or tax invoice closes its waiting approval at once, so none is left behind',
+            'If the month was made again after a reset, send it for approval again',
+        ]],
         ['version' => '2.62.0', 'date' => '2026-12-02 07:44', 'title' => 'EPF wage ceiling Rs 25,000 from 17.09.2026', 'type' => 'feature', 'notes' => [
             'AMOUNTS CHANGE: EPF (employer share on bills, employee 12% on salary sheets) is now worked out on wages up to Rs 25,000 from 17.09.2026 (was Rs 15,000)',
             'September 2026 is split by days: 16 days at Rs 15,000 and 14 days at Rs 25,000 = Rs 19,666.67 for the month; from October 2026 Rs 25,000; August 2026 and earlier stay at Rs 15,000. The bill and salary sheet say which ceiling was used',

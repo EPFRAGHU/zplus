@@ -18,6 +18,14 @@ class AttendanceSheet extends Model
 {
     use LogsActivity, ScopedToAgency;
 
+    protected static function booted(): void
+    {
+        // A waiting approval of this month is closed with it (month reset), never left without its record.
+        static::deleting(function (self $m): void {
+            Approval::withdrawFor('attendance_sheet_id', $m->id, 'Attendance month deleted (reset)');
+        });
+    }
+
     /**
      * Always store the month as "Y-m-d" (first of the month). A plain date cast saves
      * "Y-m-d 00:00:00", which on SQLite no longer matches lookups by "Y-m-d".

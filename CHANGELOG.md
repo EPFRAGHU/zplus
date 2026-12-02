@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.62.1 (2026-12-02): Approvals: "The record no longer exists" fixed
+
+- Approving or returning an item whose record had been deleted after it was sent (for example the month reset with "Reset this month") showed "The record no longer exists" and the item stayed on the list
+- Such an item now shows a grey "Record deleted" tag and a "Remove from list" button (Approve or Return also clear it); it is closed as "Withdrawn (record deleted)" and recorded in the Activity log
+- From now on, resetting a month or deleting a sub-bill or tax invoice closes its waiting approval at once, so none is left behind
+- If the month was made again after a reset, send it for approval again
+
 ## 2.62.0 (2026-12-02): EPF wage ceiling Rs 25,000 from 17.09.2026
 
 - AMOUNTS CHANGE: EPF (employer share on bills, employee 12% on salary sheets) is now worked out on wages up to Rs 25,000 from 17.09.2026 (was Rs 15,000)

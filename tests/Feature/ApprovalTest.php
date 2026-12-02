@@ -228,4 +228,47 @@ class ApprovalTest extends TestCase
         $pi = User::factory()->create(['role' => 'pi']);
         $this->actingAs($pi)->post(route('approvals.send.attendance', $sheet))->assertStatus(403);
     }
+
+    /** Owner, 2 Dec 2026: approving or returning November attendance said "The record no longer exists" after the month was reset. */
+    public function test_a_reset_month_closes_its_waiting_approval(): void
+    {
+        $sheet = $this->lockAs($this->operator, '2026-11-01');
+        $approval = Approval::query()->where('type', 'attendance')->latest('id')->firstOrFail();
+        $this->assertSame('pending', $approval->status);
+
+        $this->actingAs($this->owner)->post(route('attendance.reset', $sheet), ['confirm' => 'RESET'])->assertSessionHasNoErrors();
+        $this->assertSame('withdrawn', $approval->fresh()->status);
+        $this->assertSame('Attendance month deleted (reset)', $approval->fresh()->reason);
+        $this->get(route('approvals.index'))->assertOk()->assertDontSee('Record deleted');
+    }
+
+    public function test_an_approval_left_without_its_record_can_be_removed_by_approve_or_return(): void
+    {
+        foreach (['approve', 'return'] as $action) {
+            $sheet = $this->lockAs($this->operator, '2026-11-01');
+            $approval = Approval::query()->where('type', 'attendance')->latest('id')->firstOrFail();
+            // As before v2.62.1: the month deleted without closing its approval.
+            \Illuminate\Support\Facades\DB::table('attendance_entries')->where('attendance_sheet_id', $sheet->id)->delete();
+            \Illuminate\Support\Facades\DB::table('approvals')->where('id', $approval->id)->update(['attendance_sheet_id' => null]);
+            \Illuminate\Support\Facades\DB::table('attendance_sheets')->where('id', $sheet->id)->delete();
+
+            $this->actingAs($this->owner)->get(route('approvals.index'))->assertOk()->assertSee('Record deleted')->assertSee('Remove from list');
+            $response = $action === 'approve'
+                ? $this->post(route('approvals.approve', $approval))
+                : $this->post(route('approvals.return', $approval), ['reason' => 'Month was reset']);
+            $response->assertSessionHasNoErrors()->assertSessionHas('status', fn ($m) => str_contains($m, 'Taken off the list'));
+            $this->assertSame('withdrawn', $approval->fresh()->status, $action);
+            $this->get(route('approvals.index'))->assertDontSee('Record deleted');
+        }
+    }
+
+    public function test_deleting_a_sub_bill_closes_its_waiting_approval(): void
+    {
+        $bill = $this->approvedBill();
+        $approval = Approval::query()->create(['type' => 'sub_bill', 'invoice_id' => $bill->id, 'agency_id' => $bill->agency_id, 'month' => '2026-10-01',
+            'label' => 'Sub-bill '.$bill->invoice_no, 'fingerprint' => 'x', 'status' => 'pending', 'submitted_by' => $this->accounts->id, 'submitted_at' => now()]);
+        $bill->lines()->delete();
+        $bill->delete();
+        $this->assertSame('withdrawn', $approval->fresh()->status);
+    }
 }

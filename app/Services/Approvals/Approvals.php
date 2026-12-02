@@ -125,6 +125,9 @@ final class Approvals
     /** @return string message */
     public function approve(Approval $approval, User $checker): string
     {
+        if ($message = $this->closeIfRecordGone($approval, $checker)) {
+            return $message;
+        }
         $this->assertDecidable($approval, $checker);
         if (in_array($approval->type, Approval::STAFF_TYPES, true)) {
             return DB::transaction(function () use ($approval, $checker) {
@@ -179,6 +182,9 @@ final class Approvals
 
     public function returnBack(Approval $approval, User $checker, string $reason): string
     {
+        if ($message = $this->closeIfRecordGone($approval, $checker)) {
+            return $message;
+        }
         $this->assertDecidable($approval, $checker);
         $message = "Returned: {$approval->label}.";
         DB::transaction(function () use ($approval, $checker, $reason, &$message) {
@@ -195,6 +201,22 @@ final class Approvals
     }
 
     // ---------------------------------------------------------------- internals
+
+    /**
+     * An approval whose record was deleted after it was sent (e.g. the month was reset) has nothing to approve: a Super
+     * Admin's Approve or Return takes it off the list as "withdrawn" (owner, 2 Dec 2026). Null when the record exists.
+     */
+    private function closeIfRecordGone(Approval $approval, User $checker): ?string
+    {
+        if (! self::canApprove($checker) || $approval->status !== 'pending' || ! $approval->recordMissing()) {
+            return null;
+        }
+        $approval->update(['status' => 'withdrawn', 'decided_by' => $checker->id, 'decided_at' => now(),
+            'reason' => 'Record deleted after it was sent (e.g. the month was reset)']);
+        Activity::log('status', null, [], "Withdrawn (record deleted): {$approval->label}", section: 'Approvals', label: $approval->label);
+
+        return "Taken off the list: {$approval->label}. Its record was deleted after it was sent (for example the month was reset), so there is nothing to approve. If the month was made again, send it for approval again.";
+    }
 
     private function assertDecidable(Approval $approval, User $checker): void
     {

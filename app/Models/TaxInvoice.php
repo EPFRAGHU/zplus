@@ -24,7 +24,13 @@ class TaxInvoice extends Model
     protected static function booted(): void
     {
         // Signed copies go with the bill (the rows cascade in the database; their files are removed here).
-        static::deleting(fn (self $m) => SignedDocument::query()->withoutGlobalScopes()->where('tax_invoice_id', $m->id)->get()->each->delete());
+        // Listeners return nothing: a "deleting" listener that returns a value stops the ones after it.
+        static::deleting(function (self $m): void {
+            SignedDocument::query()->withoutGlobalScopes()->where('tax_invoice_id', $m->id)->get()->each->delete();
+        });
+        static::deleting(function (self $m): void {
+            Approval::withdrawFor('tax_invoice_id', $m->id, "Tax invoice {$m->number} deleted");
+        });
     }
 
     protected function casts(): array
