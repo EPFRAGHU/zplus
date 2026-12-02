@@ -277,7 +277,7 @@ class WebFlowTest extends TestCase
         $other = $contract->projects()->create(['name' => 'Second Project', 'code' => 'SECOND']);
 
         $this->actingAs($admin)->get('/attendance?month=2026-10')->assertOk()
-            ->assertSee('Work order: <a class="mono', false)->assertSee('PI: <b>', false)
+            ->assertSee('<th>Work order</th>', false)->assertSee('<th>Project In-charge</th>', false)
             ->assertSee('id="f-contract"', false)->assertSee('id="f-project"', false)
             ->assertSee('Second Project')->assertSee('GEMC-511687731718030</a>', false);
         $this->get('/attendance?month=2026-10&contract='.$contract->id)->assertSee('Second Project');
@@ -354,8 +354,9 @@ class WebFlowTest extends TestCase
         $aaa = strpos($html, '<span class="wo-no">AAA Swachha Project</span>');
         $this->assertNotFalse($mph);
         $this->assertGreaterThan($mph, $aaa);   // M/S Z Plus before SWACHHA
-        $this->assertStringContainsString('Agency: <b>SWACHHA (SWH)</b>', $html);
-        $this->assertStringContainsString('Agency: <b>M/S Z Plus Surakhya Seva (ZPS)</b>', $html);
+        // Columns (owner, 2 Dec 2026): a dark row per agency and client above its projects.
+        $this->assertStringContainsString('<b>SWACHHA</b> <span class="wo-type off">SWH</span>', $html);
+        $this->assertStringContainsString('<b>M/S Z Plus Surakhya Seva</b> <span class="wo-type off">ZPS</span>', $html);
         $this->assertStringContainsString('1 of 2 projects locked', $html);
         $this->assertStringContainsString('Locked (1)', $html);
         $this->assertStringContainsString('Not started (1)', $html);

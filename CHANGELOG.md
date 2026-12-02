@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.68.0 (2026-12-02): Attendance list in columns
+
+- The Attendance page now lists the projects in a table like Posts and Employees: #, short name, project, work order, Project In-charge, staff, status, sub-bill and action (Start with holidays, or Open sheet)
+- Projects are grouped under a dark row per agency and client, in order of agency, client, work order and short name; the tabs and filters work as before
+- No amounts or numbers change
+
 ## 2.67.1 (2026-12-02): Report and "Make" buttons in colour too
 
 - Teal for report pages: Post-wise summary (GeM), Post-wise sub-bills, Show month bill. Indigo for making a bill: Make tax invoice, Make bill. With green PDF, blue Word, purple Excel and orange ZIP, every button on the Sub-bills, Tax Invoices, Attendance and Posts pages is now a solid colour

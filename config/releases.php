@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.68.0', 'date' => '2026-12-02 10:26', 'title' => 'Attendance list in columns', 'type' => 'feature', 'notes' => [
+            'The Attendance page now lists the projects in a table like Posts and Employees: #, short name, project, work order, Project In-charge, staff, status, sub-bill and action (Start with holidays, or Open sheet)',
+            'Projects are grouped under a dark row per agency and client, in order of agency, client, work order and short name; the tabs and filters work as before',
+            'No amounts or numbers change',
+        ]],
         ['version' => '2.67.1', 'date' => '2026-12-02 10:18', 'title' => 'Report and "Make" buttons in colour too', 'type' => 'fix', 'notes' => [
             'Teal for report pages: Post-wise summary (GeM), Post-wise sub-bills, Show month bill. Indigo for making a bill: Make tax invoice, Make bill. With green PDF, blue Word, purple Excel and orange ZIP, every button on the Sub-bills, Tax Invoices, Attendance and Posts pages is now a solid colour',
         ]],
