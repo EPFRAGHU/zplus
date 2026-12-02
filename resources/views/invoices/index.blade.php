@@ -158,7 +158,7 @@
         <td class="num">{{ $money($i->service_charge) }}</td><td class="num">{{ $money($i->taxable) }}</td>
         <td class="num">{{ $money($i->cgst) }}</td><td class="num">{{ $money($i->sgst) }}</td>@if($igst)<td class="num">{{ $money($i->igst) }}</td>@endif
         <td class="num fw-semibold">{{ $money($i->rounded_total) }}</td>
-        <td><x-status :value="$i->status" />@if($i->tax_invoice_id) <div class="small"><a href="{{ route('tax-invoices.show', $i->tax_invoice_id) }}">In tax invoice</a></div>@endif</td></tr>
+        <td><x-status :value="$i->status" /><x-approval-badge type="sub_bill" :subject="$i" />@if($i->tax_invoice_id) <div class="small"><a href="{{ route('tax-invoices.show', $i->tax_invoice_id) }}">In tax invoice</a></div>@endif</td></tr>
     @empty
       <tr><td colspan="{{ $cols }}" class="text-center text-secondary py-4">No bills match. Bills appear here after you click <b>Make bill</b> on a locked month.</td></tr>
     @endforelse

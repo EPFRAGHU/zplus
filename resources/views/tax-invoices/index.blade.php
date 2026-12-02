@@ -64,7 +64,7 @@
         <td class="num">{{ inr($t->taxable, true) }}</td>
         <td class="num">{{ inr($t->cgst, true) }}</td><td class="num">{{ inr($t->sgst, true) }}</td>@if($igst)<td class="num">{{ inr($t->igst, true) }}</td>@endif
         <td class="num fw-semibold">{{ inr($t->rounded_total, true) }}</td>
-        <td><x-status :value="$t->status" /></td>
+        <td><x-status :value="$t->status" /><x-approval-badge type="tax_invoice" :subject="$t" /></td>
       </tr>
     @empty
       <tr><td colspan="{{ $cols }}" class="text-center text-secondary py-4">No tax invoices yet. Make the month's sub-bills first, then click <b>Make tax invoice</b>.</td></tr>

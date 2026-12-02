@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.70.0', 'date' => '2026-12-02 15:01', 'title' => 'Approval badge in the Sub-bills and Tax Invoices lists', 'type' => 'feature', 'notes' => [
+            'Under each bill\'s status (Draft / Submitted) the lists now show the owner approval: green "Approved" (ready to send), amber "Waiting approval", red "Returned", amber "Changed – send again" (changed after approval) or grey "Not sent for approval"',
+            'Nothing is shown for paid bills or months before approvals began (October 2026). No amounts or numbers change',
+        ]],
         ['version' => '2.69.0', 'date' => '2026-12-02 14:45', 'title' => 'Logbook and service feedback forms for the bill pack', 'type' => 'feature', 'notes' => [
             'Work order page → Monthly papers: "Make logbook" and "Make feedback form" buttons (PDF, and Word for editing) next to those papers',
             'Logbook: on the agency letterhead, for each project the staff deployed, Emp ID, post and days worked in the month (from the attendance; blank to fill in when the month is not entered yet), with a line for the Project In-charge to certify and sign',

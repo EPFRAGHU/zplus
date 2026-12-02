@@ -300,4 +300,30 @@ class ApprovalTest extends TestCase
         $this->assertSame(1, $badge(), 'only November is still returned');
         $this->actingAs($this->operator)->get(route('approvals.index'))->assertSee('Returned to you (1)');
     }
+
+    /** Owner, 2 Dec 2026: the lists show each bill's approval next to its status. */
+    public function test_sub_bill_and_tax_invoice_lists_show_the_approval_badge(): void
+    {
+        $badge = fn (string $url) => $this->actingAs($this->owner)->get($url)->getContent();
+        $sheet = $this->lockAs($this->operator, '2026-10-01');
+        $this->actingAs($this->owner)->post(route('approvals.approve', Approval::query()->latest('id')->first()));
+        $bill = Invoice::query()->where('attendance_sheet_id', $sheet->id)->firstOrFail();
+        $this->assertStringContainsString('Not sent for approval', $badge('/invoices?month=2026-10'));
+
+        $this->actingAs($this->accounts)->post(route('approvals.send.invoice', $bill));
+        $this->assertStringContainsString('Waiting approval', $badge('/invoices?month=2026-10'));
+
+        $this->actingAs($this->owner)->post(route('approvals.return', Approval::query()->latest('id')->first()), ['reason' => 'Check the days']);
+        $this->assertStringContainsString('bi-arrow-return-left me-1"></i>Returned', $badge('/invoices?month=2026-10'));
+
+        $this->actingAs($this->accounts)->post(route('approvals.send.invoice', $bill));
+        $this->actingAs($this->owner)->post(route('approvals.approve', Approval::query()->latest('id')->first()));
+        $page = $badge('/invoices?month=2026-10');
+        $this->assertStringContainsString('bi-check-circle me-1"></i>Approved', $page);
+
+        $tax = app(TaxInvoiceBuilder::class)->create($this->r['contract'], CarbonImmutable::parse('2026-10-01'), [$bill->id], $this->accounts);
+        $this->assertStringContainsString('Not sent for approval', $badge('/tax-invoices?month=2026-10'));
+        $this->actingAs($this->accounts)->post(route('approvals.send.tax-invoice', $tax));
+        $this->assertStringContainsString('Waiting approval', $badge('/tax-invoices?month=2026-10'));
+    }
 }

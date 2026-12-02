@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.70.0 (2026-12-02): Approval badge in the Sub-bills and Tax Invoices lists
+
+- Under each bill's status (Draft / Submitted) the lists now show the owner approval: green "Approved" (ready to send), amber "Waiting approval", red "Returned", amber "Changed – send again" (changed after approval) or grey "Not sent for approval"
+- Nothing is shown for paid bills or months before approvals began (October 2026). No amounts or numbers change
+
 ## 2.69.0 (2026-12-02): Logbook and service feedback forms for the bill pack
 
 - Work order page → Monthly papers: "Make logbook" and "Make feedback form" buttons (PDF, and Word for editing) next to those papers
