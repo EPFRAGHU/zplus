@@ -16,7 +16,11 @@
       @php($optional = $kind === 'other' || (array_key_exists($kind, $needs) && ! $needs[$kind]))
       @continue($kind === 'other' && $files->isEmpty())
       <tr>
-        <td>{{ $label }}</td>
+        <td>{{ $label }}
+          {{-- Ready-made forms to print, sign and upload back (owner, 2 Dec 2026). --}}
+          @if($kind === 'logbook')<a class="btn btn-sm wo-btn-pdf py-0 ms-2" target="_blank" href="{{ route('contracts.logbook', ['contract' => $contract, 'month' => $month->format('Y-m')]) }}"><i class="bi bi-file-earmark-pdf me-1"></i>Make logbook</a> <x-word-button :href="route('contracts.logbook', ['contract' => $contract, 'month' => $month->format('Y-m')])" label="Word" :small="true" class="py-0" />@endif
+          @if($kind === 'feedback')<a class="btn btn-sm wo-btn-pdf py-0 ms-2" target="_blank" href="{{ route('contracts.feedback-form', ['contract' => $contract, 'month' => $month->format('Y-m')]) }}"><i class="bi bi-file-earmark-pdf me-1"></i>Make feedback form</a> <x-word-button :href="route('contracts.feedback-form', ['contract' => $contract, 'month' => $month->format('Y-m')])" label="Word" :small="true" class="py-0" />@endif
+        </td>
         <td>@if($files->isNotEmpty())<span class="badge text-bg-success">Uploaded ✓</span>
             @elseif($optional)<span class="badge text-bg-light border" title="No one on this work order has it switched on">Not needed</span>
             @else<span class="badge text-bg-warning">Missing</span>@endif</td>

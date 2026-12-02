@@ -134,6 +134,8 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::get('papers/{paper}', [\App\Http\Controllers\MonthlyPaperController::class, 'show'])->name('papers.show');
     Route::delete('papers/{paper}', [\App\Http\Controllers\MonthlyPaperController::class, 'destroy'])->name('papers.destroy');
     Route::get('contracts/{contract}/bill-pack', [\App\Http\Controllers\MonthlyPaperController::class, 'pack'])->middleware('throttle:20,1')->name('contracts.bill-pack');
+    Route::get('contracts/{contract}/logbook', [\App\Http\Controllers\MonthlyPaperController::class, 'logbook'])->name('contracts.logbook');
+    Route::get('contracts/{contract}/feedback-form', [\App\Http\Controllers\MonthlyPaperController::class, 'feedbackForm'])->name('contracts.feedback-form');
     Route::get('approvals', [\App\Http\Controllers\ApprovalController::class, 'index'])->name('approvals.index');
     Route::post('approvals/{approval}/approve', [\App\Http\Controllers\ApprovalController::class, 'approve'])->name('approvals.approve');
     Route::post('approvals/{approval}/return', [\App\Http\Controllers\ApprovalController::class, 'returnBack'])->name('approvals.return');

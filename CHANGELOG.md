@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.69.0 (2026-12-02): Logbook and service feedback forms for the bill pack
+
+- Work order page → Monthly papers: "Make logbook" and "Make feedback form" buttons (PDF, and Word for editing) next to those papers
+- Logbook: on the agency letterhead, for each project the staff deployed, Emp ID, post and days worked in the month (from the attendance; blank to fill in when the month is not entered yet), with a line for the Project In-charge to certify and sign
+- Service feedback form: on the letterhead, addressed to the client, with each project and its PI, a tick box per rating (Excellent, Very good, Good, Satisfactory, Poor), overall questions, remarks and signature with office seal
+- Print, get them signed, and upload the signed copies back under Logbook / Service feedback; the bill pack ZIP then includes them. No amounts change
+
 ## 2.68.2 (2026-12-02): Tax invoice: one page with long post names
 
 - A tax invoice with long designations (e.g. "PROJECT RESEARCHSCIENTISIT-II", "PROJECT TECHNICAL SUPPORT - II") spilled its grand total and signature onto a second page: the wrapped lines are now counted when choosing the type size, so it stays on one page
