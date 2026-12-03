@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.73.0', 'date' => '2026-12-03 20:49', 'title' => 'Tender value on the Work Orders list', 'type' => 'feature', 'notes' => [
+            'Each work order card now shows Tender value, Billed so far and Balance, with a small bar of how much of the tender value is used. Billed so far = all tax invoices of that work order (any status), the same figures as the box at the bottom of the tax invoice PDF',
+            'A work order with no total contract value says "not entered", with a link to enter it',
+            'Work orders Excel: two new columns at the end, Billed (tax invoices) and Balance',
+            'Display only: no database change, no amounts or numbers change',
+        ]],
         ['version' => '2.72.0', 'date' => '2026-12-03 20:11', 'title' => 'Submission date for the month', 'type' => 'feature', 'notes' => [
             'Sub-bills page, with a month and an agency chosen: "Submission date" box (Accounts and Super Admins). The date set (e.g. 08/12/2026, when the bills go to ICMR) is printed on every sub-bill, covering letter, tax invoice and forwarding letter of that agency and month, and on the consolidated tax invoice statement',
             'Saving it re-dates all the month\'s sub-bills and tax invoices that are not paid (draft, approved and submitted); paid bills keep their date. Bills made later that month are made with it. Recorded in the Activity log',

@@ -41,7 +41,7 @@ class GemContractController extends Controller
     {
         $book = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
         $ws = $book->getActiveSheet()->setTitle('Work orders');
-        $ws->fromArray([['Agency', 'Contract no.', 'Bid no.', 'Type', 'Status', 'Start', 'End', 'Contract value', 'Project', 'Project name', 'Project In-charge', 'Sanctioned', 'Filled']], null, 'A1');
+        $ws->fromArray([['Agency', 'Contract no.', 'Bid no.', 'Type', 'Status', 'Start', 'End', 'Contract value', 'Project', 'Project name', 'Project In-charge', 'Sanctioned', 'Filled', 'Billed (tax invoices)', 'Balance']], null, 'A1');
         $r = 2;
         foreach ($this->listing($request) as $row) {
             $c = $row['contract'];
@@ -49,7 +49,7 @@ class GemContractController extends Controller
             foreach ($projects as $p) {
                 $cells = [$c->agency->name, $c->contract_no, $c->bid_no, $c->typeLabel(), ucfirst($row['state']), $c->start_date?->format('d.m.Y'), $c->end_date?->format('d.m.Y'),
                     $c->contract_value, $p?->code, $p?->name, $p ? ($p->incharge?->name ?? $p->pi_name) : null,
-                    $p ? $p->posts->sum(fn ($x) => $x->capacity()) : null, $p ? $p->posts->sum('active_employees_count') : null];
+                    $p ? $p->posts->sum(fn ($x) => $x->capacity()) : null, $p ? $p->posts->sum('active_employees_count') : null, $row['money']['billed'], $row['money']['balance']];
                 foreach ($cells as $i => $v) {
                     is_numeric($v) && $i >= 7 ? $ws->setCellValue([$i + 1, $r], $v)
                         : $ws->setCellValueExplicit([$i + 1, $r], (string) $v, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
@@ -57,8 +57,8 @@ class GemContractController extends Controller
                 $r++;
             }
         }
-        $ws->getStyle('A1:M1')->getFont()->setBold(true);
-        foreach (range('A', 'M') as $col) {
+        $ws->getStyle('A1:O1')->getFont()->setBold(true);
+        foreach (range('A', 'O') as $col) {
             $ws->getColumnDimension($col)->setAutoSize(true);
         }
         $file = tempnam(sys_get_temp_dir(), 'wo');
@@ -83,15 +83,25 @@ class GemContractController extends Controller
             ->when($search, fn ($q, $s) => $q->where(fn ($w) => $w
                 ->where('bid_no', 'like', "%{$s}%")->orWhere('contract_no', 'like', "%{$s}%")
                 ->orWhereHas('projects', fn ($p) => $p->where('name', 'like', "%{$s}%")->orWhere('code', 'like', "%{$s}%")->orWhere('pi_name', 'like', "%{$s}%"))))
-            ->get()
-            ->map(function (GemContract $c) {
+            ->get();
+        // Tender value position per work order (owner, 3 Dec 2026): billed = every tax invoice of the work order, as in the tax invoice PDF box.
+        $billed = \App\Models\TaxInvoice::query()->whereIn('gem_contract_id', $rows->modelKeys())->get(['gem_contract_id', 'rounded_total'])
+            ->groupBy('gem_contract_id')->map(fn ($g) => $g->reduce(fn ($c, $t) => $c->plus(\App\Support\Exact::of((string) $t->rounded_total)), \App\Support\Exact::zero()));
+        $rows = $rows
+            ->map(function (GemContract $c) use ($billed) {
                 $posts = $c->projects->flatMap->posts;
                 $sanctioned = (int) $posts->sum(fn ($p) => $p->capacity());
                 $filled = (int) $posts->sum('active_employees_count');
                 $over = (int) $posts->sum(fn ($p) => max(0, $p->active_employees_count - $p->capacity()));   // staff beyond sanctioned (22 Nov 2026)
                 $state = $c->projects->isEmpty() ? 'draft' : ($c->status === 'closed' || $c->expiry() === 'ended' ? 'completed' : 'active');
 
-                return ['contract' => $c, 'state' => $state, 'projectCount' => $c->projects->count(), 'sanctioned' => $sanctioned, 'filled' => $filled, 'over' => $over,
+                $value = filled($c->contract_value) && (float) $c->contract_value > 0 ? \App\Support\Exact::of((string) $c->contract_value) : null;
+                $used = $billed[$c->id] ?? \App\Support\Exact::zero();
+                $money = ['value' => $value ? \App\Support\Exact::money($value) : null, 'billed' => \App\Support\Exact::money($used),
+                    'balance' => $value ? \App\Support\Exact::money($value->minus($used)) : null,
+                    'usedPercent' => $value ? (float) (string) $used->multipliedBy(100)->dividedBy($value)->toScale(1, \Brick\Math\RoundingMode::HalfUp) : null];
+
+                return ['contract' => $c, 'state' => $state, 'money' => $money, 'projectCount' => $c->projects->count(), 'sanctioned' => $sanctioned, 'filled' => $filled, 'over' => $over,
                     'percent' => $sanctioned ? (int) min(100, round($filled * 100 / $sanctioned)) : 0];
             });
         $rows = match ($request->input('staffing')) {

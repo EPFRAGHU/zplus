@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.73.0 (2026-12-03): Tender value on the Work Orders list
+
+- Each work order card now shows Tender value, Billed so far and Balance, with a small bar of how much of the tender value is used. Billed so far = all tax invoices of that work order (any status), the same figures as the box at the bottom of the tax invoice PDF
+- A work order with no total contract value says "not entered", with a link to enter it
+- Work orders Excel: two new columns at the end, Billed (tax invoices) and Balance
+- Display only: no database change, no amounts or numbers change
+
 ## 2.72.0 (2026-12-03): Submission date for the month
 
 - Sub-bills page, with a month and an agency chosen: "Submission date" box (Accounts and Super Admins). The date set (e.g. 08/12/2026, when the bills go to ICMR) is printed on every sub-bill, covering letter, tax invoice and forwarding letter of that agency and month, and on the consolidated tax invoice statement

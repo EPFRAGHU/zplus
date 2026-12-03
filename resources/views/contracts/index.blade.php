@@ -74,6 +74,18 @@
                 <span class="wo-meta d-block">@if($c->bid_no)Bid: <b>{{ $c->bid_no }}</b> <span class="mx-1">|</span>@endif Agency: <b>{{ $c->agency->name }} ({{ $c->agency->code }})</b> <span class="mx-1">|</span> {{ $row['projectCount'] }} {{ \Illuminate\Support\Str::plural('project', $row['projectCount']) }}</span>
               </span>
             </button>
+            @php($m = $row['money'])
+            <div class="wo-money" title="Tender value of the work order, less every tax invoice made under it (as at the bottom of the tax invoice PDF)">
+              @if($m['value'])
+                <div><span class="l">Tender value</span><span class="v">{{ inr($m['value'], true) }}</span></div>
+                <div><span class="l">Billed so far</span><span class="v text-primary">{{ inr($m['billed'], true) }}</span></div>
+                <div><span class="l">Balance</span><span @class(['v', 'text-success' => (float) $m['balance'] >= 0, 'text-danger' => (float) $m['balance'] < 0])>{{ inr($m['balance'], true) }}</span></div>
+                <div class="wo-money-bar" aria-label="{{ $m['usedPercent'] }}% of the tender value billed"><span style="width:{{ min(100, max(0, $m['usedPercent'])) }}%" @class(['over' => $m['usedPercent'] > 100])></span><em>{{ rtrim(rtrim(number_format($m['usedPercent'], 1), '0'), '.') }}% used</em></div>
+              @else
+                <div class="none"><span class="l">Tender value</span><span class="v text-secondary">not entered @can('manage-masters')<a href="{{ route('contracts.edit', $c) }}" class="ms-1 small">enter</a>@endcan</span></div>
+                @if((float) $m['billed'] > 0)<div><span class="l">Billed so far</span><span class="v text-primary">{{ inr($m['billed'], true) }}</span></div>@endif
+              @endif
+            </div>
             <div class="wo-right">
               <span @class(['wo-fill', 'full' => $row['sanctioned'] && $row['filled'] >= $row['sanctioned'], 'part' => $row['filled'] < $row['sanctioned'], 'none' => ! $row['sanctioned']])><i class="bi bi-check2 me-1"></i>{{ $row['filled'] }}/{{ $row['sanctioned'] }} Filled</span>
               @if($row['over'])<span class="wo-fill over" title="More staff placed than sanctioned on some posts"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ $row['over'] }} over</span>@endif

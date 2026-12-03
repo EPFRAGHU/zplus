@@ -233,3 +233,16 @@ tfoot tr.bills-grand > td{background:#0f2a5c!important;color:#fff;font-weight:70
 .wo-sec-note{color:var(--wo-muted);font-size:.85rem;margin:0 0 12px 36px}
 .wo-savebar{position:sticky;bottom:0;z-index:20;display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;padding:12px 16px;margin-top:4px;background:rgba(255,255,255,.96);border:1px solid var(--wo-line);border-radius:14px;box-shadow:0 -4px 16px rgba(15,23,42,.06)}
 .wo-card.wo-card-error{border-color:#dc3545;box-shadow:0 0 0 3px rgba(220,53,69,.15)}
+/* Work order cards: tender value position (v2.73.0) */
+.wo-money{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-left:auto;padding:4px 14px;border-left:1px solid #e2e8f0;border-right:1px solid #e2e8f0}
+.wo-money > div{display:flex;flex-direction:column;line-height:1.15}
+.wo-money .l{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--wo-muted);font-weight:600}
+.wo-money .v{font-weight:700;font-size:.9rem;white-space:nowrap}
+.wo-money-bar{position:relative;width:90px;gap:3px}
+.wo-money-bar::before{content:"";display:block;height:6px;border-radius:99px;background:#e2e8f0}
+.wo-money-bar span{position:absolute;left:0;top:0;height:6px;border-radius:99px;background:#2563eb}
+.wo-money-bar span.over{background:#dc2626}
+.wo-money-bar em{font-style:normal;font-size:.72rem;color:var(--wo-muted);margin-top:4px}
+.wo-money + .wo-right{margin-left:auto}
+.wo-list.grid .wo-money{margin-left:0;width:100%;border:0;padding:4px 0}
+@media (max-width:768px){.wo-money{margin-left:0;width:100%;border:0;padding:4px 0}}
