@@ -32,6 +32,18 @@ final class Approvals
 
     public function __construct(private readonly SalaryPayoutSheet $payouts, private readonly BankLetter $letters) {}
 
+    /** Whether this kind still needs the owner (config approvals.types; staff changes are governed by approvals.staff). */
+    public static function typeOn(string $type): bool
+    {
+        return (bool) (config('approvals.types', [])[$type] ?? true);
+    }
+
+    /** The kinds that still need the owner: attendance, staff changes and anything not switched off. */
+    public static function activeTypes(): array
+    {
+        return array_values(array_filter(array_keys(Approval::TYPES), fn ($t) => self::typeOn($t)));
+    }
+
     public static function applies(CarbonInterface $month): bool
     {
         return $month->copy()->startOfMonth()->toDateString() >= config('approvals.start', self::START);
@@ -48,7 +60,7 @@ final class Approvals
     public function state(string $type, AttendanceSheet|Invoice|TaxInvoice|array $subject): string
     {
         [$month, $where] = $this->key($type, $subject);
-        if (! self::applies($month)) {
+        if (! self::applies($month) || ! self::typeOn($type)) {
             return 'not_needed';
         }
         $latest = $this->latest($type, $where);
@@ -74,7 +86,7 @@ final class Approvals
     public function payoutClearedFor(AttendanceSheet $sheet): bool
     {
         $sheet->loadMissing('project.contract.agency');
-        if (! self::applies($sheet->month)) {
+        if (! self::applies($sheet->month) || ! self::typeOn('payout')) {
             return true;
         }
         $latest = $this->latest('payout', ['agency_id' => $sheet->project->contract->agency_id, 'month' => $sheet->month->toDateString()]);
@@ -104,6 +116,9 @@ final class Approvals
         [$month, $where, $agencyId, $label] = $this->key($type, $subject);
         if (! self::applies($month)) {
             throw new RuntimeException('Approval is not needed for months before October 2026.');
+        }
+        if (! self::typeOn($type)) {
+            throw new RuntimeException('This no longer needs the owner\'s approval: it follows from the approved attendance.');
         }
         $this->assertSendable($type, $subject);
         [$fingerprint, $details] = $this->fingerprint($type, $subject);
@@ -156,6 +171,9 @@ final class Approvals
                 // Approved attendance: the sub-bill is made now (as a draft, by the person who sent the month).
                 $invoice = app(InvoiceGenerator::class)->generate($subject->fresh(), $approval->submitter ?? $checker);
                 $message .= " Sub-bill {$invoice->invoice_no} made.";
+                if ($invoice->taxInvoice) {
+                    $message .= " All sub-bills of the work order are ready, so tax invoice {$invoice->taxInvoice->number} was made too.";
+                }
             }
         });
 

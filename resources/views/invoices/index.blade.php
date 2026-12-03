@@ -107,11 +107,12 @@
   @endcan
   {{-- Bill components in columns, a total row closing each work order and a total of everything listed (owner, 22 Nov 2026). --}}
   @php($igst = (float) ($grandTotal->igst ?? 0) > 0)
-  @php($cols = $igst ? 15 : 14)
+  @php($apOn = \App\Services\Approvals\Approvals::typeOn('sub_bill'))   {{-- the Approval column only while sub-bills need the owner --}}
+  @php($cols = ($igst ? 14 : 13) + ($apOn ? 1 : 0))
   @php($money = fn ($v) => inr((float) $v, true))
   <div class="wo-card"><div class="table-responsive"><table class="table table-hover align-middle wo-table m-0 bills-table">
     <thead><tr><th>Bill no.</th><th>Project</th><th>Month</th><th class="text-center">Staff</th><th class="num">Wages</th><th class="num">EPF</th><th class="num">ESIC</th><th class="num">Service charge</th>
-      <th class="num">Before GST</th><th class="num">CGST</th><th class="num">SGST</th>@if($igst)<th class="num">IGST</th>@endif<th class="num">Bill amount</th><th>Status</th><th>Approval</th></tr></thead>
+      <th class="num">Before GST</th><th class="num">CGST</th><th class="num">SGST</th>@if($igst)<th class="num">IGST</th>@endif<th class="num">Bill amount</th><th>Status</th>@if($apOn)<th>Approval</th>@endif</tr></thead>
     <tbody>
     @php($block = false) @php($contractBlock = false) @php($openGroup = null)
     @forelse($invoices as $i)
@@ -158,7 +159,7 @@
         <td class="num">{{ $money($i->service_charge) }}</td><td class="num">{{ $money($i->taxable) }}</td>
         <td class="num">{{ $money($i->cgst) }}</td><td class="num">{{ $money($i->sgst) }}</td>@if($igst)<td class="num">{{ $money($i->igst) }}</td>@endif
         <td class="num fw-semibold">{{ $money($i->rounded_total) }}</td>
-        <td class="text-nowrap"><x-status :value="$i->status" />@if($i->tax_invoice_id) <div class="small"><a href="{{ route('tax-invoices.show', $i->tax_invoice_id) }}">In tax invoice</a></div>@endif</td><td><x-approval-badge type="sub_bill" :subject="$i" /></td></tr>
+        <td class="text-nowrap"><x-status :value="$i->status" />@if($i->tax_invoice_id) <div class="small"><a href="{{ route('tax-invoices.show', $i->tax_invoice_id) }}">In tax invoice</a></div>@endif</td>@if($apOn)<td><x-approval-badge type="sub_bill" :subject="$i" /></td>@endif</tr>
     @empty
       <tr><td colspan="{{ $cols }}" class="text-center text-secondary py-4">No bills match. Bills appear here after you click <b>Make bill</b> on a locked month.</td></tr>
     @endforelse
@@ -172,7 +173,7 @@
       <td class="text-center">{{ (int) $grandTotal->staff }}</td><td class="num">{{ $money($grandTotal->wages) }}</td><td class="num">{{ $money($grandTotal->epf) }}</td><td class="num">{{ $money($grandTotal->esic) }}</td>
       <td class="num">{{ $money($grandTotal->service_charge) }}</td><td class="num">{{ $money($grandTotal->taxable) }}</td>
       <td class="num">{{ $money($grandTotal->cgst) }}</td><td class="num">{{ $money($grandTotal->sgst) }}</td>@if($igst)<td class="num">{{ $money($grandTotal->igst) }}</td>@endif
-      <td class="num">{{ $money($grandTotal->billed) }}</td><td></td><td></td></tr></tfoot>
+      <td class="num">{{ $money($grandTotal->billed) }}</td><td></td>@if($apOn)<td></td>@endif</tr></tfoot>
     @endif
   </table></div></div>
   {{-- Month bill: all the month's tax invoices of an agency in one sheet (owner, 22 Nov 2026). --}}

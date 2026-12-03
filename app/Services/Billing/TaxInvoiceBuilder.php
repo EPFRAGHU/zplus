@@ -38,6 +38,40 @@ final class TaxInvoiceBuilder
     }
 
     /** @param int[] $subBillIds */
+    /**
+     * Makes the work order's tax invoice for the month by itself (owner, 3 Dec 2026: the bills follow from the approved
+     * attendance) once every project that is billed that month has its sub-bill: projects with staff, or with an
+     * attendance sheet that month. Nothing is made while a project is still missing, or when the month already has a tax
+     * invoice for this work order (e.g. made by hand). Months before approvals began are left to be made by hand.
+     */
+    public function autoCreate(GemContract $contract, CarbonImmutable $month, User $user): ?TaxInvoice
+    {
+        $month = $month->startOfMonth();
+        if (! config('approvals.auto_tax_invoice', true) || ! \App\Services\Approvals\Approvals::applies($month)
+            || TaxInvoice::query()->where('gem_contract_id', $contract->id)->where('month', $month->toDateString())->exists()) {
+            return null;
+        }
+        $bills = Invoice::query()->where('gem_contract_id', $contract->id)->where('month', $month->toDateString())->get();
+        if ($bills->isEmpty() || $bills->contains(fn ($b) => $b->tax_invoice_id)) {
+            return null;
+        }
+        $withSheet = \App\Models\AttendanceSheet::query()->where('month', $month->toDateString())->whereIn('project_id', $contract->projects()->select('id'))->pluck('project_id');
+        $withStaff = \App\Models\Employee::query()->whereIn('status', ['active', 'notice'])->whereHas('post', fn ($q) => $q->whereIn('project_id', $contract->projects()->select('id')))
+            ->with('post:id,project_id')->get()->pluck('post.project_id');
+        $expected = $withSheet->merge($withStaff)->unique()->values();
+        if ($expected->diff($bills->pluck('project_id'))->isNotEmpty()) {
+            return null;   // a project of the work order has no sub-bill for the month yet
+        }
+        try {
+            $tax = $this->create($contract, $month, $bills->pluck('id')->all(), $user);
+        } catch (RuntimeException) {
+            return null;
+        }
+        \App\Support\Activity\Activity::log('created', $tax, [], "Tax invoice {$tax->number} made automatically: all {$bills->count()} sub-bills of work order {$contract->contract_no} for {$month->format('F Y')}", section: 'Tax invoices', label: $tax->number);
+
+        return $tax;
+    }
+
     public function create(GemContract $contract, CarbonImmutable $month, array $subBillIds, User $user, ?string $number = null, ?string $date = null): TaxInvoice
     {
         $month = $month->startOfMonth();

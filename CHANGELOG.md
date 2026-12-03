@@ -2,6 +2,14 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.71.0 (2026-12-03): Only attendance needs the owner; bills follow by themselves
+
+- CHANGE OF RULE (company owner, 3 Dec 2026): the owner (Super Admin) approves only the monthly attendance. Sub-bills, tax invoices and the salary payout / bank letter / NEFT file no longer need a separate approval: they follow from the approved attendance
+- When attendance is approved its sub-bill is made (as before); when the last project of a work order has its sub-bill for the month, the work order's tax invoice is made automatically too. A tax invoice can still be made by hand
+- Sub-bills and tax invoices can be marked submitted, e-mailed and put in the bill pack straight away; the bank letter, payout sheet and NEFT file open without a payout approval
+- The "Send for approval" boxes for sub-bills, tax invoices and payouts are gone, and old requests of these kinds are no longer listed on the Approvals page (kept in the records, nothing deleted). New staff and pay / bank changes still need the owner
+- No amounts or numbers change
+
 ## 2.70.5 (2026-12-03): Bank letter: SBI accounts without IFSC are paid
 
 - Staff with an SBI account entered with the account number only (no IFSC) were listed in red as "Bank details missing" and left out of the bank letter and NEFT file. They are now in the SBI list and the NEFT file as direct credit (DCR)

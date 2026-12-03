@@ -37,6 +37,7 @@ class SubBillRenameTest extends TestCase
 
     public function test_open_sub_bill_takes_the_new_short_name_and_keeps_its_serial(): void
     {
+        config(['approvals.types' => ['attendance' => true, 'sub_bill' => true, 'tax_invoice' => true, 'payout' => true]]);   // the old rules, switched off for live use on 3 Dec 2026
         $bill = Invoice::query()->where('project_id', $this->mph->id)->firstOrFail();
         $this->assertSame('ZP/001/26-27(MPH)', $bill->invoice_no);
 

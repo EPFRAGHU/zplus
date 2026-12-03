@@ -12,6 +12,13 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.71.0', 'date' => '2026-12-03 19:23', 'title' => 'Only attendance needs the owner; bills follow by themselves', 'type' => 'feature', 'notes' => [
+            'CHANGE OF RULE (company owner, 3 Dec 2026): the owner (Super Admin) approves only the monthly attendance. Sub-bills, tax invoices and the salary payout / bank letter / NEFT file no longer need a separate approval: they follow from the approved attendance',
+            'When attendance is approved its sub-bill is made (as before); when the last project of a work order has its sub-bill for the month, the work order\'s tax invoice is made automatically too. A tax invoice can still be made by hand',
+            'Sub-bills and tax invoices can be marked submitted, e-mailed and put in the bill pack straight away; the bank letter, payout sheet and NEFT file open without a payout approval',
+            'The "Send for approval" boxes for sub-bills, tax invoices and payouts are gone, and old requests of these kinds are no longer listed on the Approvals page (kept in the records, nothing deleted). New staff and pay / bank changes still need the owner',
+            'No amounts or numbers change',
+        ]],
         ['version' => '2.70.5', 'date' => '2026-12-03 19:02', 'title' => 'Bank letter: SBI accounts without IFSC are paid', 'type' => 'fix', 'notes' => [
             'Staff with an SBI account entered with the account number only (no IFSC) were listed in red as "Bank details missing" and left out of the bank letter and NEFT file. They are now in the SBI list and the NEFT file as direct credit (DCR)',
             'Rule: an account number is enough for State Bank of India (bank given as SBI / State Bank of India, or left blank); another bank still needs its IFSC; an SBIN… IFSC is SBI, any other IFSC goes by NEFT',

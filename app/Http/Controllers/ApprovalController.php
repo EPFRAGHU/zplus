@@ -27,9 +27,9 @@ class ApprovalController extends Controller
 
         return view('approvals.index', [
             'canApprove' => Approvals::canApprove($me),
-            'pending' => $base()->where('status', 'pending')->oldest('submitted_at')->get()->sortBy(fn ($a) => $a->agency->name)->values(),
+            'pending' => $base()->where('status', 'pending')->whereIn('type', Approvals::activeTypes())->oldest('submitted_at')->get()->sortBy(fn ($a) => $a->agency->name)->values(),
             // Makers: what their agency sent that a Super Admin has not decided yet (agency scope keeps it to their agency).
-            'waiting' => Approvals::canApprove($me) ? collect() : $base()->where('status', 'pending')->oldest('submitted_at')->get()->sortBy(fn ($a) => $a->agency->name)->values(),
+            'waiting' => Approvals::canApprove($me) ? collect() : $base()->where('status', 'pending')->whereIn('type', Approvals::activeTypes())->oldest('submitted_at')->get()->sortBy(fn ($a) => $a->agency->name)->values(),
             // Returned to me, and not sent again since (for the same record).
             'returned' => Approval::openReturnsFor($me)->load('agency', 'submitter', 'decider', 'employee', 'invoice.project', 'taxInvoice', 'sheet.project', 'post.project'),
             'recent' => $base()->whereIn('status', ['approved', 'returned'])->latest('decided_at')->limit(25)->get(),

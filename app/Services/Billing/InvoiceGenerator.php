@@ -20,7 +20,7 @@ final class InvoiceGenerator
         }
         [$project, $contract, $totals] = $this->compute($sheet);
 
-        return DB::transaction(function () use ($sheet, $project, $contract, $totals, $user) {
+        $invoice = DB::transaction(function () use ($sheet, $project, $contract, $totals, $user) {
             $invoice = Invoice::query()->create($this->figures($sheet, $contract, $totals) + [
                 'agency_id' => $contract->agency_id,
                 'invoice_no' => $this->newNumber($sheet, $project, $contract),
@@ -35,6 +35,10 @@ final class InvoiceGenerator
 
             return $invoice;
         });
+        // The last sub-bill of the work order for the month makes its tax invoice (owner, 3 Dec 2026).
+        app(TaxInvoiceBuilder::class)->autoCreate($contract, $sheet->month, $user);
+
+        return $invoice->fresh();
     }
 
     /**

@@ -117,7 +117,7 @@ class Approval extends Model
      */
     public static function openReturnsFor(User $user, int $limit = 30): \Illuminate\Support\Collection
     {
-        return self::query()->where('status', 'returned')->where('submitted_by', $user->id)->latest('decided_at')->limit($limit)->get()
+        return self::query()->where('status', 'returned')->whereIn('type', \App\Services\Approvals\Approvals::activeTypes())->where('submitted_by', $user->id)->latest('decided_at')->limit($limit)->get()
             ->filter(fn (self $a) => ! self::query()->where('type', $a->type)->where('id', '>', $a->id)->where(self::sameRecord($a))->exists())->values();
     }
 

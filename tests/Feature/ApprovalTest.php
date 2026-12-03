@@ -120,6 +120,7 @@ class ApprovalTest extends TestCase
 
     public function test_sub_bill_cannot_be_submitted_or_emailed_until_approved_and_again_after_a_change(): void
     {
+        config(['approvals.types' => ['attendance' => true, 'sub_bill' => true, 'tax_invoice' => true, 'payout' => true]]);   // the old rules, switched off for live use on 3 Dec 2026
         Mail::fake();
         config(['agency_mail.use_default_mailer' => true, 'agency_mail.agencies.SWH' => ['username' => 'swh@gmail.com', 'password' => 'x']]);
         $sheet = $this->lockAs($this->operator, '2026-10-01');
@@ -146,6 +147,7 @@ class ApprovalTest extends TestCase
 
     public function test_tax_invoice_needs_its_sub_bills_approved_first(): void
     {
+        config(['approvals.types' => ['attendance' => true, 'sub_bill' => true, 'tax_invoice' => true, 'payout' => true]]);   // the old rules, switched off for live use on 3 Dec 2026
         $sheet = $this->lockAs($this->operator, '2026-10-01');
         $this->actingAs($this->owner)->post(route('approvals.approve', Approval::query()->sole()));
         $bill = Invoice::query()->where('attendance_sheet_id', $sheet->id)->firstOrFail();
@@ -164,6 +166,7 @@ class ApprovalTest extends TestCase
 
     public function test_salary_payout_and_bank_letters_need_approval_and_again_after_a_bank_change(): void
     {
+        config(['approvals.types' => ['attendance' => true, 'sub_bill' => true, 'tax_invoice' => true, 'payout' => true]]);   // the old rules, switched off for live use on 3 Dec 2026
         $sheet = $this->approvedBill()->sheet;
         $pdf = ['agency' => $this->r['agency']->id, 'month' => '2026-10'];
         $this->actingAs($this->accounts)->get(route('bank-letters.pdf', $pdf))->assertForbidden();
@@ -304,6 +307,7 @@ class ApprovalTest extends TestCase
     /** Owner, 2 Dec 2026: the lists show each bill's approval next to its status. */
     public function test_sub_bill_and_tax_invoice_lists_show_the_approval_badge(): void
     {
+        config(['approvals.types' => ['attendance' => true, 'sub_bill' => true, 'tax_invoice' => true, 'payout' => true]]);   // the old rules, switched off for live use on 3 Dec 2026
         $badge = fn (string $url) => $this->actingAs($this->owner)->get($url)->getContent();
         $sheet = $this->lockAs($this->operator, '2026-10-01');
         $this->actingAs($this->owner)->post(route('approvals.approve', Approval::query()->latest('id')->first()));
@@ -325,5 +329,58 @@ class ApprovalTest extends TestCase
         $this->assertStringContainsString('Not sent for approval', $badge('/tax-invoices?month=2026-10'));
         $this->actingAs($this->accounts)->post(route('approvals.send.tax-invoice', $tax));
         $this->assertStringContainsString('Waiting approval', $badge('/tax-invoices?month=2026-10'));
+    }
+
+    /** Owner, 3 Dec 2026: only the attendance needs the owner; the sub-bill, tax invoice and payout follow from it. */
+    public function test_only_attendance_needs_the_owner_and_the_bills_follow_by_themselves(): void
+    {
+        config(['approvals.auto_tax_invoice' => true]);
+        // A second project on the same work order, so the tax invoice waits for both.
+        $post = $this->r['contract']->projects()->create(['name' => 'Field', 'code' => 'FLD'])->posts()->create(['designation' => 'Helper', 'sanctioned_qty' => 1, 'rate' => 20000]);
+        Employee::query()->create(['emp_code' => 'SW-1002', 'name' => 'Staff Two', 'agency_id' => $this->r['agency']->id, 'client_id' => $this->r['client']->id,
+            'post_id' => $post->id, 'status' => 'active', 'bank_name' => 'SBI', 'account_number' => '12345678902']);
+
+        // Attendance still waits for the owner: no bill before approval.
+        $lab = $this->lockAs($this->operator, '2026-10-01');
+        $this->assertSame(0, Invoice::query()->count());
+        $this->actingAs($this->owner)->post(route('approvals.approve', Approval::query()->latest('id')->first()))->assertSessionHasNoErrors();
+        $bill = Invoice::query()->where('attendance_sheet_id', $lab->id)->firstOrFail();
+        $this->assertNull($bill->tax_invoice_id, 'the other project has no sub-bill yet: no tax invoice');
+
+        // The sub-bill needs no approval: no box, it can go to the client, and sending it for approval is refused.
+        $approvals = app(\App\Services\Approvals\Approvals::class);
+        $this->assertSame('not_needed', $approvals->state('sub_bill', $bill));
+        $this->actingAs($this->accounts)->get(route('invoices.show', $bill))->assertOk()->assertDontSee('Owner approval');
+        $this->post(route('approvals.send.invoice', $bill))->assertSessionHasErrors('approval');
+
+        // The second project approved: its sub-bill, and the work order's tax invoice, are made by themselves.
+        $field = app(AttendanceService::class)->open(\App\Models\Project::query()->where('code', 'FLD')->firstOrFail(), CarbonImmutable::parse('2026-10-01'));
+        $this->actingAs($this->operator)->post(route('attendance.lock', $field), ['certificate' => UploadedFile::fake()->create('signed.pdf', 20, 'application/pdf')]);
+        $this->actingAs($this->owner)->post(route('approvals.approve', Approval::query()->latest('id')->first()))
+            ->assertSessionHas('status', fn ($m) => str_contains($m, 'was made too'));
+        $tax = \App\Models\TaxInvoice::query()->sole();
+        $this->assertSame(2, $tax->subBills()->count());
+        $this->assertSame('SW/001/26-27', $tax->number);
+        $this->assertSame('not_needed', $approvals->state('tax_invoice', $tax));
+        $this->actingAs($this->accounts)->post(route('tax-invoices.status', $tax), ['status' => 'submitted'])->assertSessionHasNoErrors();
+        $this->assertSame('submitted', $tax->fresh()->status);
+
+        // Salary payout and bank letter open without a payout approval.
+        $this->actingAs($this->accounts)->get(route('bank-letters.index', ['agency' => $this->r['agency']->id, 'month' => '2026-10']))->assertOk()->assertDontSee('Owner approval');
+        $this->get(route('bank-letters.pdf', ['agency' => $this->r['agency']->id, 'month' => '2026-10']))->assertOk();
+    }
+
+    public function test_old_waiting_approvals_of_bills_and_payouts_are_no_longer_listed(): void
+    {
+        $sheet = $this->lockAs($this->operator, '2026-10-01');
+        $this->actingAs($this->owner)->post(route('approvals.approve', Approval::query()->latest('id')->first()));
+        $bill = Invoice::query()->where('attendance_sheet_id', $sheet->id)->firstOrFail();
+        // One sent before the change: still in the database, just no longer asked for.
+        $old = Approval::query()->create(['type' => 'sub_bill', 'invoice_id' => $bill->id, 'agency_id' => $bill->agency_id, 'month' => '2026-10-01', 'label' => 'Sub-bill '.$bill->invoice_no,
+            'fingerprint' => 'x', 'status' => 'pending', 'submitted_by' => $this->accounts->id, 'submitted_at' => now()]);
+        $page = $this->actingAs($this->owner)->get(route('approvals.index'))->assertOk();
+        $page->assertDontSee(route('approvals.approve', $old), false);
+        $this->assertStringNotContainsString('title="Waiting for your approval"', $page->getContent());
+        $this->assertSame(1, Approval::query()->where('type', 'sub_bill')->where('status', 'pending')->count(), 'kept, not deleted');
     }
 }

@@ -81,6 +81,7 @@ class NeftFileTest extends TestCase
 
     public function test_same_rules_as_the_bank_letter(): void
     {
+        config(['approvals.types' => ['attendance' => true, 'sub_bill' => true, 'tax_invoice' => true, 'payout' => true]]);   // the old rules, switched off for live use on 3 Dec 2026
         $q = ['agency' => $this->agency->id, 'month' => '2026-10'];
         $swh = Agency::query()->where('code', 'SWH')->firstOrFail();
         $this->actingAs(User::factory()->create(['role' => 'supervisor', 'agency_id' => $this->agency->id]))->get(route('bank-letters.neft-excel', $q))->assertForbidden();
