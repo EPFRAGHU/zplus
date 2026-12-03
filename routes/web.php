@@ -190,6 +190,11 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::get('post-summary/pdf', [\App\Http\Controllers\PostSummaryController::class, 'pdf'])->name('post-summary.pdf');
     Route::get('post-summary/excel', [\App\Http\Controllers\PostSummaryController::class, 'excel'])->name('post-summary.excel');
 
+    // Statutory deductions: EPF / ESIC / TDS reports per agency + month, all or one work order / project (owner, 3 Dec 2026)
+    Route::get('statutory', [\App\Http\Controllers\StatutoryReportController::class, 'show'])->name('statutory.show');
+    Route::get('statutory/{kind}/pdf', [\App\Http\Controllers\StatutoryReportController::class, 'pdf'])->whereIn('kind', ['epf', 'esic', 'tds'])->name('statutory.pdf');
+    Route::get('statutory/{kind}/excel', [\App\Http\Controllers\StatutoryReportController::class, 'excel'])->whereIn('kind', ['epf', 'esic', 'tds'])->name('statutory.excel');
+
     // Tax invoices (combine a client's sub-bills for a month)
     Route::get('tax-invoices', [TaxInvoiceController::class, 'index'])->name('tax-invoices.index');
     Route::get('tax-invoices/create', [TaxInvoiceController::class, 'create'])->name('tax-invoices.create');

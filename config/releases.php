@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.78.0', 'date' => '2026-12-03 23:17', 'title' => 'Statutory deductions: EPF, ESIC and TDS reports', 'type' => 'feature', 'notes' => [
+            'New menu Operations → Statutory deductions: choose the month (and agency for both-agency logins), all work orders or one work order, all projects or one project. Tabs EPF / ESIC / TDS list the staff whose deduction is switched on, by work order and project with sub-totals and a grand total',
+            'Each report is its own PDF, Word and Excel on the agency letterhead (with the EPF code, ESIC code or PAN): EPF = Emp ID, name, UAN, post, days, gross earned, EPF wages (up to the ceiling), employee 12%, employer 13%, total; ESIC = ESIC IP no., gross, employee 0.75%, employer 3.25%, total; TDS = PAN, gross, TDS 2%, net paid',
+            'Employee deductions are the same whole-rupee figures as on the salary payout sheet and bank letter; the employer share is per person to the paisa at the work order\'s rates. Staff without UAN / ESIC IP / PAN are marked "missing" in red. Only approved (locked) attendance months; nothing is stored or changed',
+        ]],
         ['version' => '2.77.2', 'date' => '2026-12-03 23:00', 'title' => 'Same month picker on Project In-charge', 'type' => 'fix', 'notes' => [
             'Project In-charge page: the Month box is now the same picker as on Attendance, Sub-bills and Tax invoices (shows e.g. "November 2026"; one click opens the year with all 12 months, arrows for the previous / next year). Choosing a month shows its figures at once',
         ]],
