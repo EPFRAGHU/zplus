@@ -56,7 +56,7 @@
           <tbody>@foreach($invoice->lines as $l)
             @php($exit = $l->employee?->exitIn($invoice->month))
             <tr @class(['table-danger' => $exit])><td>{{ $loop->iteration }}</td><td>{{ $l->employee_name }}@if($exit)<div><span class="badge text-bg-danger">Resigned · last day {{ $exit->format('d.m.Y') }}</span></div>@endif</td><td>{{ $l->designation }}</td><td class="num">{{ inr($l->rate) }}{{ $l->rate_type === 'daily' ? ($l->employee?->post?->man_day_rate ? '/man-day' : '/day') : '' }}</td>
-              @if($invoice->billing_type === 'monthly')<td class="num">{{ $l->days_in_month }}</td>@endif<td class="num">{{ rtrim(rtrim((string) $l->paid_days, '0'), '.') }}</td><td class="num">{{ inr($l->amount, true) }}</td></tr>
+              @if($invoice->billing_type === 'monthly')<td class="num">{{ $l->days_in_month ?: $invoice->month->daysInMonth }}</td>@endif<td class="num">{{ rtrim(rtrim((string) $l->paid_days, '0'), '.') }}</td><td class="num">{{ inr($l->amount, true) }}</td></tr>
           @endforeach</tbody>
         </table></div>
         @php($manDays = \App\Services\Billing\ManDays::forInvoice($invoice))

@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.71.1 (2026-12-03): Sub-bill: days in month shown for per-day posts
+
+- On the sub-bill page the "Days in month" column was blank for posts paid per day (e.g. Data Entry Operator at Rs 794 per day); it now shows the month's days (31 for October) like the other rows. The amount stays rate x days worked
+
 ## 2.71.0 (2026-12-03): Only attendance needs the owner; bills follow by themselves
 
 - CHANGE OF RULE (company owner, 3 Dec 2026): the owner (Super Admin) approves only the monthly attendance. Sub-bills, tax invoices and the salary payout / bank letter / NEFT file no longer need a separate approval: they follow from the approved attendance

@@ -61,6 +61,8 @@ class ManDaysTest extends TestCase
 
         $page = $this->actingAs($this->owner)->get(route('invoices.show', $bill))->assertOk();
         $page->assertSee('Man-days')->assertSee('1 × 3 = 3')->assertSee('/man-day');
+        // Days in month shown for the per-day rows too (owner, 3 Dec 2026), though the amount is rate x days worked.
+        $this->assertMatchesRegularExpression('#/man-day</td>\s*<td class="num">31</td>#', $page->getContent());
         $html = view('pdf.invoice', \App\Http\Controllers\InvoiceController::pdfData($bill))->render();
         $this->assertStringContainsString('Man-days (Oct-2026)', $html);
         $this->assertMatchesRegularExpression('#<td class="c">93</td><td class="c">93</td>#', $html, '93 sanctioned, 93 worked');

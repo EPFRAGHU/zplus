@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.71.1', 'date' => '2026-12-03 19:33', 'title' => 'Sub-bill: days in month shown for per-day posts', 'type' => 'fix', 'notes' => [
+            'On the sub-bill page the "Days in month" column was blank for posts paid per day (e.g. Data Entry Operator at Rs 794 per day); it now shows the month\'s days (31 for October) like the other rows. The amount stays rate x days worked',
+        ]],
         ['version' => '2.71.0', 'date' => '2026-12-03 19:23', 'title' => 'Only attendance needs the owner; bills follow by themselves', 'type' => 'feature', 'notes' => [
             'CHANGE OF RULE (company owner, 3 Dec 2026): the owner (Super Admin) approves only the monthly attendance. Sub-bills, tax invoices and the salary payout / bank letter / NEFT file no longer need a separate approval: they follow from the approved attendance',
             'When attendance is approved its sub-bill is made (as before); when the last project of a work order has its sub-bill for the month, the work order\'s tax invoice is made automatically too. A tax invoice can still be made by hand',
