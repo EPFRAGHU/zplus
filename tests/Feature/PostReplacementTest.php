@@ -209,4 +209,18 @@ class PostReplacementTest extends TestCase
         $this->get(route('posts.index'))->assertSee('1 vacant: use Fill on the post row')->assertSee('already entered as per the work order')
             ->assertDontSee('data-bs-target="#addPostModal" data-agency=', false);
     }
+
+    /** Owner, 3 Dec 2026: on the Work Orders page Add Project is greyed out once the work order has its projects; a new work order keeps it. */
+    public function test_add_project_is_greyed_out_once_the_work_order_has_its_projects(): void
+    {
+        $this->actingAs($this->maker)->get(route('contracts.index'))->assertOk()
+            ->assertSee('The projects of this work order are already entered')->assertSee('sanctioned places are filled.')
+            ->assertDontSee('#add-project"><i class="bi bi-plus-lg me-1"></i>Add Project</a>', false);
+        $this->post->update(['sanctioned_qty' => 3]);
+        $this->get(route('contracts.index'))->assertSee('vacant: open the work order and use Fill vacancy');
+        $k = $this->post->project->contract->replicate(['contract_no']);
+        $k->contract_no = 'GEMC-NEW-EMPTY';
+        $k->save();
+        $this->get(route('contracts.index'))->assertSee('href="'.route('contracts.show', $k).'#add-project"', false);
+    }
 }

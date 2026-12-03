@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.76.3 (2026-12-03): Add Project greyed out once a work order has its projects
+
+- Work Orders page: the Add Project button on a work order card is grey once the work order already has its projects, full or with vacancies (e.g. 8/14 Filled). Pointing at it says how many places are vacant and to use Fill vacancy on the work order page. A new project after a contract amendment can still be added after Open (Add project on the work order page); a work order with no projects yet keeps the active button
+
 ## 2.76.2 (2026-12-03): Add post greyed out once a project has its posts
 
 - Posts page: the Add post button on a project card is grey whenever the project already has its designations from the work order, also when some places are vacant (e.g. 6/7 Filled). Pointing at it says how many are vacant and to use Fill on the post row. A new designation after a contract amendment is still added on the work order page; the Add post button at the top of the Posts page (for a new project or work order) is unchanged

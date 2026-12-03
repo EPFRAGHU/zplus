@@ -90,7 +90,12 @@
               <span @class(['wo-fill', 'full' => $row['sanctioned'] && $row['filled'] >= $row['sanctioned'], 'part' => $row['filled'] < $row['sanctioned'], 'none' => ! $row['sanctioned']])><i class="bi bi-check2 me-1"></i>{{ $row['filled'] }}/{{ $row['sanctioned'] }} Filled</span>
               @if($row['over'])<span class="wo-fill over" title="More staff placed than sanctioned on some posts"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ $row['over'] }} over</span>@endif
               <x-fill-progress :filled="$row['filled']" :total="$row['sanctioned']" />
-              @can('manage-masters')<a class="btn btn-sm wo-btn-blue" href="{{ route('contracts.show', $c) }}#add-project"><i class="bi bi-plus-lg me-1"></i>Add Project</a>@endcan
+              {{-- The projects come from the work order (owner, 3 Dec 2026): once it has them, Add Project is greyed out here;
+                   vacancies are filled with Fill vacancy, a new project (amendment) is added on the work order page. --}}
+              @can('manage-masters')
+              @if($row['projectCount'] > 0)<span class="d-inline-block" tabindex="0" title="{{ $row['filled'] < $row['sanctioned'] ? ($row['sanctioned'] - $row['filled']).' vacant: open the work order and use Fill vacancy to add staff. ' : 'All '.$row['sanctioned'].' sanctioned places are filled. ' }}The projects of this work order are already entered; a new project (contract amendment) can be added after Open."><button type="button" class="btn btn-sm btn-light border text-secondary" disabled><i class="bi bi-plus-lg me-1"></i>Add Project</button></span>
+              @else<a class="btn btn-sm wo-btn-blue" href="{{ route('contracts.show', $c) }}#add-project"><i class="bi bi-plus-lg me-1"></i>Add Project</a>@endif
+              @endcan
               <a class="btn btn-sm wo-btn-line" href="{{ route('contracts.show', $c) }}"><i class="bi bi-box-arrow-up-right me-1"></i>Open</a>
             </div>
           </div>

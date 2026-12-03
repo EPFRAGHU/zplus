@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.76.3', 'date' => '2026-12-03 22:33', 'title' => 'Add Project greyed out once a work order has its projects', 'type' => 'fix', 'notes' => [
+            'Work Orders page: the Add Project button on a work order card is grey once the work order already has its projects, full or with vacancies (e.g. 8/14 Filled). Pointing at it says how many places are vacant and to use Fill vacancy on the work order page. A new project after a contract amendment can still be added after Open (Add project on the work order page); a work order with no projects yet keeps the active button',
+        ]],
         ['version' => '2.76.2', 'date' => '2026-12-03 22:12', 'title' => 'Add post greyed out once a project has its posts', 'type' => 'fix', 'notes' => [
             'Posts page: the Add post button on a project card is grey whenever the project already has its designations from the work order, also when some places are vacant (e.g. 6/7 Filled). Pointing at it says how many are vacant and to use Fill on the post row. A new designation after a contract amendment is still added on the work order page; the Add post button at the top of the Posts page (for a new project or work order) is unchanged',
         ]],
