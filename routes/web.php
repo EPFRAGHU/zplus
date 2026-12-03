@@ -153,6 +153,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::post('invoices', [InvoiceController::class, 'store'])->name('invoices.store');
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     Route::post('invoices/{invoice}/status', [InvoiceController::class, 'status'])->name('invoices.status');
+    Route::post('submission-date', [InvoiceController::class, 'submissionDate'])->name('submission-date');
     Route::post('invoices/{invoice}/number', [InvoiceController::class, 'renumber'])->name('invoices.number');
     Route::post('invoices/{invoice}/recalculate', [InvoiceController::class, 'recalculate'])->name('invoices.recalculate');
     Route::post('invoices-recalculate-outdated', [InvoiceController::class, 'recalculateOutdated'])->name('invoices.recalculate-outdated');

@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.72.0 (2026-12-03): Submission date for the month
+
+- Sub-bills page, with a month and an agency chosen: "Submission date" box (Accounts and Super Admins). The date set (e.g. 08/12/2026, when the bills go to ICMR) is printed on every sub-bill, covering letter, tax invoice and forwarding letter of that agency and month, and on the consolidated tax invoice statement
+- Saving it re-dates all the month's sub-bills and tax invoices that are not paid (draft, approved and submitted); paid bills keep their date. Bills made later that month are made with it. Recorded in the Activity log
+- Not set: each bill keeps the day it was made, as before. The bank letter keeps the day it is downloaded
+- New table submission_dates only (added; nothing removed). No amounts or numbers change
+
 ## 2.71.2 (2026-12-03): Every per-day bill looks the same
 
 - Bills of a daily-rate work order (e.g. Model Rural Health Research Unit, Rs 565 per day) now look the same as posts ticked "Rate is per man-day": the sub-bill page shows the Days in month column, rates read "/man-day", and the page and PDF show the Man-days table (posts, man-days sanctioned and worked)

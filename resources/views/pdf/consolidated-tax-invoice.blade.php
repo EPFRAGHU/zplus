@@ -34,7 +34,7 @@
   <tr><td class="c b" style="font-size:13px">CONSOLIDATED TAX INVOICE STATEMENT – {{ strtoupper($month->format('F Y')) }}</td></tr>
 </table>
 <table>
-  <tr><td style="width:70%;border-top:0">Combines {{ $c['taxes']->count() }} tax {{ \Illuminate\Support\Str::plural('invoice', $c['taxes']->count()) }} of {{ $month->format('F Y') }}</td><td style="border-top:0">Date:- {{ now()->format('d.m.Y') }}</td></tr>
+  <tr><td style="width:70%;border-top:0">Combines {{ $c['taxes']->count() }} tax {{ \Illuminate\Support\Str::plural('invoice', $c['taxes']->count()) }} of {{ $month->format('F Y') }}</td><td style="border-top:0">Date:- {{ (\App\Models\SubmissionDate::for($agency->id, $month) ?? now())->format('d.m.Y') }}</td></tr>
   <tr><td colspan="2" style="border-top:0">@foreach($c['taxes'] as $tax)<b>{{ $tax->number }}</b> ({{ ($tax->contract?->contract_type === 'offline') ? 'Work order' : 'GeM contract' }} {{ $tax->contract?->contract_no }}) – {{ number_format((float) $tax->rounded_total, 2, '.', '') }}@if(! $loop->last); &nbsp;@endif @endforeach</td></tr>
 </table>
 @if($fit['font'] === 10)<br>@else<div style="height:5px"></div>@endif

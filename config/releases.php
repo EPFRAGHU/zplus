@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.72.0', 'date' => '2026-12-03 20:11', 'title' => 'Submission date for the month', 'type' => 'feature', 'notes' => [
+            'Sub-bills page, with a month and an agency chosen: "Submission date" box (Accounts and Super Admins). The date set (e.g. 08/12/2026, when the bills go to ICMR) is printed on every sub-bill, covering letter, tax invoice and forwarding letter of that agency and month, and on the consolidated tax invoice statement',
+            'Saving it re-dates all the month\'s sub-bills and tax invoices that are not paid (draft, approved and submitted); paid bills keep their date. Bills made later that month are made with it. Recorded in the Activity log',
+            'Not set: each bill keeps the day it was made, as before. The bank letter keeps the day it is downloaded',
+            'New table submission_dates only (added; nothing removed). No amounts or numbers change',
+        ]],
         ['version' => '2.71.2', 'date' => '2026-12-03 19:46', 'title' => 'Every per-day bill looks the same', 'type' => 'fix', 'notes' => [
             'Bills of a daily-rate work order (e.g. Model Rural Health Research Unit, Rs 565 per day) now look the same as posts ticked "Rate is per man-day": the sub-bill page shows the Days in month column, rates read "/man-day", and the page and PDF show the Man-days table (posts, man-days sanctioned and worked)',
             'Display only: no amounts or numbers change',

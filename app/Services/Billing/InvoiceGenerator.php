@@ -28,7 +28,7 @@ final class InvoiceGenerator
                 'project_id' => $project->id,
                 'attendance_sheet_id' => $sheet->id,
                 'month' => $sheet->month->toDateString(),
-                'invoice_date' => now()->toDateString(),
+                'invoice_date' => (\App\Models\SubmissionDate::for($contract->agency_id, $sheet->month) ?? now())->toDateString(),   // the month's submission date when set
                 'status' => 'draft', 'created_by' => $user->id,
             ]);
             $this->writeLines($invoice, $sheet, $totals);

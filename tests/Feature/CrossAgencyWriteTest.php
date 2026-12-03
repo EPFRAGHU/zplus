@@ -122,6 +122,7 @@ class CrossAgencyWriteTest extends TestCase
             'unlock their month' => fn () => $this->post("/attendance/{$o['locked']->id}/unlock"),
             'make a bill from their month' => fn () => $this->post('/invoices', ['attendance_sheet_id' => $o['open']->id]),
             'approve their bill' => fn () => $this->post("/invoices/{$o['invoice']->id}/status", ['status' => 'approved']),
+            'set their submission date' => fn () => $this->post('/submission-date', ['agency' => $o['invoice']->agency_id, 'month' => '2026-10', 'date' => '2026-12-08']),
             'change their tax invoice number' => fn () => $this->post("/tax-invoices/{$o['tax']->id}/number", ['number' => 'HACKED/T1', 'confirm_sent' => '1']),
             'change their bill number' => fn () => $this->post("/invoices/{$o['invoice']->id}/number", ['invoice_no' => 'HACKED/1', 'confirm_sent' => '1']),
             'recalculate their bill' => fn () => $this->post("/invoices/{$o['invoice']->id}/recalculate"),

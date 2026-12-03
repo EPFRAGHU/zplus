@@ -104,7 +104,7 @@ final class TaxInvoiceBuilder
 
             $tax = TaxInvoice::query()->create([
                 'agency_id' => $contract->agency_id, 'client_id' => $client->id, 'gem_contract_id' => $contract->id, 'number' => $number,
-                'month' => $month->toDateString(), 'invoice_date' => $date ?: now()->toDateString(),
+                'month' => $month->toDateString(), 'invoice_date' => $date ?: (\App\Models\SubmissionDate::for($contract->agency_id, $month) ?? now())->toDateString(),
                 'place_of_supply' => \App\Support\IndianStates::name($client->state_code) ?? 'State code '.$client->state_code,
                 'taxable' => $t->taxable, 'cgst' => $t->cgst, 'sgst' => $t->sgst, 'igst' => $t->igst,
                 'total' => $t->total, 'rounded_total' => $t->roundedTotal,

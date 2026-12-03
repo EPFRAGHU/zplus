@@ -188,6 +188,31 @@ class InvoiceController extends Controller
         return back()->with('status', 'Bill marked '.Invoice::STATUSES[$data['status']].'.');
     }
 
+    /**
+     * Submission date of an agency's month (owner, 3 Dec 2026): the date printed on every sub-bill, covering letter, tax
+     * invoice and forwarding letter of that month. Saving it sets it on all the month's bills that are not paid
+     * (draft, approved and submitted); paid bills keep their date. Bills made later that month take it too.
+     */
+    public function submissionDate(Request $request): RedirectResponse
+    {
+        Gate::authorize('edit-bill-number');
+        $data = $request->validate([
+            'agency' => ['required', new \App\Rules\ExistsInMyAgency(\App\Models\Agency::class)],
+            'month' => ['required', 'date_format:Y-m'],
+            'date' => ['required', 'date'],
+        ], ['date.required' => 'Choose the date the bills go to the client.']);
+        $month = \Carbon\CarbonImmutable::createFromFormat('!Y-m', $data['month']);
+        $date = \Carbon\CarbonImmutable::parse($data['date'])->toDateString();
+        $agency = \App\Models\Agency::query()->findOrFail($data['agency']);
+        \App\Models\SubmissionDate::query()->updateOrCreate(['agency_id' => $agency->id, 'month' => $month->toDateString()], ['date' => $date, 'set_by' => $request->user()->id]);
+        $bills = Invoice::query()->where('agency_id', $agency->id)->where('month', $month->toDateString())->where('status', '!=', 'paid')->update(['invoice_date' => $date]);
+        $taxes = \App\Models\TaxInvoice::query()->where('agency_id', $agency->id)->where('month', $month->toDateString())->where('status', '!=', 'paid')->update(['invoice_date' => $date]);
+        $shown = \Carbon\CarbonImmutable::parse($date)->format('d/m/Y');
+        \App\Support\Activity\Activity::log('updated', null, [], "Submission date of {$agency->name}, {$month->format('F Y')} set to {$shown}: {$bills} sub-bills and {$taxes} tax invoices (not paid) now dated {$shown}", section: 'Sub-bills', label: $agency->code.' '.$month->format('M Y'));
+
+        return back()->with('status', "Submission date {$shown} set for {$agency->name}, {$month->format('F Y')}: {$bills} sub-bills and {$taxes} tax invoices now carry it on their PDFs (paid bills keep their date).");
+    }
+
     /** Change the sub-bill number by hand (owner, 1 Dec 2026): Accounts of the agency and Super Admins, any status. */
     public function renumber(Request $request, Invoice $invoice): RedirectResponse
     {

@@ -96,6 +96,19 @@
   @can('billing')
   @php($zipAgency = $agencyId ?: ($agencies->count() === 1 ? $agencies->first()->id : null))
   @if(request('month') && $zipAgency)
+    {{-- Submission date of the month (owner, 3 Dec 2026): printed on all the month's sub-bills, covering letters, tax invoices and forwarding letters. --}}
+    @can('edit-bill-number')
+    @php($subMonth = \Carbon\CarbonImmutable::createFromFormat('!Y-m', substr(request('month'), 0, 7)))
+    @php($subDate = \App\Models\SubmissionDate::for($zipAgency, $subMonth))
+    <form method="post" action="{{ route('submission-date') }}" class="wo-card p-3 mb-3 d-flex flex-wrap gap-2 align-items-center" data-no-auto>@csrf
+      <input type="hidden" name="agency" value="{{ $zipAgency }}"><input type="hidden" name="month" value="{{ $subMonth->format('Y-m') }}">
+      <i class="bi bi-calendar-event text-primary"></i><b>Submission date for {{ $agencies->firstWhere('id', $zipAgency)?->name }}, {{ $subMonth->format('F Y') }}:</b>
+      <input type="date" name="date" class="form-control form-control-sm w-auto @error('date') is-invalid @enderror" value="{{ old('date', $subDate?->format('Y-m-d')) }}" required>
+      <button class="btn btn-sm wo-btn-make"><i class="bi bi-check2 me-1"></i>{{ $subDate ? 'Change date' : 'Set date' }}</button>
+      <span class="small text-secondary">{{ $subDate ? 'Now '.$subDate->format('d/m/Y').'.' : 'Not set: each bill shows the day it was made.' }} Printed on every sub-bill, covering letter, tax invoice and forwarding letter of the month (paid bills keep theirs). The bank letter keeps the day it is downloaded.</span>
+      @error('date')<span class="small text-danger w-100">{{ $message }}</span>@enderror
+    </form>
+    @endcan
     <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
       <a class="btn wo-btn-zip" href="{{ route('month-documents.zip', ['agency' => $zipAgency, 'month' => substr(request('month'), 0, 7)]) }}"><i class="bi bi-file-zip me-1"></i>Download all PDFs of this month (ZIP)</a>
       <span class="small text-secondary">A folder per work order with its sub-bills, covering letters, attendance sheets (and the PI's signed certificates) and tax invoice{{ \Illuminate\Support\Facades\Gate::allows('view-bank-details') ? ', plus the bank letter' : '' }}. One work order only: <b>Download PDFs (ZIP)</b> on its row below. Sign them with the DSC token, then upload each signed copy on its page.</span>
