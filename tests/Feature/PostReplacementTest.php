@@ -231,7 +231,7 @@ class PostReplacementTest extends TestCase
         $pi = \App\Models\ProjectIncharge::query()->create(['agency_id' => $project->contract->agency_id, 'name' => 'Dr. Card Test']);
         $project->update(['project_incharge_id' => $pi->id]);
         $this->actingAs($this->maker)->get(route('incharges.index', ['month' => '2026-08']))->assertOk()
-            ->assertSee('name="month"', false)->assertSee('value="2026-08"', false)
+            ->assertSee('data-month-picker', false)->assertSee('value="2026-08"', false)->assertSee('August 2026')
             ->assertSee('pi-chip full', false)->assertSee('2/2 filled')
             ->assertSee('Aug 2026 sub-bills')->assertSee('0/1 made')->assertSee('1 not started');
 

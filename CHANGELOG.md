@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.77.2 (2026-12-03): Same month picker on Project In-charge
+
+- Project In-charge page: the Month box is now the same picker as on Attendance, Sub-bills and Tax invoices (shows e.g. "November 2026"; one click opens the year with all 12 months, arrows for the previous / next year). Choosing a month shows its figures at once
+
 ## 2.77.1 (2026-12-03): Project In-charge cards lined up
 
 - Project In-charge page: the project chips, sub-bills and attendance sit in fixed columns, so they line up on every card whatever the number of projects; the Edit / allot projects button stays on one line. On narrower screens (laptops) the figures move to a second line under the PI's name, still in the same columns
