@@ -37,13 +37,48 @@ class ProjectInchargeController extends Controller
         if ($tab !== 'all') {
             $incharges = $incharges->filter(fn ($i) => ($i->status === 'active') === ($tab === 'active'))->values();
         }
+        // Month picker (owner, 3 Dec 2026): the latest month with a sub-bill of these projects, else last month.
+        $projectIds = $incharges->flatMap->projects->pluck('id');
+        $latest = $incharges->flatMap->projects->flatMap->invoices->max(fn ($b) => $b->month->format('Y-m'));
+        $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month')) ? $request->input('month') : ($latest ?: now()->subMonthNoOverflow()->format('Y-m'));
+        $monthStart = \Carbon\CarbonImmutable::createFromFormat('!Y-m', $month)->startOfMonth();
+        $sheets = \App\Models\AttendanceSheet::query()->whereIn('project_id', $projectIds)->where('month', $monthStart->toDateString())->get()->keyBy('project_id');
+        $stats = $incharges->mapWithKeys(fn ($i) => [$i->id => $this->monthStats($i, $monthStart, $sheets)]);
         $unallotted = Project::query()->with('contract.agency')->whereNull('project_incharge_id')
             ->when($agencyId, fn ($q) => $q->whereHas('contract', fn ($c) => $c->where('agency_id', $agencyId)))->get();
 
-        return view('incharges.index', ['incharges' => $incharges, 'unallotted' => $request->integer('pi') ? collect() : $unallotted, 'agencyId' => $agencyId,
+        return view('incharges.index', ['stats' => $stats, 'month' => $monthStart, 'incharges' => $incharges, 'unallotted' => $request->integer('pi') ? collect() : $unallotted, 'agencyId' => $agencyId,
             'counts' => $counts, 'tab' => $tab, 'workingAgency' => \App\Support\Agency\AgencyContext::agency(),
             'agencies' => Agency::query()->orderBy('name')->get(), 'piId' => $request->integer('pi') ?: null,
             'piOptions' => ProjectIncharge::query()->with('agency')->when($agencyId, fn ($q) => $q->where('agency_id', $agencyId))->orderBy('name')->get(['id', 'name', 'agency_id'])]);
+    }
+
+    /**
+     * One PI's card figures (owner, 3 Dec 2026): a chip per project (staff on post / places), the filled bar,
+     * the chosen month's sub-bills (amount, how many made, status split) and attendance (approved / waiting / not started).
+     *
+     * @param  \Illuminate\Support\Collection<int, \App\Models\AttendanceSheet>  $sheets
+     */
+    private function monthStats(ProjectIncharge $i, \Carbon\CarbonImmutable $month, \Illuminate\Support\Collection $sheets): array
+    {
+        $chips = $i->projects->map(fn ($p) => ['code' => $p->code ?: $p->name, 'name' => $p->name, 'contract' => $p->contract?->contract_no,
+            'url' => route('contracts.show', $p->gem_contract_id),
+            'staff' => (int) $p->posts->sum(fn ($post) => $post->activeEmployees->count()),
+            'places' => (int) $p->posts->sum(fn ($post) => $post->capacity())]);
+        $bills = $i->projects->flatMap(fn ($p) => $p->invoices->filter(fn ($b) => $b->month->format('Y-m') === $month->format('Y-m')));
+        $amount = $bills->reduce(fn ($t, $b) => $t->plus(\App\Support\Exact::of((string) $b->rounded_total)), \App\Support\Exact::zero());
+        $att = ['approved' => 0, 'waiting' => 0, 'entering' => 0, 'none' => 0];
+        $attNames = [];
+        foreach ($i->projects as $p) {
+            $state = match ($sheets[$p->id]->status ?? null) { 'locked' => 'approved', 'submitted' => 'waiting', 'draft' => 'entering', default => 'none' };
+            $att[$state]++;
+            $attNames[] = ['text' => ($p->code ?: $p->name).' – '.['approved' => 'approved', 'waiting' => 'submitted by PI, waiting for approval', 'entering' => 'being entered', 'none' => 'not started'][$state],
+                'url' => route('attendance.index', ['project' => $p->id, 'month' => $month->format('Y-m')]), 'sub' => $p->name];
+        }
+
+        return ['chips' => $chips, 'staff' => $chips->sum('staff'), 'places' => $chips->sum('places'),
+            'billAmount' => \App\Support\Exact::money($amount), 'billsMade' => $bills->pluck('project_id')->unique()->count(), 'projects' => $i->projects->count(),
+            'billStatus' => $bills->countBy('status')->all(), 'att' => $att, 'attNames' => $attNames];
     }
 
     public function create(Request $request): View

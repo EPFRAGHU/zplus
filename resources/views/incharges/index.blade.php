@@ -33,6 +33,7 @@
         <select name="agency" class="form-select" onchange="this.form.submit()"><option value="">All</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId == $a->id)>{{ $a->name }}</option>@endforeach</select></label>
       <label class="wo-pick"><span>Project In-charge:</span>
         <select name="pi" class="form-select" aria-label="Project In-charge" onchange="this.form.submit()"><option value="">All Project In-charges</option>@foreach($piOptions as $o)<option value="{{ $o->id }}" @selected($piId === $o->id)>{{ $o->name }}@unless($agencyId || \App\Support\Agency\AgencyContext::id()) ({{ $o->agency?->code }})@endunless</option>@endforeach</select></label>
+      <label class="wo-pick"><span>Month:</span><input type="month" name="month" class="form-control" value="{{ $month->format('Y-m') }}" aria-label="Month for sub-bills and attendance"></label>
       <div class="wo-search"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ request('q') }}" placeholder="Search by name, mobile or e-mail" aria-label="Search"></div>
       @if(request()->query())<a class="btn btn-link px-1" href="{{ route('incharges.index') }}">Clear</a>@endif
       <button class="visually-hidden">Search</button>
@@ -56,6 +57,34 @@
               <span class="wo-meta d-block">Agency: <b>{{ $i->agency->name }} ({{ $i->agency->code }})</b>@if($i->mobile) <span class="mx-1">|</span><i class="bi bi-telephone"></i> <b>{{ $i->mobile }}</b>@endif @if($i->email) <span class="mx-1">|</span><i class="bi bi-envelope"></i> <b>{{ $i->email }}</b>@endif @if($i->user) <span class="mx-1">|</span>PI login: <b>{{ $i->user->email }}</b>@endif</span>
             </span>
           </button>
+          @php($st = $stats[$i->id])
+          {{-- Card figures (owner, 3 Dec 2026): project chips, filled bar, the month's sub-bills and attendance. --}}
+          @if($st['projects'])
+          <div class="wo-money pi-figs">
+            <div class="pi-chips" aria-label="Projects with staff on post">
+              @foreach($st['chips'] as $ch)
+                <a href="{{ $ch['url'] }}" @class(['pi-chip', 'full' => $ch['places'] && $ch['staff'] >= $ch['places'], 'part' => $ch['staff'] < $ch['places']]) title="{{ $ch['name'] }} ({{ $ch['contract'] }}): {{ $ch['staff'] }} on post of {{ $ch['places'] }} sanctioned">{{ $ch['code'] }} <b>{{ $ch['staff'] }}</b></a>
+              @endforeach
+              <div class="pi-fillbar" title="{{ $st['staff'] }} staff on post of {{ $st['places'] }} sanctioned places"><span class="l">{{ $st['staff'] }}/{{ $st['places'] }} filled</span><x-fill-progress :filled="$st['staff']" :total="$st['places']" /></div>
+            </div>
+            @php($bs = $st['billStatus'])
+            <div title="{{ collect(\App\Models\Invoice::STATUSES)->map(fn ($label, $k) => isset($bs[$k]) ? $bs[$k].' '.$label : null)->filter()->implode(', ') ?: 'No sub-bill made yet for '.$month->format('M Y') }}">
+              <span class="l">{{ $month->format('M Y') }} sub-bills</span>
+              <span class="v text-primary">{{ $st['billsMade'] ? inr($st['billAmount']) : '–' }}</span>
+              <span @class(['pi-sub', 'text-success' => $st['billsMade'] >= $st['projects'], 'text-warning-emphasis' => $st['billsMade'] < $st['projects']])>{{ $st['billsMade'] }}/{{ $st['projects'] }} made</span>
+            </div>
+            @php($a = $st['att'])
+            <div>
+              <span class="l">Attendance {{ $month->format('M') }}</span>
+              <x-names-pop class="pi-att" :title="'Attendance '.$month->format('M Y').' – '.$i->name" :items="collect($st['attNames'])">
+                @if($a['approved'])<span class="text-success">{{ $a['approved'] }} approved</span>@endif
+                @if($a['waiting'])<span class="text-primary">{{ $a['waiting'] }} waiting</span>@endif
+                @if($a['entering'])<span class="text-warning-emphasis">{{ $a['entering'] }} being entered</span>@endif
+                @if($a['none'])<span class="text-danger">{{ $a['none'] }} not started</span>@endif
+              </x-names-pop>
+            </div>
+          </div>
+          @endif
           <div class="wo-right">
             {{-- Click to see the names (owner, 22 Nov 2026). --}}
             <x-names-pop :class="'wo-fill '.($i->projects->isNotEmpty() ? 'full' : 'none')" :title="'Projects of '.$i->name" empty="No project allotted yet"

@@ -223,4 +223,21 @@ class PostReplacementTest extends TestCase
         $k->save();
         $this->get(route('contracts.index'))->assertSee('href="'.route('contracts.show', $k).'#add-project"', false);
     }
+
+    /** Owner, 3 Dec 2026: Project In-charge cards show project chips, the filled bar, the month's sub-bills and attendance, with a month picker. */
+    public function test_project_incharge_cards_show_month_figures(): void
+    {
+        $project = $this->post->project;
+        $pi = \App\Models\ProjectIncharge::query()->create(['agency_id' => $project->contract->agency_id, 'name' => 'Dr. Card Test']);
+        $project->update(['project_incharge_id' => $pi->id]);
+        $this->actingAs($this->maker)->get(route('incharges.index', ['month' => '2026-08']))->assertOk()
+            ->assertSee('name="month"', false)->assertSee('value="2026-08"', false)
+            ->assertSee('pi-chip full', false)->assertSee('2/2 filled')
+            ->assertSee('Aug 2026 sub-bills')->assertSee('0/1 made')->assertSee('1 not started');
+
+        \App\Models\AttendanceSheet::query()->create(['project_id' => $project->id, 'month' => '2026-08-01', 'status' => 'submitted']);
+        $this->post->update(['sanctioned_qty' => 2]);
+        $this->get(route('incharges.index', ['month' => '2026-08']))->assertSee('1 waiting')->assertSee('pi-chip part', false)->assertSee('2/3 filled');
+    }
 }
+

@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.77.0', 'date' => '2026-12-03 22:48', 'title' => 'Project In-charge cards with projects, sub-bills and attendance', 'type' => 'feature', 'notes' => [
+            'Project In-charge page: each card now shows a chip per project with its short code and staff on post (green = every place filled, amber = vacancy; click to open the work order), and a filled bar (staff on post / sanctioned places) for all the PI\'s projects',
+            'The chosen month\'s sub-bills: total amount and how many projects have their sub-bill (e.g. 3/4 made); pointing at it shows how many are Draft / Submitted / Paid',
+            'The month\'s attendance: how many projects are approved, waiting for approval (submitted by the PI), being entered or not started; click for the list with a link to each attendance sheet',
+            'New Month picker on the filter bar for these figures; it starts on the latest month that has a sub-bill (else last month). Display only: no amounts or records change',
+        ]],
         ['version' => '2.76.3', 'date' => '2026-12-03 22:33', 'title' => 'Add Project greyed out once a work order has its projects', 'type' => 'fix', 'notes' => [
             'Work Orders page: the Add Project button on a work order card is grey once the work order already has its projects, full or with vacancies (e.g. 8/14 Filled). Pointing at it says how many places are vacant and to use Fill vacancy on the work order page. A new project after a contract amendment can still be added after Open (Add project on the work order page); a work order with no projects yet keeps the active button',
         ]],
