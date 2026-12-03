@@ -87,6 +87,12 @@ class Employee extends Model
         return $this->pan ? '••••••'.substr($this->pan, -4) : null;
     }
 
+    /** Bank details enough to pay: an account number, and an IFSC unless it is an SBI account (owner, 3 Dec 2026). */
+    public function bankComplete(): bool
+    {
+        return (bool) $this->account_last4 && (filled($this->ifsc) || \App\Services\Payroll\BankLetter::isSbi($this));
+    }
+
     public function maskedAccount(): ?string
     {
         return $this->account_last4 ? '••••'.$this->account_last4 : null;

@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.70.5 (2026-12-03): Bank letter: SBI accounts without IFSC are paid
+
+- Staff with an SBI account entered with the account number only (no IFSC) were listed in red as "Bank details missing" and left out of the bank letter and NEFT file. They are now in the SBI list and the NEFT file as direct credit (DCR)
+- Rule: an account number is enough for State Bank of India (bank given as SBI / State Bank of India, or left blank); another bank still needs its IFSC; an SBIN… IFSC is SBI, any other IFSC goes by NEFT
+- The same rule now decides "Complete / Incomplete" bank details on the Employees, employee and Employee Management pages. No amounts change
+
 ## 2.70.4 (2026-12-02): Work order menus without the client code
 
 - The Work order drop-down on every page (Sub-bills, Attendance, Employees, Posts, Dashboard, Payments received, Post-wise summary …) shows only the GeM bid and contract number, without the client's code (e.g. "SW/004/26-27") after it

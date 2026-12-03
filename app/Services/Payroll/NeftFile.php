@@ -35,7 +35,7 @@ final class NeftFile
         $rows = [];
         foreach ($letter['sbi']->concat($letter['neft'])->sortBy(fn ($l) => $l['employee']->emp_code, SORT_NATURAL)->values() as $i => $l) {
             $e = $l['employee'];
-            $sbi = str_starts_with(strtoupper((string) $e->ifsc), 'SBIN');
+            $sbi = BankLetter::isSbi($e);   // SBI by IFSC, or account number only with the bank SBI / blank
             $rows[] = [
                 'sn' => $i + 1,
                 'corp_id' => (string) $agency->bank_corp_id,

@@ -88,7 +88,7 @@
               <span class="badge text-bg-{{ $e->tds_applicable ? 'success' : 'light border' }}">TDS {{ $e->tds_applicable ? 'on' : 'off' }}</span>
             @endcan
           </td>
-          <td>@if($e->account_last4 && $e->ifsc)<span class="mono small">{{ $e->maskedAccount() }}</span> <span class="badge text-bg-{{ $e->bank_verified_at ? 'success' : 'light border' }}">{{ $e->bank_verified_at ? 'Verified' : 'Not verified' }}</span>
+          <td>@if($e->bankComplete())<span class="mono small">{{ $e->maskedAccount() }}</span> <span class="badge text-bg-{{ $e->bank_verified_at ? 'success' : 'light border' }}">{{ $e->bank_verified_at ? 'Verified' : 'Not verified' }}</span>
               @else<span class="badge text-bg-danger">{{ $e->account_last4 ? 'IFSC missing' : 'No account' }}</span>@endif</td>
           <td><x-status :value="$e->status" /></td>
           <td class="text-end text-nowrap">@can('manage-masters')<a class="btn btn-sm wo-btn-blue" href="{{ route('employees.edit', $e) }}"><i class="bi bi-pencil me-1"></i>Edit</a>@endcan

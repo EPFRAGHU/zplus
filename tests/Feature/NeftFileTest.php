@@ -91,4 +91,31 @@ class NeftFileTest extends TestCase
         \App\Models\Approval::query()->withoutGlobalScopes()->where('type', 'payout')->delete();
         $this->actingAs(User::factory()->create(['role' => 'accounts', 'agency_id' => $this->agency->id]))->get(route('bank-letters.neft-excel', $q))->assertForbidden();
     }
+
+    /** Owner, 3 Dec 2026: SBI staff are entered with the account number only (no IFSC); they were listed as "bank details missing". */
+    public function test_sbi_accounts_without_ifsc_are_paid_by_direct_credit(): void
+    {
+        $B = \App\Services\Payroll\BankLetter::class;
+        $e = fn (array $a) => new Employee($a);
+        $this->assertTrue($B::canPay($e(['account_number' => '30000000001', 'ifsc' => null, 'bank_name' => 'STATE BANK OF INDIA'])));
+        $this->assertTrue($B::isSbi($e(['account_number' => '30000000001', 'bank_name' => 'State Bank of India, Raj Bhawan'])));
+        $this->assertTrue($B::isSbi($e(['account_number' => '30000000001', 'bank_name' => 'SBI'])));
+        $this->assertTrue($B::isSbi($e(['account_number' => '30000000001', 'bank_name' => null])), 'bank left blank: the agencies\' SBI');
+        $this->assertFalse($B::canPay($e(['account_number' => '30000000001', 'ifsc' => null, 'bank_name' => 'Canara Bank'])), 'another bank needs its IFSC');
+        $this->assertFalse($B::isSbi($e(['account_number' => '30000000001', 'ifsc' => 'CNRB0000002', 'bank_name' => 'SBI'])), 'the IFSC decides when given');
+        $this->assertFalse($B::canPay($e(['account_number' => null, 'bank_name' => 'SBI'])));
+
+        // In the bank letter and the NEFT file: SBI account without IFSC = DCR; Canara without IFSC = still missing.
+        $staff = Employee::query()->where('agency_id', $this->agency->id)->whereNotNull('post_id')->orderBy('emp_code')->get();
+        $staff[0]->forceFill(['ifsc' => null, 'bank_name' => 'STATE BANK OF INDIA'])->save();
+        $staff[1]->forceFill(['ifsc' => null, 'bank_name' => 'Canara Bank'])->save();
+        $letter = app($B);
+        $data = $letter->build($this->agency, \Carbon\CarbonImmutable::parse('2026-10-01'), $letter->sheets($this->agency, \Carbon\CarbonImmutable::parse('2026-10-01'))[0]);
+        $this->assertSame([$staff[0]->id], $data['sbi']->map(fn ($l) => $l['employee']->id)->all());
+        $this->assertTrue($data['missing']->contains(fn ($l) => $l['employee']->id === $staff[1]->id));
+        $rows = app(\App\Services\Payroll\NeftFile::class)->rows($data);
+        $this->assertSame(['DCR', ''], [$rows[0]['product'], $rows[0]['ifsc']]);
+        $this->assertTrue($staff[0]->fresh()->bankComplete());
+        $this->assertFalse($staff[1]->fresh()->bankComplete());
+    }
 }

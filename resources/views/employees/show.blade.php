@@ -18,7 +18,7 @@
     <div class="wo-kpi k-violet"><i class="bi bi-diagram-3"></i><div><div class="l">Project</div><div class="v"><span style="font-size:1rem">{{ $employee->post?->project->code ?? '—' }}</span></div></div></div>
     <div class="wo-kpi k-green"><i class="bi bi-currency-rupee"></i><div><div class="l">Monthly rate</div><div class="v" style="font-size:1.2rem">{{ inr($employee->rate()) }}</div></div></div>
     <div class="wo-kpi k-amber"><i class="bi bi-calendar-check"></i><div><div class="l">Joined</div><div class="v"><span style="font-size:1.1rem">{{ $employee->joining_date?->format('d M Y') ?? '—' }}</span></div></div></div>
-    <div class="wo-kpi k-red"><i class="bi bi-bank"></i><div><div class="l">Bank details</div><div class="v" style="font-size:1.2rem">{!! $employee->ifsc && $employee->account_last4 ? '<span class="text-success">Complete</span>' : '<span class="text-danger">Missing</span>' !!}</div></div></div>
+    <div class="wo-kpi k-red"><i class="bi bi-bank"></i><div><div class="l">Bank details</div><div class="v" style="font-size:1.2rem">{!! $employee->bankComplete() ? '<span class="text-success">Complete</span>' : '<span class="text-danger">Missing</span>' !!}</div></div></div>
   </div>
 
   @include('partials.staff-approval')
@@ -41,7 +41,7 @@
         <dl class="row small mb-0">
           <dt class="col-sm-4 text-secondary fw-normal">Mobile</dt><dd class="col-sm-8">{{ $employee->mobile ?? '—' }}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">Bank</dt><dd class="col-sm-8">{{ $employee->bank_name ?? '—' }} <span class="mono">{{ $employee->maskedAccount() }}</span> <span class="mono">{{ $employee->ifsc }}</span>
-            @if(! $employee->ifsc || ! $employee->account_last4)<span class="badge text-bg-danger">Incomplete</span>@endif</dd>
+            @if(! $employee->bankComplete())<span class="badge text-bg-danger">Incomplete</span>@endif</dd>
           <dt class="col-sm-4 text-secondary fw-normal">PAN</dt><dd class="col-sm-8 mono">{{ (auth()->user()->can('view-bank-details') ? $employee->pan : $employee->maskedPan()) ?? '—' }}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">Aadhaar</dt><dd class="col-sm-8 mono">{{ $employee->aadhaar_last4 ? 'XXXX XXXX '.$employee->aadhaar_last4 : '—' }}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">EPF / ESIC / TDS</dt><dd class="col-sm-8">@foreach(['pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS'] as $f => $n)<span class="badge rounded-pill me-1 {{ $employee->{$f} ? 'text-bg-success' : 'text-bg-light border text-secondary' }}">{{ $n }} {{ $employee->{$f} ? 'on' : 'off' }}</span>@endforeach</dd>

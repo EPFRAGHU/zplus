@@ -61,7 +61,7 @@
         <tbody>
         @foreach($letter['sbi']->concat($letter['neft'])->sortBy(fn ($l) => $l['employee']->emp_code, SORT_NATURAL) as $l)
           @php($e = $l['employee'])
-          @php($isSbi = str_starts_with(strtoupper((string) $e->ifsc), 'SBIN'))
+          @php($isSbi = \App\Services\Payroll\BankLetter::isSbi($e))
           <tr><td class="mono">{{ $e->emp_code }}</td><td>{{ $e->account_holder ?: $e->name }}</td><td class="mono small">{{ $l['project']->code }}</td>
             <td class="small">{{ $e->bank_name }}</td><td class="mono">{{ $e->account_number }}</td><td class="mono">{{ $isSbi ? '—' : $e->ifsc }}</td>
             <td class="num">{{ $rs($l['net']) }}</td><td><span class="badge {{ $isSbi ? 'text-bg-primary' : 'text-bg-secondary' }}">{{ $isSbi ? 'SBI' : 'NEFT' }}</span></td></tr>

@@ -32,14 +32,35 @@ final class BankLetter
     }
 
     /** @param Collection<int, AttendanceSheet> $sheets locked sheets */
+    /**
+     * SBI account (the agencies' own bank, paid by direct credit): an SBIN… IFSC, or no IFSC with the bank given as State
+     * Bank of India / SBI or left blank (owner, 3 Dec 2026: SBI staff are entered with the account number only).
+     */
+    public static function isSbi($employee): bool
+    {
+        $ifsc = strtoupper(trim((string) $employee->ifsc));
+        if ($ifsc !== '') {
+            return str_starts_with($ifsc, 'SBIN');
+        }
+        $bank = strtoupper(trim((string) $employee->bank_name));
+
+        return $bank === '' || str_contains($bank, 'STATE BANK OF INDIA') || preg_match('/\bSBI\b/', $bank) === 1;
+    }
+
+    /** Can be paid: an account number, and an IFSC unless it is an SBI account (another bank cannot be paid without one). */
+    public static function canPay($employee): bool
+    {
+        return filled($employee->account_number) && (filled($employee->ifsc) || self::isSbi($employee));
+    }
+
     public function build(Agency $agency, CarbonImmutable $month, Collection $sheets, ?string $projectCode = null): array
     {
         $lines = $sheets->flatMap(fn ($sheet) => $this->payouts->lines($sheet->loadMissing('project'))
             ->map(fn ($l) => $l + ['project' => $sheet->project]))
             ->filter(fn ($l) => $l['net'] > 0)
             ->sortBy(fn ($l) => $l['employee']->emp_code, SORT_NATURAL)->values();
-        [$withBank, $missing] = $lines->partition(fn ($l) => filled($l['employee']->account_number) && filled($l['employee']->ifsc));
-        [$sbi, $neft] = $withBank->partition(fn ($l) => str_starts_with(strtoupper((string) $l['employee']->ifsc), 'SBIN'));
+        [$withBank, $missing] = $lines->partition(fn ($l) => self::canPay($l['employee']));
+        [$sbi, $neft] = $withBank->partition(fn ($l) => self::isSbi($l['employee']));
         $total = (int) $withBank->sum('net');
         $fy = BillNumbers::financialYear($month);
 

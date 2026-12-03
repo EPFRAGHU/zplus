@@ -9,7 +9,7 @@
     <div class="wo-kpi k-green"><i class="bi bi-person-check"></i><div><div class="l">Active</div><div class="v">{{ $employees->where('status', 'active')->count() }}</div></div></div>
     <div class="wo-kpi k-violet"><i class="bi bi-shield-check"></i><div><div class="l">EPF on</div><div class="v">{{ $employees->where('pf_applicable', true)->count() }}</div></div></div>
     <div class="wo-kpi k-amber"><i class="bi bi-heart-pulse"></i><div><div class="l">ESIC on</div><div class="v">{{ $employees->where('esic_applicable', true)->count() }}</div></div></div>
-    <div class="wo-kpi k-red"><i class="bi bi-bank"></i><div><div class="l">Bank details missing</div><div class="v">{{ $employees->filter(fn ($e) => ! $e->ifsc || ! $e->account_last4)->count() }}</div></div></div>
+    <div class="wo-kpi k-red"><i class="bi bi-bank"></i><div><div class="l">Bank details missing</div><div class="v">{{ $employees->filter(fn ($e) => ! $e->bankComplete())->count() }}</div></div></div>
   </div>
   <form method="get" class="wo-bar">
     <div class="wo-search position-relative" style="min-width:280px"><i class="bi bi-search" style="z-index:2"></i><label class="visually-hidden" for="emp-search">Employee</label>
@@ -89,7 +89,7 @@
         <h2 class="h6 fw-bold"><i class="bi bi-shield-lock me-1 text-primary"></i>KYC, bank and statutory</h2>
         <dl class="row small mb-2">
           <dt class="col-sm-4 text-secondary fw-normal">Bank</dt><dd class="col-sm-8">{{ $employee->bank_name ?? '—' }} · <span class="mono">{{ $showBank ? ($employee->account_number ?? '—') : ($employee->maskedAccount() ?? '—') }}</span> · <span class="mono">{{ $employee->ifsc ?? '—' }}</span>
-            @if(! $employee->ifsc || ! $employee->account_last4)<span class="badge text-bg-danger">Incomplete</span>@endif</dd>
+            @if(! $employee->bankComplete())<span class="badge text-bg-danger">Incomplete</span>@endif</dd>
           <dt class="col-sm-4 text-secondary fw-normal">Name as per bank</dt><dd class="col-sm-8">{{ $employee->account_holder ?? '—' }}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">PAN</dt><dd class="col-sm-8 mono">{{ (auth()->user()->can('view-bank-details') ? $employee->pan : $employee->maskedPan()) ?? '—' }}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">Aadhaar</dt><dd class="col-sm-8 mono">{{ $employee->aadhaar_last4 ? 'XXXX XXXX '.$employee->aadhaar_last4 : '—' }}</dd>
