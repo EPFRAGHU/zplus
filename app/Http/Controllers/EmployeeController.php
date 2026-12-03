@@ -226,7 +226,8 @@ class EmployeeController extends Controller
         $this->checkPlacement($data);
         // No more staff on a post than sanctioned (owner, 22 Nov 2026).
         if (\App\Services\Masters\PostCapacity::placing($employee, $data)) {
-            app(\App\Services\Masters\PostCapacity::class)->assertRoom(Post::query()->findOrFail($data['post_id']), $employee);
+            app(\App\Services\Masters\PostCapacity::class)->assertRoom(Post::query()->findOrFail($data['post_id']), $employee,
+                from: filled($data['joining_date'] ?? null) ? \Carbon\CarbonImmutable::parse($data['joining_date']) : null);
         }
         $data['ifsc'] = Ifsc::normalize($data['ifsc'] ?? null);
         $data['pf_applicable'] = $request->boolean('pf_applicable');

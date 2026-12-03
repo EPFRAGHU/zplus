@@ -17,11 +17,18 @@ final class PostCapacity
 {
     public const ON_POST = ['active', 'notice'];
 
-    /** People holding or waiting for a place on this post, leaving out $except (the employee being edited). */
-    public function taken(Post $post, ?Employee $except = null, bool $withWaiting = true): int
+    /**
+     * People holding or waiting for a place on this post, leaving out $except (the employee being edited).
+     * Someone whose last working day is before $from (the new person's joining date; today when not given) no longer
+     * holds the place, though they stay Active until their last month is locked (owner, 3 Dec 2026: A leaves on
+     * 10.11.2026, B joins on 11.11.2026 on the same single post).
+     */
+    public function taken(Post $post, ?Employee $except = null, bool $withWaiting = true, ?\Carbon\CarbonInterface $from = null): int
     {
         $exceptId = $except?->id;
+        $from = ($from ?? now())->toDateString();
         $count = Employee::query()->where('post_id', $post->id)->whereIn('status', self::ON_POST)
+            ->where(fn ($q) => $q->whereNull('exit_date')->orWhere('exit_date', '>=', $from))
             ->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))->count();
         if (! $withWaiting) {
             return $count;
@@ -38,9 +45,9 @@ final class PostCapacity
         return $count;
     }
 
-    public function hasRoom(Post $post, ?Employee $except = null, int $adding = 1, bool $withWaiting = true): bool
+    public function hasRoom(Post $post, ?Employee $except = null, int $adding = 1, bool $withWaiting = true, ?\Carbon\CarbonInterface $from = null): bool
     {
-        return $this->taken($post, $except, $withWaiting) + $adding <= $post->capacity();
+        return $this->taken($post, $except, $withWaiting, $from) + $adding <= $post->capacity();
     }
 
     /** The message shown when a post is full. */
@@ -50,13 +57,13 @@ final class PostCapacity
         $taken ??= $this->taken($post);
 
         return "Post already filled: {$post->designation} ({$post->project->code}) has {$post->sanctionedLabel()} sanctioned".($post->hasShifts() ? " ({$post->capacity()} people)" : '')." and {$taken} already placed or waiting for approval. "
-            .'Raise the sanctioned number on the work order, or move someone off this post / set them Inactive first.';
+            .'Raise the sanctioned number on the work order, or move someone off this post / set them Inactive first, or enter the last working day of the person leaving (the new joining date must be after it).';
     }
 
     /** Refuses a placement on a full post (field "post_id" on the form). */
-    public function assertRoom(Post $post, ?Employee $except = null, int $adding = 1, string $field = 'post_id', bool $withWaiting = true): void
+    public function assertRoom(Post $post, ?Employee $except = null, int $adding = 1, string $field = 'post_id', bool $withWaiting = true, ?\Carbon\CarbonInterface $from = null): void
     {
-        $taken = $this->taken($post, $except, $withWaiting);
+        $taken = $this->taken($post, $except, $withWaiting, $from);
         if ($taken + $adding > $post->capacity()) {
             throw ValidationException::withMessages([$field => $this->fullMessage($post, $taken)]);
         }

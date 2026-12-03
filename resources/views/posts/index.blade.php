@@ -94,6 +94,7 @@
                 <td class="num">@if($extra > 0)<span class="badge text-bg-danger">{{ $extra }} over</span>@else{{ max(0, -$extra) ?: '—' }}@endif</td>
                 <td class="num">{{ inr($p->rate) }}{{ $p->man_day_rate ? '/man-day' : ($k->billing_type === 'daily' ? '/day' : '') }}</td>
                 <td class="text-end text-nowrap">@can('manage-masters')<a class="btn btn-sm wo-btn-blue" href="{{ route('contracts.show', $k) }}#edit-post{{ $p->id }}"><i class="bi bi-pencil me-1"></i>Edit</a>@endcan
+                  <a class="btn btn-sm wo-btn-line" href="{{ route('posts.history', $p) }}" title="Everyone who has held this post, with the months billed"><i class="bi bi-clock-history me-1"></i>History</a>
                   <a class="btn btn-sm wo-btn-line" href="{{ route('posts.index', ['post' => $p->designation]) }}" title="This post in every project"><i class="bi bi-funnel"></i></a></td>
               </tr>
             @endforeach

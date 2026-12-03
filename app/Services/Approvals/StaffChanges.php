@@ -191,8 +191,9 @@ final class StaffChanges
     {
         $post = $postId ? Post::query()->find($postId) : null;
         $capacity = app(\App\Services\Masters\PostCapacity::class);
-        if ($post && ! $capacity->hasRoom($post, $employee, 1, false)) {
-            throw new RuntimeException($capacity->fullMessage($post, $capacity->taken($post, $employee, false)).' Return this request, or free a place first.');
+        $from = $employee->joining_date;
+        if ($post && ! $capacity->hasRoom($post, $employee, 1, false, $from)) {
+            throw new RuntimeException($capacity->fullMessage($post, $capacity->taken($post, $employee, false, $from)).' Return this request, or free a place first.');
         }
     }
 

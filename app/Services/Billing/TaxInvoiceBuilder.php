@@ -123,7 +123,7 @@ final class TaxInvoiceBuilder
      */
     public static function totals(Collection $subBills, GemContract $contract): BillTotals
     {
-        $subBills->loadMissing('lines', 'project');
+        $subBills->loadMissing('lines.employee', 'project');
         $first = $subBills->first();
         $lines = [];
         foreach ($subBills as $b) {
@@ -150,7 +150,7 @@ final class TaxInvoiceBuilder
      * with the number of persons, their total working days, the per-day wage (monthly rate / days in month) and the
      * exact amount. Also splits employer EPF into EPF 12%, EDLI 0.5% and PF admin charges 0.5% when the rate is 13%.
      *
-     * @return array{rows: array<int, array{designation: string, project: string, manpower: int, days: string, perDay: string, amount: string}>,
+     * @return array{rows: array<int, array{designation: string, project: string, manpower: int, persons: int, days: string, perDay: string, amount: string}>,
      *               manpower: int, days: string, epfSplit: ?array{epf: string, edli: string, admin: string}}
      */
     public static function particulars(BillTotals $t, string $epfPercent): array
@@ -165,6 +165,7 @@ final class TaxInvoiceBuilder
                 'days' => \App\Support\Exact::zero(), 'amount' => \App\Support\Exact::zero(),
                 'perDay' => $line->rateType === 'monthly' ? \App\Support\Exact::mulDiv(\App\Support\Exact::of($line->rate), '1', $line->daysInMonth) : \App\Support\Exact::of($line->rate)];
             $groups[$key]['manpower']++;
+            $groups[$key]['spans'][] = self::workedSpan($line->ref['line'], $bill->month);
             $groups[$key]['projects'][$bill->project->code] = true;
             $groups[$key]['days'] = $groups[$key]['days']->plus($line->paidDays);
             $groups[$key]['amount'] = $groups[$key]['amount']->plus($line->exact);
@@ -177,7 +178,9 @@ final class TaxInvoiceBuilder
             }
         }
         $days = fn ($d) => rtrim(rtrim((string) $d->toScale(1, \Brick\Math\RoundingMode::HalfUp), '0'), '.');
-        $rows = array_values(array_map(fn ($g) => ['designation' => $g['designation'], 'project' => implode(', ', array_keys($g['projects'])), 'manpower' => $g['manpower'],
+        // A leaver and the replacement on the same post in one month fill one place (owner, 3 Dec 2026): "1 (2 persons, replacement)".
+        $rows = array_values(array_map(fn ($g) => ['designation' => $g['designation'], 'project' => implode(', ', array_keys($g['projects'])),
+            'manpower' => min($g['manpower'], self::places($g['spans'])), 'persons' => $g['manpower'],
             'days' => $days($g['days']), 'perDay' => \App\Support\Exact::money($g['perDay']), 'amount' => \App\Support\Exact::money($g['amount'])], $groups));
 
         return [
@@ -187,6 +190,33 @@ final class TaxInvoiceBuilder
             'epfSplit' => (float) $epfPercent === 13.0
                 ? ['epf' => \App\Support\Exact::money($epf12), 'edli' => \App\Support\Exact::money($edli), 'admin' => \App\Support\Exact::money($admin)] : null,
         ];
+    }
+
+    /** Days of the month the person on this bill line was employed: [first, last] (joining / last working day inside the month). */
+    private static function workedSpan(mixed $line, \Carbon\CarbonInterface $month): array
+    {
+        $first = 1;
+        $last = (int) $month->copy()->endOfMonth()->day;
+        $e = $line?->employee;
+        if ($e?->joining_date && $e->joining_date->isSameMonth($month)) {
+            $first = (int) $e->joining_date->day;
+        }
+        if ($e?->exit_date && $e->exit_date->isSameMonth($month)) {
+            $last = (int) $e->exit_date->day;
+        }
+
+        return [$first, max($first, $last)];
+    }
+
+    /** Places needed for these spans: the most people employed on any one day (a leaver and the person after them share one). */
+    private static function places(array $spans): int
+    {
+        $most = 0;
+        foreach ($spans as [$day]) {
+            $most = max($most, count(array_filter($spans, fn ($s) => $s[0] <= $day && $day <= $s[1])));
+        }
+
+        return max(1, $most);
     }
 
     /**

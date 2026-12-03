@@ -2,6 +2,14 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.74.0 (2026-12-03): Replacement on a post within the month, and post history
+
+- When the last working day of someone leaving is entered (e.g. A on 10.11.2026), a new person can be added on the same post with a joining date after it (B from 11.11.2026), without setting A Inactive. A stays Active for November and turns Inactive by itself when November is locked. A joining date on or before A's last day is still refused when the post is full
+- Posts and Work Orders count only the staff still working: someone whose last working day has passed no longer fills the post, so a replacement does not show as over-filled
+- Tax invoice: a leaver and their replacement on the same post in one month show as one place, "1 (2 persons, replacement)", with their days added up. Amounts do not change; only the manpower figure of such rows (and the column total) reads 1 instead of 2
+- Posts page: new History button. Everyone who has held the post, now and earlier, with joining date, last working day, Inactive-from date, and each month billed (sub-bill, days paid, rate, wages, bill status)
+- No database change
+
 ## 2.73.0 (2026-12-03): Tender value on the Work Orders list
 
 - Each work order card now shows Tender value, Billed so far and Balance, with a small bar of how much of the tender value is used. Billed so far = all tax invoices of that work order (any status), the same figures as the box at the bottom of the tax invoice PDF

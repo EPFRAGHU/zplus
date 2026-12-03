@@ -37,7 +37,7 @@ class PostCapacityTest extends TestCase
     public function test_full_post_refuses_a_new_employee_with_a_clear_message(): void
     {
         $this->actingAs($this->maker)->post('/employees', $this->newStaff('ZP-5001'))
-            ->assertSessionHasErrors(['post_id' => 'Post already filled: Academic Programme Manager (MPH) has 1 sanctioned and 1 already placed or waiting for approval. Raise the sanctioned number on the work order, or move someone off this post / set them Inactive first.']);
+            ->assertSessionHasErrors(['post_id' => 'Post already filled: Academic Programme Manager (MPH) has 1 sanctioned and 1 already placed or waiting for approval. Raise the sanctioned number on the work order, or move someone off this post / set them Inactive first, or enter the last working day of the person leaving (the new joining date must be after it).']);
         $this->assertFalse(Employee::query()->where('emp_code', 'ZP-5001')->exists());
 
         $this->post->update(['sanctioned_qty' => 2]);

@@ -126,6 +126,36 @@ class PostController extends Controller
         return back()->with('status', 'Post added.');
     }
 
+    /**
+     * Everyone who has held this post, now and earlier, with the months billed for each and their dates (owner, 3 Dec
+     * 2026): A who left on 10.11.2026 is listed with November (10 days) and "Inactive from 01.12.2026".
+     */
+    public function history(Post $post): View
+    {
+        $post->load('project.contract.agency', 'project.contract.client');
+        $lines = \App\Models\InvoiceLine::query()
+            ->whereHas('invoice', fn ($q) => $q->where('project_id', $post->project_id))
+            // This post's staff, plus earlier lines of this designation (people since moved) not belonging to another post of the project.
+            ->where(fn ($q) => $q->whereIn('employee_id', $post->employees()->select('id'))->orWhere(fn ($d) => $d->where('designation', $post->designation)
+                ->where(fn ($o) => $o->whereNull('employee_id')->orWhereNotIn('employee_id', \App\Models\Employee::query()
+                    ->whereIn('post_id', Post::query()->where('project_id', $post->project_id)->whereKeyNot($post->id)->select('id'))->select('id')))))
+            ->with('invoice:id,project_id,month,invoice_no,status')->get()
+            ->sortByDesc(fn ($l) => $l->invoice->month->format('Y-m').'-'.$l->invoice_id);
+        $ids = $post->employees()->pluck('id')->merge($lines->pluck('employee_id')->filter())->unique();
+        $staff = \App\Models\Employee::query()->whereIn('id', $ids)->get()->map(function (\App\Models\Employee $e) use ($post, $lines) {
+            $working = in_array($e->status, ['active', 'notice'], true) && (int) $e->post_id === (int) $post->id;
+            $left = $e->exit_date && $e->exit_date->lt(now()->startOfDay());
+
+            return ['employee' => $e, 'lines' => $lines->where('employee_id', $e->id)->values(),
+                'state' => ! $working ? 'earlier' : ($left ? 'leaving' : 'now'),
+                'inactiveFrom' => $e->exit_date?->copy()->addMonthNoOverflow()->startOfMonth(),
+                'movedOff' => (int) $e->post_id !== (int) $post->id];
+        })->sortBy(fn ($r) => [['now' => 0, 'leaving' => 1, 'earlier' => 2][$r['state']], -($r['employee']->exit_date?->timestamp ?? 0), $r['employee']->name])->values();
+
+        return view('posts.history', ['post' => $post, 'staff' => $staff,
+            'unlinked' => $lines->whereNull('employee_id')->values()]);
+    }
+
     public function update(Request $request, Post $post): RedirectResponse
     {
         Gate::authorize('manage-masters');

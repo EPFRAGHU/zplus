@@ -166,7 +166,7 @@ final class EmployeeSheet extends MasterSheet
         // No more staff on a post than sanctioned (owner, 22 Nov 2026), counting the rows above in this file too.
         if ($post && ! $errors && \App\Services\Masters\PostCapacity::placing($existing, ['post_id' => $post->id, 'status' => $v['status'] ?: ($existing?->status ?? 'active')])) {
             $capacity = app(\App\Services\Masters\PostCapacity::class);
-            $taken = $capacity->taken($post, $existing) + ($this->planned[$post->id] ?? 0);
+            $taken = $capacity->taken($post, $existing, from: $v['joining_date'] ? \Carbon\CarbonImmutable::parse($v['joining_date']) : null) + ($this->planned[$post->id] ?? 0);
             if ($taken + 1 > $post->capacity()) {
                 $errors[] = $capacity->fullMessage($post, $taken);
             } else {

@@ -17,7 +17,8 @@
     ->filter(fn ($r) => $r['line']->employee?->exitIn($r['bill']->month))->values())
 {{-- Always one page (owner, 22 Nov 2026): the more post rows (plus contract balance and leavers), the tighter the type. --}}
 {{-- A long designation wraps onto 2 or 3 lines in the DES column (about 22 characters a line), so it counts as that many rows (owner, 2 Dec 2026). --}}
-@php($wraps = collect($p['rows'])->sum(fn ($r) => max(0, (int) ceil(mb_strlen((string) $r['designation']) / 22) - 1)))
+{{-- A replacement row ("1 (2 persons, replacement)") takes 3 lines in the manpower column. --}}
+@php($wraps = collect($p['rows'])->sum(fn ($r) => max(0, max((int) ceil(mb_strlen((string) $r['designation']) / 22), ($r['persons'] ?? $r['manpower']) > $r['manpower'] ? 3 : 1) - 1)))
 @php($lines = count($p['rows']) + $wraps + ($bal ? 7 : 0) + ($leavers->isNotEmpty() ? 2 + intdiv($leavers->count(), 2) : 0))
 @php($fit = $lines <= 9 ? ['font' => 10, 'pad' => '3px 5px', 'title' => 20, 'gap' => 40] : ($lines <= 16 ? ['font' => 9, 'pad' => '2px 4px', 'title' => 17, 'gap' => 22] : ['font' => 8, 'pad' => '1px 3px', 'title' => 15, 'gap' => 12]))
 <html><head><meta charset="utf-8">
@@ -65,7 +66,7 @@
       {{-- One HSN cell per row (no rowspan: a cell spanning rows shifted every column left once the table ran onto the next page, owner 22 Nov 2026); the code in the first row, inner lines hidden so it reads as one box. --}}
       <td class="c" style="{{ $i > 0 ? 'border-top:0;' : '' }}{{ ! $loop->last ? 'border-bottom:0;' : '' }}">{{ $i === 0 ? ($k?->sac_code ?: '998514') : '' }}</td>
       <td>{{ strtoupper($row['designation']) }}</td>
-      <td class="c">{{ $row['manpower'] }}</td><td class="c">{{ $row['days'] }}</td><td class="c">{{ $row['perDay'] }}</td><td class="r">{{ $row['amount'] }}</td></tr>
+      <td class="c">{{ $row['manpower'] }}@if(($row['persons'] ?? $row['manpower']) > $row['manpower'])<br><span style="font-size:{{ $fit['font'] - 1 }}px">({{ $row['persons'] }} persons, replacement)</span>@endif</td><td class="c">{{ $row['days'] }}</td><td class="c">{{ $row['perDay'] }}</td><td class="r">{{ $row['amount'] }}</td></tr>
   @endforeach
   <tr><td></td><td></td><td></td><td class="c">{{ $p['manpower'] }}</td><td class="c">{{ $p['days'] }}</td><td></td><td class="r b">{{ $t->wages }}</td></tr>
   @if($p['epfSplit'])

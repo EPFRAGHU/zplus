@@ -31,7 +31,10 @@ class Post extends Model
 
     public function activeEmployees(): HasMany
     {
-        return $this->employees()->whereIn('status', ['active', 'notice']);
+        // Staff on the post now: Active / On notice, leaving out someone whose last working day has passed (they stay
+        // Active until that month is locked, but no longer fill the post; owner, 3 Dec 2026).
+        return $this->employees()->whereIn('status', ['active', 'notice'])
+            ->where(fn ($q) => $q->whereNull('exit_date')->orWhere('exit_date', '>=', now()->toDateString()));
     }
 
     /** SQL for the people a post needs (sanctioned posts x shifts a day), for sums in queries. */

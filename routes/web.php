@@ -93,6 +93,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::post('projects/{project}/move', [ProjectController::class, 'move'])->name('projects.move');
     Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
     Route::get('posts', [PostController::class, 'index'])->name('posts.index');
+    Route::get('posts/{post}/history', [PostController::class, 'history'])->name('posts.history');
     Route::post('posts/quick', [PostController::class, 'quickStore'])->name('posts.quick');
     Route::post('projects/{project}/posts', [PostController::class, 'store'])->name('posts.store');
     Route::put('posts/{post}', [PostController::class, 'update'])->name('posts.update');
