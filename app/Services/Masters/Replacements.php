@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Services\Masters;
+
+use App\Models\Approval;
+use App\Models\AttendanceSheet;
+use App\Models\Employee;
+use App\Models\Post;
+use App\Models\PostReplacement;
+use App\Models\User;
+use App\Services\Approvals\StaffChanges;
+use App\Services\Attendance\AttendanceService;
+use App\Support\Activity\Activity;
+use App\Support\Ifsc;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Replace staff on a post in one step (owner, 3 Dec 2026): A's last working day and B's basic details are saved
+ * together. A stays Active until the month of the last day is locked (then Inactive by itself); B is added on the same
+ * post and, as any new employee, waits for the owner's approval, marked "replacement for A". The pair is recorded in
+ * post_replacements and shown on the post history, both employees, the attendance sheet and the bill PDFs.
+ */
+final class Replacements
+{
+    public function __construct(private AttendanceService $attendance, private StaffChanges $staff, private PostCapacity $capacity) {}
+
+    /**
+     * @param  array{old_employee_id: int, last_working_day: string, reason: string, note?: ?string, name: string, mobile?: ?string,
+     *               joining_date: string, bank_name?: ?string, account_number?: ?string, ifsc?: ?string,
+     *               pf_applicable?: bool, esic_applicable?: bool, tds_applicable?: bool}  $data  validated input
+     */
+    public function replace(Post $post, array $data, User $user): PostReplacement
+    {
+        $post->loadMissing('project.contract');
+        $a = Employee::query()->whereKey($data['old_employee_id'])->where('post_id', $post->id)->whereIn('status', PostCapacity::ON_POST)->first();
+        if (! $a) {
+            throw ValidationException::withMessages(['old_employee_id' => 'Choose a person who is on this post now.']);
+        }
+        if (PostReplacement::query()->where('old_employee_id', $a->id)->exists()) {
+            throw ValidationException::withMessages(['old_employee_id' => "{$a->name} has already been replaced. See the post's History."]);
+        }
+        $last = CarbonImmutable::parse($data['last_working_day'])->startOfDay();
+        $join = CarbonImmutable::parse($data['joining_date'])->startOfDay();
+        if ($a->joining_date && $last->lt($a->joining_date)) {
+            throw ValidationException::withMessages(['last_working_day' => "The last working day is before {$a->name}'s joining date ({$a->joining_date->format('d.m.Y')})."]);
+        }
+        if ($join->lte($last)) {
+            throw ValidationException::withMessages(['joining_date' => 'The new person must join after the last working day ('.$last->format('d.m.Y').').']);
+        }
+        $sheet = AttendanceSheet::query()->where('project_id', $post->project_id)->where('month', $last->startOfMonth()->toDateString())->first();
+        if ($sheet?->isLocked()) {
+            throw ValidationException::withMessages(['last_working_day' => $last->format('F Y').' attendance of this project is already locked. Unlock it first, or choose a later last working day.']);
+        }
+        if (Employee::query()->where('post_id', $post->id)->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['name']))])->exists()) {
+            throw ValidationException::withMessages(['name' => 'Someone with this name is already on this post. Is it the same person?']);
+        }
+
+        return DB::transaction(function () use ($post, $data, $user, $a, $last, $join, $sheet) {
+            // 1. A's last working day; on an open sheet the days after it are cleared at once.
+            $a->update(['exit_date' => $last->toDateString()]);
+            if ($sheet && ($entry = $sheet->entries()->where('employee_id', $a->id)->first())) {
+                $this->attendance->save($sheet, [$entry->id => $entry->codes], $user);
+            }
+
+            // 2. B on the same post (the place is free from the day after A's last day).
+            $this->capacity->assertRoom($post, null, from: $join, field: 'joining_date');
+            $contract = $post->project->contract;
+            $b = $this->staff->create(array_filter([
+                'emp_code' => Employee::nextCode((int) $contract->agency_id),
+                'agency_id' => $contract->agency_id, 'client_id' => $contract->client_id, 'post_id' => $post->id,
+                'name' => trim($data['name']), 'mobile' => $data['mobile'] ?? null, 'joining_date' => $join->toDateString(), 'status' => 'active',
+                'bank_name' => $data['bank_name'] ?? null, 'account_holder' => filled($data['account_number'] ?? null) ? trim($data['name']) : null,
+                'account_number' => $data['account_number'] ?? null, 'ifsc' => Ifsc::normalize($data['ifsc'] ?? null),
+            ], fn ($v) => $v !== null && $v !== '') + [
+                'pf_applicable' => (bool) ($data['pf_applicable'] ?? false), 'esic_applicable' => (bool) ($data['esic_applicable'] ?? false),
+                'tds_applicable' => (bool) ($data['tds_applicable'] ?? false),
+            ], $user);
+
+            $replacement = PostReplacement::query()->create(['agency_id' => $contract->agency_id, 'post_id' => $post->id,
+                'old_employee_id' => $a->id, 'new_employee_id' => $b->id, 'last_working_day' => $last->toDateString(),
+                'joining_date' => $join->toDateString(), 'reason' => $data['reason'], 'note' => $data['note'] ?? null, 'created_by' => $user->id]);
+
+            // The owner sees on the approval card whose place B takes.
+            Approval::query()->where('type', 'new_employee')->where('employee_id', $b->id)->where('status', 'pending')->get()
+                ->each(fn (Approval $ap) => $ap->update(['label' => Approval::fit("{$ap->label} – replacement for {$a->emp_code} {$a->name} (last day {$last->format('d.m.Y')})")]));
+
+            Activity::log('created', $replacement, [], "Replacement on {$post->designation} ({$post->project->code}): {$a->emp_code} {$a->name} last working day {$last->format('d.m.Y')} ("
+                .$replacement->reasonLabel()."), replaced by {$b->emp_code} {$b->name} from {$join->format('d.m.Y')}", $user, section: 'Employees', label: $a->emp_code.' → '.$b->emp_code);
+
+            return $replacement;
+        });
+    }
+}

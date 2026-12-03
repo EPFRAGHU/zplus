@@ -36,6 +36,9 @@
           <dt class="col-sm-4 text-secondary fw-normal">Work order</dt><dd class="col-sm-8 mono">{{ $employee->post?->project->contract->contract_no ?? '—' }}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">Monthly rate</dt><dd class="col-sm-8">{{ inr($employee->rate()) }} @if($employee->rate_override)<span class="badge text-bg-light border">differs from post</span>@endif</dd>
           <dt class="col-sm-4 text-secondary fw-normal">Joined</dt><dd class="col-sm-8">{{ $employee->joining_date?->format('d M Y') ?? '—' }}</dd>
+          @if($employee->exit_date)<dt class="col-sm-4 text-secondary fw-normal">Last working day</dt><dd class="col-sm-8">{{ $employee->exit_date->format('d M Y') }}</dd>@endif
+          @if($rb = $employee->replacedBy)<dt class="col-sm-4 text-secondary fw-normal">Replaced by</dt><dd class="col-sm-8">@if($rb->newEmployee)<a href="{{ route('employees.show', $rb->newEmployee) }}">{{ $rb->newEmployee->name }}</a> ({{ $rb->newEmployee->emp_code }})@endif from {{ $rb->joining_date->format('d M Y') }} · {{ $rb->reasonLabel() }}@if($employee->post) · <a href="{{ route('posts.history', $employee->post) }}">post history</a>@endif</dd>@endif
+          @if($rf = $employee->replacementFor)<dt class="col-sm-4 text-secondary fw-normal">Replacement for</dt><dd class="col-sm-8">@if($rf->oldEmployee)<a href="{{ route('employees.show', $rf->oldEmployee) }}">{{ $rf->oldEmployee->name }}</a> ({{ $rf->oldEmployee->emp_code }})@endif, last working day {{ $rf->last_working_day->format('d M Y') }}</dd>@endif
         </dl></div>
         <div class="col-md-6"><div class="small fw-semibold text-uppercase text-secondary mb-2" style="letter-spacing:.05em">Bank &amp; personal</div>
         <dl class="row small mb-0">

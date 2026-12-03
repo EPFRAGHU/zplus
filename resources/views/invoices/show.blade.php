@@ -55,7 +55,7 @@
           <thead><tr><th>Sl.</th><th>Name</th><th>Post</th><th class="num">Rate</th><th class="num">Days in month</th><th class="num">Paid days</th><th class="num">Amount</th></tr></thead>
           <tbody>@foreach($invoice->lines as $l)
             @php($exit = $l->employee?->exitIn($invoice->month))
-            <tr @class(['table-danger' => $exit])><td>{{ $loop->iteration }}</td><td>{{ $l->employee_name }}@if($exit)<div><span class="badge text-bg-danger">Resigned · last day {{ $exit->format('d.m.Y') }}</span></div>@endif</td><td>{{ $l->designation }}</td><td class="num">{{ inr($l->rate) }}{{ $l->rate_type === 'daily' ? '/man-day' : '' }}</td>
+            <tr @class(['table-danger' => $exit])><td>{{ $loop->iteration }}</td><td>{{ $l->employee_name }}@if($exit)<div><span class="badge text-bg-danger">{{ $l->employee->replacedBy?->reasonLabel() ?? 'Resigned' }} · last day {{ $exit->format('d.m.Y') }}</span>@if($l->employee->replacedBy?->newEmployee) <span class="small text-secondary">replaced by {{ $l->employee->replacedBy->newEmployee->name }}</span>@endif</div>@elseif(($rf = $l->employee?->replacementFor) && $rf->joining_date->isSameMonth($invoice->month))<div><span class="badge text-bg-success">Joined {{ $rf->joining_date->format('d.m.Y') }}</span> <span class="small text-secondary">in place of {{ $rf->oldEmployee?->name }}</span></div>@endif</td><td>{{ $l->designation }}</td><td class="num">{{ inr($l->rate) }}{{ $l->rate_type === 'daily' ? '/man-day' : '' }}</td>
               <td class="num">{{ $l->days_in_month ?: $invoice->month->daysInMonth }}</td><td class="num">{{ rtrim(rtrim((string) $l->paid_days, '0'), '.') }}</td><td class="num">{{ inr($l->amount, true) }}</td></tr>
           @endforeach</tbody>
         </table></div>

@@ -40,6 +40,7 @@
       <a class="{{ $is('incharges.*') }}" href="{{ route('incharges.index') }}"><i class="bi bi-person-badge"></i>Project In-charge</a>
       <a class="{{ $is('posts.*') }}" href="{{ route('posts.index') }}"><i class="bi bi-diagram-3"></i>Posts</a>
       <a class="{{ $is('employees.*') }}" href="{{ route('employees.index') }}"><i class="bi bi-people"></i>Employees</a>
+      <a class="{{ $is('replacements.*') }}" href="{{ route('replacements.index') }}"><i class="bi bi-arrow-left-right"></i>Replacements</a>
       <a class="{{ $is('staff.*') }}" href="{{ route('staff.index') }}"><i class="bi bi-person-lines-fill"></i>Employee Management</a>
       <div class="z-label">Operations</div>
       <a class="{{ $is('attendance.*') }}" href="{{ route('attendance.index') }}"><i class="bi bi-calendar-check"></i>Attendance</a>

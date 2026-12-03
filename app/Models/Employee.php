@@ -113,6 +113,18 @@ class Employee extends Model
     }
 
     /** The last working day when it falls in the given month (a resignation shown in red on that month's papers). */
+    /** The replacement in which this person left the post (who took their place). */
+    public function replacedBy(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(PostReplacement::class, 'old_employee_id');
+    }
+
+    /** The replacement in which this person joined (whose place they took). */
+    public function replacementFor(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(PostReplacement::class, 'new_employee_id')->latestOfMany();
+    }
+
     public function exitIn(\Carbon\CarbonInterface $month): ?\Carbon\CarbonInterface
     {
         return $this->exit_date && $this->exit_date->between($month->copy()->startOfMonth(), $month->copy()->endOfMonth()) ? $this->exit_date : null;

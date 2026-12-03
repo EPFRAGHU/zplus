@@ -12,6 +12,13 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.75.0', 'date' => '2026-12-03 21:31', 'title' => 'Replace staff on a post in one step', 'type' => 'feature', 'notes' => [
+            'Posts page and post History: new Replace button. One pop-up takes the person leaving (last working day, reason: resigned / terminated / transferred / absconded / other, optional note) and the new person\'s basic details (name, mobile, joining date – the day after by default – bank, account, IFSC, EPF / ESIC / TDS). Saved together',
+            'The person leaving is paid up to the last working day (later days on an open attendance sheet are cleared at once), stays Active until that month is locked, then turns Inactive by itself. The new person is added on the same post and sent to the owner for approval, marked "replacement for …". Refused if that month is already locked, if the joining date is not after the last working day, or if the person was already replaced',
+            'Shown everywhere it belongs: post History (Replacements on this post, "Replaced by" / "Replacement for"), both employee pages, the attendance sheet, the sub-bill page and PDF ("replaced by B from 11.11.2026" / "Joined 11.11.2026 in place of A"), and the tax invoice PDF note ("Staff who left during …, replaced by B from …"). Recorded in the Activity log',
+            'New Masters → Replacements list, by month of the last working day, with Excel',
+            'New table post_replacements only (added; nothing removed or changed). No amounts change',
+        ]],
         ['version' => '2.74.1', 'date' => '2026-12-03 21:19', 'title' => 'Posts page columns fit without scrolling', 'type' => 'fix', 'notes' => [
             'Posts page: Sanctioned, Filled, Vacant and Rate moved left and the Actions column made wide enough for Edit, History and the filter button, so no sideways scroll bar appears. Columns still line up from project to project',
         ]],

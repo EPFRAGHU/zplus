@@ -108,4 +108,67 @@ class PostReplacementTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'accounts', 'agency_id' => $other->id]))
             ->get(route('posts.history', $this->post))->assertNotFound();
     }
+
+    private function replaceForm(array $over = []): array
+    {
+        return $over + ['old_employee_id' => $this->a->id, 'last_working_day' => '2026-11-10', 'reason' => 'resigned', 'note' => 'Letter dated 01.11.2026',
+            'name' => 'Bina Replacement', 'mobile' => '9876543210', 'joining_date' => '2026-11-11', 'bank_name' => 'State Bank of India',
+            'account_number' => '12345678901', 'tds_applicable' => '1'];
+    }
+
+    public function test_the_replace_pop_up_saves_both_in_one_step(): void
+    {
+        $owner = $this->makeDeveloper(User::factory()->create(['role' => 'admin']));
+        $this->actingAs($this->maker)->get(route('posts.index'))->assertOk()->assertSee('data-replace', false)->assertSee('Save replacement');
+
+        // Refused: joining on the last working day, or someone not on this post.
+        $this->post(route('posts.replace', $this->post), $this->replaceForm(['joining_date' => '2026-11-10']))->assertSessionHasErrors('joining_date', null, 'replace');
+        $other = Employee::query()->where('post_id', '!=', $this->post->id)->firstOrFail();
+        $this->post(route('posts.replace', $this->post), $this->replaceForm(['old_employee_id' => $other->id]))->assertSessionHasErrors('old_employee_id', null, 'replace');
+        $this->assertNull($this->a->fresh()->exit_date);
+
+        $this->post(route('posts.replace', $this->post), $this->replaceForm())->assertSessionHasNoErrors()->assertRedirect(route('posts.history', $this->post));
+        $a = $this->a->fresh();
+        $b = Employee::query()->where('name', 'Bina Replacement')->firstOrFail();
+        $this->assertSame('2026-11-10', $a->exit_date->toDateString());
+        $this->assertSame('active', $a->status, 'A stays Active until November is locked');
+        $this->assertSame('inactive', $b->status, 'B waits for the owner');
+        $this->assertSame($this->post->id, $b->post_id);
+        $this->assertSame('2026-11-11', $b->joining_date->toDateString());
+        $this->assertTrue((bool) $b->tds_applicable);
+        $this->assertSame($b->id, $a->replacedBy->new_employee_id);
+        $approval = Approval::query()->where('type', 'new_employee')->where('employee_id', $b->id)->where('status', 'pending')->firstOrFail();
+        $this->assertStringContainsString("replacement for {$a->emp_code}", $approval->label);
+        $this->assertTrue(\App\Models\ActivityLog::query()->where('note', 'like', '%replaced by%Bina Replacement%')->exists());
+
+        // Only once per person leaving.
+        $this->post(route('posts.replace', $this->post), $this->replaceForm(['name' => 'Third Person']))->assertSessionHasErrors('old_employee_id', null, 'replace');
+
+        // The owner approves B; November is worked out; the PDFs say who replaced whom.
+        app(Approvals::class)->approve($approval, $owner);
+        $this->artisan('demo:full-month', ['month' => '2026-11', '--force' => true])->assertSuccessful();
+        $bill = \App\Models\Invoice::query()->withoutGlobalScopes()->where('project_id', $this->post->project_id)->where('month', '2026-11-01')->firstOrFail();
+        $sub = view('pdf.invoice', \App\Http\Controllers\InvoiceController::pdfData($bill))->render();
+        $this->assertStringContainsString('replaced by Bina Replacement from 11.11.2026', $sub);
+        $this->assertStringContainsString('in place of '.$a->name, $sub);
+        $tax = TaxInvoice::query()->withoutGlobalScopes()->firstOrFail();
+        $this->assertStringContainsString('replaced by Bina Replacement from 11.11.2026', view('pdf.tax-invoice', \App\Http\Controllers\TaxInvoiceController::pdfData($tax))->render());
+        $this->actingAs($owner)->get(route('invoices.pdf', $bill))->assertOk();
+        $this->get(route('posts.history', $this->post))->assertOk()->assertSee('Replacements on this post')->assertSee('Letter dated 01.11.2026');
+        $this->get(route('employees.show', $a))->assertOk()->assertSee('Replaced by');
+        $this->get(route('employees.show', $b))->assertOk()->assertSee('Replacement for');
+        $this->get(route('replacements.index', ['month' => '2026-11']))->assertOk()->assertSee('Bina Replacement')->assertSee('10.11.2026');
+        $this->get(route('replacements.index', ['month' => '2026-11', 'format' => 'excel']))->assertOk();
+        $swh = \App\Models\Agency::query()->where('id', '!=', $this->post->project->contract->agency_id)->firstOrFail();
+        $this->actingAs(User::factory()->create(['role' => 'accounts', 'agency_id' => $swh->id]))->get(route('replacements.index'))->assertOk()->assertDontSee('Bina Replacement');
+    }
+
+    public function test_a_locked_month_is_refused(): void
+    {
+        $owner = $this->makeDeveloper(User::factory()->create(['role' => 'admin']));
+        $this->artisan('demo:full-month', ['month' => '2026-11', '--force' => true])->assertSuccessful();   // November locked
+        $this->actingAs($this->maker)->post(route('posts.replace', $this->post), $this->replaceForm())->assertSessionHasErrors('last_working_day', null, 'replace');
+        $this->assertNull($this->a->fresh()->exit_date);
+        $this->assertFalse(Employee::query()->where('name', 'Bina Replacement')->exists());
+    }
 }

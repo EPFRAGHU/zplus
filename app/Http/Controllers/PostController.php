@@ -22,7 +22,7 @@ class PostController extends Controller
     {
         $agencyId = $request->integer('agency') ?: null;
         $clientId = $request->integer('client') ?: null;
-        $posts = Post::query()->with(['project.contract.agency', 'project.contract.client', 'activeEmployees' => fn ($q) => $q->orderBy('name')])->withCount('activeEmployees')
+        $posts = Post::query()->with(['project.contract.agency', 'project.contract.client', 'activeEmployees' => fn ($q) => $q->orderBy('name'), 'replaceable'])->withCount('activeEmployees')
             ->whereHas('project.contract', fn ($q) => $q
                 ->when($agencyId, fn ($c) => $c->where('agency_id', $agencyId))
                 ->when($clientId, fn ($c) => $c->where('client_id', $clientId)))
@@ -152,7 +152,9 @@ class PostController extends Controller
                 'movedOff' => (int) $e->post_id !== (int) $post->id];
         })->sortBy(fn ($r) => [['now' => 0, 'leaving' => 1, 'earlier' => 2][$r['state']], -($r['employee']->exit_date?->timestamp ?? 0), $r['employee']->name])->values();
 
-        return view('posts.history', ['post' => $post, 'staff' => $staff,
+        $replacements = \App\Models\PostReplacement::query()->where('post_id', $post->id)->with('oldEmployee', 'newEmployee', 'creator')->latest('last_working_day')->get();
+
+        return view('posts.history', ['post' => $post, 'staff' => $staff, 'replacements' => $replacements,
             'unlinked' => $lines->whereNull('employee_id')->values()]);
     }
 

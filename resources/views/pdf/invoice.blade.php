@@ -52,7 +52,7 @@
       @php($perDay = $l->rate_type === 'monthly' ? (float) $l->rate / max(1, (int) $l->days_in_month) : (float) $l->rate)
       <tr><td class="c" style="vertical-align:bottom">{{ $loop->iteration }}</td>
         @php($exit = $l->employee?->exitIn($invoice->month))
-        <td class="b i">{{ $l->employee_name }}@if($fit['oneLine']) – @else<br>@endif{{ $l->designation }}@if($exit)<br><span style="color:#b02a37">Resigned, last working day {{ $exit->format('d.m.Y') }} (paid up to that date)</span>@endif</td>
+        <td class="b i">{{ $l->employee_name }}@if($fit['oneLine']) – @else<br>@endif{{ $l->designation }}@if($exit)<br><span style="color:#b02a37">{{ $l->employee->replacedBy ? $l->employee->replacedBy->reasonLabel() : 'Resigned' }}, last working day {{ $exit->format('d.m.Y') }} (paid up to that date)@if($l->employee->replacedBy?->newEmployee), replaced by {{ $l->employee->replacedBy->newEmployee->name }} from {{ $l->employee->replacedBy->joining_date->format('d.m.Y') }}@endif</span>@elseif(($rf = $l->employee?->replacementFor) && $rf->joining_date->isSameMonth($invoice->month))<br><span style="color:#0f5132">Joined {{ $rf->joining_date->format('d.m.Y') }} in place of {{ $rf->oldEmployee?->name }}</span>@endif</td>
         <td class="c" style="vertical-align:bottom">1</td>
         <td class="c" style="vertical-align:bottom">{{ rtrim(rtrim((string) $l->paid_days, '0'), '.') }}</td>
         <td class="c" style="vertical-align:bottom">{{ $rs($perDay) }}</td>

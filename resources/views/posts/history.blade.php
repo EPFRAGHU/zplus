@@ -11,7 +11,9 @@
       <div class="wo-head-icon"><i class="bi bi-clock-history"></i></div>
       <div class="me-auto"><h1>{{ $post->designation }} <span class="badge text-bg-light border align-middle">{{ $pj->code }}</span></h1>
         <p>Work order: <b>{{ $k->contract_no }}</b> <span class="mx-1">|</span> Agency: <b>{{ $k->agency->name }} ({{ $k->agency->code }})</b> <span class="mx-1">|</span> Client: <b>{{ $k->client?->name }}</b> <span class="mx-1">|</span> Project: {{ $pj->name }}</p></div>
-      <div class="wo-actions d-flex gap-2 flex-wrap"><a class="btn wo-btn-blue" href="{{ route('posts.index') }}"><i class="bi bi-arrow-left me-1"></i>Posts</a></div>
+      <div class="wo-actions d-flex gap-2 flex-wrap">
+        @can('manage-masters')@if($post->replaceable->isNotEmpty())<button type="button" class="btn wo-btn-primary" data-replace="{{ $post->replaceData() }}" data-post="{{ $post->id }}"><i class="bi bi-arrow-left-right me-1"></i>Replace staff</button>@endif @endcan
+        <a class="btn wo-btn-blue" href="{{ route('posts.index') }}"><i class="bi bi-arrow-left me-1"></i>Posts</a></div>
     </div>
 
     <div class="wo-kpis">
@@ -21,6 +23,18 @@
       <div class="wo-kpi k-red"><i class="bi bi-person-dash"></i><div><div class="l">Earlier on this post</div><div class="v">{{ $earlier }}</div></div></div>
       <div class="wo-kpi k-blue"><i class="bi bi-currency-rupee"></i><div><div class="l">Rate</div><div class="v" style="font-size:1.2rem">{{ inr($post->rate) }}</div></div></div>
     </div>
+
+    @if($replacements->isNotEmpty())
+      <div class="wo-card"><div class="wo-body"><div class="fw-semibold mb-2"><i class="bi bi-arrow-left-right me-1"></i>Replacements on this post</div>
+        <div class="table-responsive"><table class="table table-sm align-middle wo-table mb-0">
+          <thead><tr><th>Left</th><th>Last working day</th><th>Reason</th><th>Replaced by</th><th>Joined</th><th>Entered by</th></tr></thead>
+          <tbody>@foreach($replacements as $rp)
+            <tr><td class="fw-semibold">{{ $rp->oldEmployee?->name }} <span class="text-secondary small">{{ $rp->oldEmployee?->emp_code }}</span></td>
+              <td>{{ $rp->last_working_day->format('d.m.Y') }}</td><td>{{ $rp->reasonLabel() }}@if($rp->note)<div class="small text-secondary">{{ $rp->note }}</div>@endif</td>
+              <td class="fw-semibold">{{ $rp->newEmployee?->name }} <span class="text-secondary small">{{ $rp->newEmployee?->emp_code }}</span>@if($rp->newEmployee?->status === 'inactive' && ! $rp->newEmployee->exit_date)<span class="badge text-bg-warning ms-1">waiting for approval</span>@endif</td>
+              <td>{{ $rp->joining_date->format('d.m.Y') }}</td><td class="small text-secondary">{{ $rp->creator?->name }}, {{ $rp->created_at->format('d.m.Y') }}</td></tr>
+          @endforeach</tbody></table></div></div></div>
+    @endif
 
     @forelse($staff as $r)
       @php($e = $r['employee'])
@@ -36,7 +50,9 @@
             <div class="wo-meta">Joined: <b>{{ $e->joining_date?->format('d.m.Y') ?? '—' }}</b>
               <span class="mx-1">|</span> Last working day: <b>{{ $e->exit_date?->format('d.m.Y') ?? '—' }}</b>
               @if($e->exit_date)<span class="mx-1">|</span> Inactive from: <b>{{ $r['inactiveFrom']->format('d.m.Y') }}</b>@endif
-              <span class="mx-1">|</span> Months billed: <b>{{ $r['lines']->count() }}</b></div>
+              <span class="mx-1">|</span> Months billed: <b>{{ $r['lines']->count() }}</b>
+              @if($rb = $replacements->firstWhere('old_employee_id', $e->id))<span class="mx-1">|</span> Replaced by <b>{{ $rb->newEmployee?->name }}</b> from {{ $rb->joining_date->format('d.m.Y') }} ({{ strtolower($rb->reasonLabel()) }})@endif
+              @if($rf = $replacements->firstWhere('new_employee_id', $e->id))<span class="mx-1">|</span> Replacement for <b>{{ $rf->oldEmployee?->name }}</b>@endif</div>
           </div>
         </div>
         @if($r['lines']->isNotEmpty())
@@ -65,4 +81,5 @@
         @foreach($unlinked as $l){{ $l->employee_name }} – {{ $l->invoice->month->format('M Y') }}{{ $loop->last ? '.' : ';' }} @endforeach</p>
     @endif
   </div>
+  @can('manage-masters')@include('posts._replace-modal')@endcan
 </x-layouts.app>

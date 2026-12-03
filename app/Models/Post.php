@@ -38,6 +38,22 @@ class Post extends Model
     }
 
     /** SQL for the people a post needs (sanctioned posts x shifts a day), for sums in queries. */
+    /** Staff who can be replaced from the "Replace" pop-up: Active / On notice and not already replaced (an entered last day is fine). */
+    public function replaceable(): HasMany
+    {
+        return $this->employees()->whereIn('status', ['active', 'notice'])->whereDoesntHave('replacedBy')->orderBy('name');
+    }
+
+    /** The data the "Replace" button gives the pop-up. */
+    public function replaceData(): string
+    {
+        $this->loadMissing('project', 'replaceable');
+
+        return json_encode(['action' => route('posts.replace', $this), 'post' => $this->id,
+            'title' => $this->designation.' · '.$this->project->code, 'rate' => inr($this->rate).($this->man_day_rate ? '/man-day' : ''),
+            'staff' => $this->replaceable->map(fn ($e) => ['id' => $e->id, 'name' => $e->name, 'code' => $e->emp_code])->values()], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP);
+    }
+
     public const PEOPLE_SQL = 'sanctioned_qty * shifts_per_day';
 
     /**

@@ -13,7 +13,9 @@
       @forelse($sheet->entries->sortBy('employee.name') as $entry)
         @php($exit = $entry->employee->exitIn($sheet->month))
         <tr @class(['att-left' => $exit])><td><div class="fw-semibold">{{ $entry->employee->name }}</div><div class="small text-secondary">{{ $entry->employee->post?->designation }}</div>
-          @if($exit)<span class="badge text-bg-danger">Resigned · last day {{ $exit->format('d.m.Y') }}</span>@endif
+          @if($exit)<span class="badge text-bg-danger">{{ $entry->employee->replacedBy?->reasonLabel() ?? 'Resigned' }} · last day {{ $exit->format('d.m.Y') }}</span>
+            @if($entry->employee->replacedBy?->newEmployee)<div class="small text-secondary">Replaced by {{ $entry->employee->replacedBy->newEmployee->name }} from {{ $entry->employee->replacedBy->joining_date->format('d.m.Y') }}</div>@endif
+          @elseif(($rf = $entry->employee->replacementFor) && $rf->joining_date->isSameMonth($sheet->month))<span class="badge text-bg-success">Joined {{ $rf->joining_date->format('d.m.Y') }}</span><div class="small text-secondary">In place of {{ $rf->oldEmployee?->name }}</div>@endif
           @if($editable)<label class="d-block small text-secondary mt-1">Last working day <input type="date" name="exit[{{ $entry->id }}]" value="{{ $exit?->toDateString() }}"
             min="{{ $sheet->month->startOfMonth()->toDateString() }}" max="{{ $sheet->month->endOfMonth()->toDateString() }}" class="form-control form-control-sm d-inline-block w-auto"
             title="Only if the person resigned or left this month; days after it are not paid"></label>@endif</td>
