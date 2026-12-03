@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.74.1 (2026-12-03): Posts page columns fit without scrolling
+
+- Posts page: Sanctioned, Filled, Vacant and Rate moved left and the Actions column made wide enough for Edit, History and the filter button, so no sideways scroll bar appears. Columns still line up from project to project
+
 ## 2.74.0 (2026-12-03): Replacement on a post within the month, and post history
 
 - When the last working day of someone leaving is entered (e.g. A on 10.11.2026), a new person can be added on the same post with a joining date after it (B from 11.11.2026), without setting A Inactive. A stays Active for November and turns Inactive by itself when November is locked. A joining date on or before A's last day is still refused when the post is full

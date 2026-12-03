@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.74.1', 'date' => '2026-12-03 21:19', 'title' => 'Posts page columns fit without scrolling', 'type' => 'fix', 'notes' => [
+            'Posts page: Sanctioned, Filled, Vacant and Rate moved left and the Actions column made wide enough for Edit, History and the filter button, so no sideways scroll bar appears. Columns still line up from project to project',
+        ]],
         ['version' => '2.74.0', 'date' => '2026-12-03 21:12', 'title' => 'Replacement on a post within the month, and post history', 'type' => 'feature', 'notes' => [
             'When the last working day of someone leaving is entered (e.g. A on 10.11.2026), a new person can be added on the same post with a joining date after it (B from 11.11.2026), without setting A Inactive. A stays Active for November and turns Inactive by itself when November is locked. A joining date on or before A\'s last day is still refused when the post is full',
             'Posts and Work Orders count only the staff still working: someone whose last working day has passed no longer fills the post, so a replacement does not show as over-filled',
