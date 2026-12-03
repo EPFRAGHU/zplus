@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.77.1', 'date' => '2026-12-03 22:55', 'title' => 'Project In-charge cards lined up', 'type' => 'fix', 'notes' => [
+            'Project In-charge page: the project chips, sub-bills and attendance sit in fixed columns, so they line up on every card whatever the number of projects; the Edit / allot projects button stays on one line. On narrower screens (laptops) the figures move to a second line under the PI\'s name, still in the same columns',
+        ]],
         ['version' => '2.77.0', 'date' => '2026-12-03 22:48', 'title' => 'Project In-charge cards with projects, sub-bills and attendance', 'type' => 'feature', 'notes' => [
             'Project In-charge page: each card now shows a chip per project with its short code and staff on post (green = every place filled, amber = vacancy; click to open the work order), and a filled bar (staff on post / sanctioned places) for all the PI\'s projects',
             'The chosen month\'s sub-bills: total amount and how many projects have their sub-bill (e.g. 3/4 made); pointing at it shows how many are Draft / Submitted / Paid',

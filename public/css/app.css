@@ -258,3 +258,17 @@ tfoot tr.bills-grand > td{background:#0f2a5c!important;color:#fff;font-weight:70
 .pi-fillbar .wo-prog{flex:1;min-width:110px}
 .pi-sub{font-size:.72rem;font-weight:600}
 .pi-att{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:flex-start;font-size:.78rem;font-weight:600;line-height:1.25;text-align:left}
+/* Project In-charge cards lined up in fixed columns (v2.77.1) */
+.pi-card .wo-toggle{flex:1 1 260px}
+.pi-card .pi-figs{flex:0 0 auto;flex-wrap:nowrap}
+.pi-card .pi-chips{width:340px;max-width:none}
+.pi-card .pi-bill{width:130px}
+.pi-card .pi-attcol{width:150px}
+.pi-card .wo-right{width:370px;justify-content:flex-end;flex-wrap:nowrap}
+.pi-card .wo-right .btn{white-space:nowrap}
+/* Narrower screens: name + buttons on the first line, the figures in a second line under the name, same columns. */
+@media (max-width:1700px){
+.pi-card .wo-right{width:auto;margin-left:auto}
+.pi-card .pi-figs{order:3;width:100%;margin-left:0;border:0;border-top:1px dashed #e2e8f0;padding:8px 0 0 62px}
+}
+@media (max-width:768px){.pi-card .pi-figs{flex-wrap:wrap;padding-left:0}.pi-card .pi-chips{width:100%}.pi-card .wo-right{width:100%;justify-content:flex-start;flex-wrap:wrap}}

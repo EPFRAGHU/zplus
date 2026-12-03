@@ -46,7 +46,7 @@
 
     @forelse($incharges as $i)
       @php($staff = $i->projects->sum(fn ($p) => $p->posts->sum(fn ($post) => $post->activeEmployees->count())))
-      <article class="wo-card">
+      <article class="wo-card pi-card">
         <div class="wo-row">
           <button type="button" class="wo-toggle" data-bs-toggle="collapse" data-bs-target="#pi-{{ $i->id }}" aria-expanded="false" aria-controls="pi-{{ $i->id }}">
             <i class="bi bi-chevron-right chev"></i><i class="bi bi-person-circle doc"></i>
@@ -68,13 +68,13 @@
               <div class="pi-fillbar" title="{{ $st['staff'] }} staff on post of {{ $st['places'] }} sanctioned places"><span class="l">{{ $st['staff'] }}/{{ $st['places'] }} filled</span><x-fill-progress :filled="$st['staff']" :total="$st['places']" /></div>
             </div>
             @php($bs = $st['billStatus'])
-            <div title="{{ collect(\App\Models\Invoice::STATUSES)->map(fn ($label, $k) => isset($bs[$k]) ? $bs[$k].' '.$label : null)->filter()->implode(', ') ?: 'No sub-bill made yet for '.$month->format('M Y') }}">
+            <div class="pi-bill" title="{{ collect(\App\Models\Invoice::STATUSES)->map(fn ($label, $k) => isset($bs[$k]) ? $bs[$k].' '.$label : null)->filter()->implode(', ') ?: 'No sub-bill made yet for '.$month->format('M Y') }}">
               <span class="l">{{ $month->format('M Y') }} sub-bills</span>
               <span class="v text-primary">{{ $st['billsMade'] ? inr($st['billAmount']) : '–' }}</span>
               <span @class(['pi-sub', 'text-success' => $st['billsMade'] >= $st['projects'], 'text-warning-emphasis' => $st['billsMade'] < $st['projects']])>{{ $st['billsMade'] }}/{{ $st['projects'] }} made</span>
             </div>
             @php($a = $st['att'])
-            <div>
+            <div class="pi-attcol">
               <span class="l">Attendance {{ $month->format('M') }}</span>
               <x-names-pop class="pi-att" :title="'Attendance '.$month->format('M Y').' – '.$i->name" :items="collect($st['attNames'])">
                 @if($a['approved'])<span class="text-success">{{ $a['approved'] }} approved</span>@endif

@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.77.1 (2026-12-03): Project In-charge cards lined up
+
+- Project In-charge page: the project chips, sub-bills and attendance sit in fixed columns, so they line up on every card whatever the number of projects; the Edit / allot projects button stays on one line. On narrower screens (laptops) the figures move to a second line under the PI's name, still in the same columns
+
 ## 2.77.0 (2026-12-03): Project In-charge cards with projects, sub-bills and attendance
 
 - Project In-charge page: each card now shows a chip per project with its short code and staff on post (green = every place filled, amber = vacancy; click to open the work order), and a filled bar (staff on post / sanctioned places) for all the PI's projects
