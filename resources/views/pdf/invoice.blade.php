@@ -56,7 +56,7 @@
         <td class="c" style="vertical-align:bottom">1</td>
         <td class="c" style="vertical-align:bottom">{{ rtrim(rtrim((string) $l->paid_days, '0'), '.') }}</td>
         <td class="c" style="vertical-align:bottom">{{ $rs($perDay) }}</td>
-        <td class="c" style="vertical-align:bottom">{{ rtrim(rtrim(number_format((float) $l->rate, 2, '.', ''), '0'), '.') }}{{ $l->rate_type === 'daily' && ! $daily ? ($l->employee?->post?->man_day_rate ? '/man-day' : '/day') : '' }}</td>
+        <td class="c" style="vertical-align:bottom">{{ rtrim(rtrim(number_format((float) $l->rate, 2, '.', ''), '0'), '.') }}{{ $l->rate_type === 'daily' ? '/man-day' : '' }}</td>
         <td class="r" style="vertical-align:bottom">{{ $rs($l->amount) }}</td></tr>
     @endforeach
     <tr><td class="c">add</td><td class="b i">Total Monthly Wages</td><td class="c">{{ $invoice->lines->count() }}</td><td class="c">{{ rtrim(rtrim(number_format($days, 1, '.', ''), '0'), '.') }}</td><td></td><td></td><td class="r b i">{{ $rs($invoice->wages) }}</td></tr>

@@ -52,11 +52,11 @@
       <div class="z-card">
         <div class="z-card-h"><h2>{{ $invoice->project->name }}, {{ $invoice->month->format('F Y') }}</h2><x-status :value="$invoice->status" /><span class="small text-secondary ms-auto">Dated {{ $invoice->invoice_date->format('d/m/Y') }}</span></div>
         <div class="table-responsive"><table class="table align-middle wo-table m-0">
-          <thead><tr><th>Sl.</th><th>Name</th><th>Post</th><th class="num">Rate</th>@if($invoice->billing_type === 'monthly')<th class="num">Days in month</th>@endif<th class="num">Paid days</th><th class="num">Amount</th></tr></thead>
+          <thead><tr><th>Sl.</th><th>Name</th><th>Post</th><th class="num">Rate</th><th class="num">Days in month</th><th class="num">Paid days</th><th class="num">Amount</th></tr></thead>
           <tbody>@foreach($invoice->lines as $l)
             @php($exit = $l->employee?->exitIn($invoice->month))
-            <tr @class(['table-danger' => $exit])><td>{{ $loop->iteration }}</td><td>{{ $l->employee_name }}@if($exit)<div><span class="badge text-bg-danger">Resigned · last day {{ $exit->format('d.m.Y') }}</span></div>@endif</td><td>{{ $l->designation }}</td><td class="num">{{ inr($l->rate) }}{{ $l->rate_type === 'daily' ? ($l->employee?->post?->man_day_rate ? '/man-day' : '/day') : '' }}</td>
-              @if($invoice->billing_type === 'monthly')<td class="num">{{ $l->days_in_month ?: $invoice->month->daysInMonth }}</td>@endif<td class="num">{{ rtrim(rtrim((string) $l->paid_days, '0'), '.') }}</td><td class="num">{{ inr($l->amount, true) }}</td></tr>
+            <tr @class(['table-danger' => $exit])><td>{{ $loop->iteration }}</td><td>{{ $l->employee_name }}@if($exit)<div><span class="badge text-bg-danger">Resigned · last day {{ $exit->format('d.m.Y') }}</span></div>@endif</td><td>{{ $l->designation }}</td><td class="num">{{ inr($l->rate) }}{{ $l->rate_type === 'daily' ? '/man-day' : '' }}</td>
+              <td class="num">{{ $l->days_in_month ?: $invoice->month->daysInMonth }}</td><td class="num">{{ rtrim(rtrim((string) $l->paid_days, '0'), '.') }}</td><td class="num">{{ inr($l->amount, true) }}</td></tr>
           @endforeach</tbody>
         </table></div>
         @php($manDays = \App\Services\Billing\ManDays::forInvoice($invoice))

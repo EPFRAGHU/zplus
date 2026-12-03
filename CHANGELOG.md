@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.71.2 (2026-12-03): Every per-day bill looks the same
+
+- Bills of a daily-rate work order (e.g. Model Rural Health Research Unit, Rs 565 per day) now look the same as posts ticked "Rate is per man-day": the sub-bill page shows the Days in month column, rates read "/man-day", and the page and PDF show the Man-days table (posts, man-days sanctioned and worked)
+- Display only: no amounts or numbers change
+
 ## 2.71.1 (2026-12-03): Sub-bill: days in month shown for per-day posts
 
 - On the sub-bill page the "Days in month" column was blank for posts paid per day (e.g. Data Entry Operator at Rs 794 per day); it now shows the month's days (31 for October) like the other rows. The amount stays rate x days worked

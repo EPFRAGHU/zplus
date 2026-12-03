@@ -91,4 +91,22 @@ class ManDaysTest extends TestCase
             ->assertSessionHasErrors('sanctioned_qty');
         $this->get(route('contracts.show', $this->guard->project->gem_contract_id))->assertOk()->assertSee('1 × 3 shifts')->assertSee('billed per man-day');
     }
+
+    /** Owner, 3 Dec 2026: a bill of a daily-rate work order (e.g. Rs 565 per day) looks the same as a post ticked per man-day. */
+    public function test_daily_rate_work_order_bills_show_man_days_too(): void
+    {
+        $wo = \App\Models\GemContract::query()->firstOrFail();
+        $wo->update(['billing_type' => 'daily']);
+        Post::query()->whereHas('project', fn ($q) => $q->where('gem_contract_id', $wo->id)->where('code', 'MPH'))->update(['rate' => 565]);
+        $this->artisan('demo:full-month', ['month' => '2026-10', '--force' => true])->assertSuccessful();
+        $bill = Invoice::query()->whereHas('project', fn ($q) => $q->where('code', 'MPH'))->firstOrFail();
+        $this->assertSame('daily', $bill->lines->first()->rate_type);
+
+        $page = $this->actingAs($this->owner)->get(route('invoices.show', $bill))->assertOk();
+        $page->assertSee('Days in month')->assertSee('₹565/man-day')->assertSee('Man-days');
+        $this->assertMatchesRegularExpression('#/man-day</td>\s*<td class="num">31</td>#', $page->getContent());
+        $html = view('pdf.invoice', \App\Http\Controllers\InvoiceController::pdfData($bill))->render();
+        $this->assertStringContainsString('565/man-day', $html);
+        $this->assertStringContainsString('Man-days (Oct-2026)', $html);
+    }
 }

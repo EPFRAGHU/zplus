@@ -20,7 +20,9 @@ final class ManDays
         $rows = [];
         foreach ($invoice->lines->groupBy(fn ($l) => $l->employee?->post_id ?? 0) as $lines) {
             $post = $lines->first()->employee?->post;
-            if (! $post || (! $post->hasShifts() && ! $post->man_day_rate)) {
+            // Every per-day post shows here (owner, 3 Dec 2026): ticked per man-day, worked in shifts, or in a daily-rate work order.
+            $perDay = $lines->first()->rate_type === 'daily';
+            if (! $post || (! $post->hasShifts() && ! $post->man_day_rate && ! $perDay)) {
                 continue;
             }
             $worked = $lines->reduce(fn ($c, $l) => $c->plus(Exact::of((string) $l->paid_days)), Exact::zero());
@@ -29,7 +31,7 @@ final class ManDays
                 'designation' => $post->designation, 'posts' => (int) $post->sanctioned_qty, 'shifts' => max(1, (int) $post->shifts_per_day),
                 'people' => $post->capacity(), 'sanctioned' => $post->manDays($days),
                 'worked' => rtrim(rtrim((string) $worked->toScale(1, \Brick\Math\RoundingMode::HalfUp), '0'), '.'),
-                'rate' => Exact::money(Exact::of((string) $lines->first()->rate)), 'perManDay' => (bool) $post->man_day_rate,
+                'rate' => Exact::money(Exact::of((string) $lines->first()->rate)), 'perManDay' => $perDay || (bool) $post->man_day_rate,
                 'amount' => Exact::money($amount), 'over' => $worked->compareTo($post->manDays($days)) > 0,
             ];
         }
