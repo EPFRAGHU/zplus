@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.76.1', 'date' => '2026-12-03 21:59', 'title' => 'Add post greyed out on full projects', 'type' => 'fix', 'notes' => [
+            'Posts page: on a project where every sanctioned place is filled (e.g. 2/2 Filled), the Add post button is grey and cannot be clicked; pointing at it explains why. A new sanctioned post after a contract amendment can still be added on the work order page',
+        ]],
         ['version' => '2.76.0', 'date' => '2026-12-03 21:49', 'title' => 'Fill a vacancy from the post row', 'type' => 'feature', 'notes' => [
             'Work order page: a "Fill vacancy" button next to "N due" on every post with a free place. Posts page: a "Fill" button on rows with a vacancy. Every project of every work order, both agencies',
             'The pop-up shows the post, project, work order and agency with sanctioned / on the post / waiting / vacant and the rate, and takes basic details: name, mobile, joining date, bank, account, IFSC, EPF / ESIC / TDS. The person is added on that post (agency and client from the work order), the Employee ID is given automatically and they wait for the owner\'s approval, as with Employees → Add',

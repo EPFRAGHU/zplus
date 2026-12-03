@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.76.1 (2026-12-03): Add post greyed out on full projects
+
+- Posts page: on a project where every sanctioned place is filled (e.g. 2/2 Filled), the Add post button is grey and cannot be clicked; pointing at it explains why. A new sanctioned post after a contract amendment can still be added on the work order page
+
 ## 2.76.0 (2026-12-03): Fill a vacancy from the post row
 
 - Work order page: a "Fill vacancy" button next to "N due" on every post with a free place. Posts page: a "Fill" button on rows with a vacancy. Every project of every work order, both agencies

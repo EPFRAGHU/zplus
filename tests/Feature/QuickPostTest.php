@@ -93,7 +93,7 @@ class QuickPostTest extends TestCase
             ->assertSee('Agency: <b>M/S Z Plus Surakhya Seva (ZPS)</b>', false)
             ->assertSee('Client: <b>ICMR-NIHR (RMRCBB), Bhubaneswar</b>', false)
             ->assertSee('<th>Designation</th><th class="num">Sanctioned</th>', false)
-            ->assertSee('data-bs-target="#addPostModal" data-agency=', false);
+            ->assertSee('sanctioned places are filled as per the work order');   // 2/2 filled: Add post greyed out (owner, 3 Dec 2026)
     }
 
     public function test_posts_page_filters_by_contract_and_project(): void

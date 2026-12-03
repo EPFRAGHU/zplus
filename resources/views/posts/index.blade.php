@@ -74,7 +74,10 @@
             <x-names-pop :class="\Illuminate\Support\Arr::toCssClasses(['wo-fill', 'full' => $fill >= $sanc && $sanc > 0, 'part' => $fill > 0 && $fill < $sanc, 'none' => $fill === 0])" :title="'Staff on '.$pj->code"
               :items="$projectPosts->flatMap(fn ($p) => $p->activeEmployees->map(fn ($e) => ['text' => $e->name, 'url' => route('employees.show', $e), 'sub' => $p->designation]))">@if($fill >= $sanc && $sanc > 0)<i class="bi bi-check2 me-1"></i>@endif{{ $fill }}/{{ $sanc }} Filled</x-names-pop>
             @if($over)<span class="wo-fill over" title="More staff placed than sanctioned"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ $over }} over</span>@endif
-            @can('manage-masters')<button type="button" class="btn btn-sm wo-btn-blue" data-bs-toggle="modal" data-bs-target="#addPostModal" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}"><i class="bi bi-plus-lg me-1"></i>Add post</button>@endcan
+            {{-- All sanctioned places filled as per the contract: Add post greyed out here (owner, 3 Dec 2026). A new sanctioned post after a
+                 contract amendment is still added on the work order page. --}}
+            @can('manage-masters')@if($sanc > 0 && $fill >= $sanc)<span class="d-inline-block" tabindex="0" title="All {{ $sanc }} sanctioned places are filled as per the work order. A new sanctioned post (contract amendment) can be added on the work order page."><button type="button" class="btn btn-sm btn-light border text-secondary" disabled><i class="bi bi-plus-lg me-1"></i>Add post</button></span>
+            @else<button type="button" class="btn btn-sm wo-btn-blue" data-bs-toggle="modal" data-bs-target="#addPostModal" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}"><i class="bi bi-plus-lg me-1"></i>Add post</button>@endif @endcan
             <a class="btn btn-sm wo-btn-line" href="{{ route('contracts.show', $k) }}"><i class="bi bi-box-arrow-up-right me-1"></i>Open work order</a>
           </div>
         </div>
