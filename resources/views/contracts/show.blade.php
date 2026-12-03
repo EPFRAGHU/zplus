@@ -150,8 +150,11 @@
           @php($cap = $post->capacity())
           <tr @class(['wo-over' => $n > $cap, 'wo-full' => $n === $cap && $n > 0, 'wo-vacant' => $n < $cap])>
             <td class="fw-semibold">{{ $post->designation }}@if($post->hasShifts() || $post->man_day_rate)<div class="small text-secondary">{{ $post->hasShifts() ? $post->shifts_per_day.' shifts a day = '.$cap.' people' : '' }}{{ $post->hasShifts() && $post->man_day_rate ? ' · ' : '' }}{{ $post->man_day_rate ? 'billed per man-day' : '' }}</div>@endif</td><td class="num">{{ $post->sanctionedLabel() }}</td><td class="num">{{ inr($post->rate) }}{{ $post->man_day_rate ? ' /man-day' : '' }}</td>
-            <td>@forelse($post->activeEmployees as $e)<a href="{{ route('employees.show', $e) }}" class="me-2">{{ $e->name }}</a>@if($repeats->has($nameKey($e->name)))<span class="badge text-bg-warning me-2" title="Another employee on this post has the same name: probably entered twice">same name?</span>@endif @empty<span class="text-secondary">—</span>@endforelse</td>
-            <td>@if($n < $cap)<span class="badge text-bg-warning">{{ $cap - $n }} due</span>@elseif($n > $cap)<span class="badge text-bg-danger">{{ $n - $cap }} over</span>@else<span class="text-secondary small">Filled</span>@endif</td>
+            <td>@forelse($post->activeEmployees as $e)<a href="{{ route('employees.show', $e) }}" class="me-2">{{ $e->name }}</a>@if($repeats->has($nameKey($e->name)))<span class="badge text-bg-warning me-2" title="Another employee on this post has the same name: probably entered twice">same name?</span>@endif @empty @if($post->waitingStaff->isEmpty())<span class="text-secondary">—</span>@endif @endforelse
+              @foreach($post->waitingStaff as $w)<a href="{{ route('employees.show', $w) }}" class="me-1">{{ $w->name }}</a><span class="badge text-bg-light border me-2" title="New staff: waits for the owner's approval before attendance and bills">waiting for approval</span>@endforeach</td>
+            <td class="text-nowrap">@if($n < $cap)<span class="badge text-bg-warning">{{ $cap - $n }} due</span>
+              @can('manage-masters')@if($cap - $n - $post->waitingStaff->count() > 0)<button type="button" class="btn btn-sm wo-btn-blue ms-1 py-0" data-fill="{{ $post->fillData($n, $post->waitingStaff->count()) }}" data-post="{{ $post->id }}" title="Add a new person on this post"><i class="bi bi-person-plus me-1"></i>Fill vacancy</button>@endif @endcan
+              @elseif($n > $cap)<span class="badge text-bg-danger">{{ $n - $cap }} over</span>@else<span class="text-secondary small">Filled</span>@endif</td>
             <td class="text-end text-nowrap">@can('manage-masters')
               <button class="btn btn-sm btn-link" data-bs-toggle="collapse" data-bs-target="#edit-post{{ $post->id }}">Edit</button>
               <form method="post" action="{{ route('posts.destroy', $post) }}" class="d-inline" onsubmit="return confirm('Remove this post?')">@csrf @method('delete')<button class="btn btn-sm btn-link text-danger">Remove</button></form>
@@ -191,4 +194,5 @@
     });
   </script>
   </div>
+  @can('manage-masters')@include('posts._fill-modal')@endcan
 </x-layouts.app>

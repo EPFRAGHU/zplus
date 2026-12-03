@@ -81,7 +81,7 @@
         <div class="collapse show" id="pp-{{ $pj->id }}">
           <div class="wo-body"><div class="table-responsive"><table class="table table-sm align-middle wo-table wo-posts mb-0">
             {{-- Same column widths in every card so the figures line up from project to project. --}}
-            <colgroup><col><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:12%"><col style="width:340px"></colgroup>
+            <colgroup><col><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:12%"><col style="width:400px"></colgroup>
             <thead><tr><th>Designation</th><th class="num">Sanctioned</th><th class="num">Filled</th><th class="num">Vacant</th><th class="num">Rate</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
             @foreach($projectPosts as $p)
@@ -91,9 +91,11 @@
                 <td class="num" @if($p->hasShifts()) title="{{ $p->capacity() }} people a day" @endif>{{ $p->sanctionedLabel() }}</td>
                 <td class="num"><x-names-pop :class="$extra > 0 ? 'n-over' : ($extra < 0 ? 'n-vacant' : 'n-full')" :title="'Staff on '.$p->designation.' ('.$pj->code.')'"
                   :items="$p->activeEmployees->map(fn ($e) => ['text' => $e->name, 'url' => route('employees.show', $e), 'sub' => $e->emp_code])">{{ $p->active_employees_count }}</x-names-pop></td>
-                <td class="num">@if($extra > 0)<span class="badge text-bg-danger">{{ $extra }} over</span>@else{{ max(0, -$extra) ?: '—' }}@endif</td>
+                <td class="num">@if($extra > 0)<span class="badge text-bg-danger">{{ $extra }} over</span>@else{{ max(0, -$extra) ?: '—' }}@endif
+                  @if($p->waitingStaff->isNotEmpty())<div><x-names-pop class="n-vacant" :title="'Waiting for approval on '.$p->designation" :items="$p->waitingStaff->map(fn ($e) => ['text' => $e->name, 'url' => route('employees.show', $e), 'sub' => $e->emp_code])"><span class="badge text-bg-light border">{{ $p->waitingStaff->count() }} waiting</span></x-names-pop></div>@endif</td>
                 <td class="num">{{ inr($p->rate) }}{{ $p->man_day_rate ? '/man-day' : ($k->billing_type === 'daily' ? '/day' : '') }}</td>
                 <td class="text-end text-nowrap">@can('manage-masters')<a class="btn btn-sm wo-btn-blue" href="{{ route('contracts.show', $k) }}#edit-post{{ $p->id }}"><i class="bi bi-pencil me-1"></i>Edit</a>@endcan
+                  @can('manage-masters')@if(-$extra - $p->waitingStaff->count() > 0)<button type="button" class="btn btn-sm wo-btn-blue" data-fill="{{ $p->fillData((int) $p->active_employees_count, $p->waitingStaff->count()) }}" data-post="{{ $p->id }}" title="Add a new person on this post"><i class="bi bi-person-plus me-1"></i>Fill</button>@endif @endcan
                   @can('manage-masters')@if($p->replaceable->isNotEmpty())<button type="button" class="btn btn-sm wo-btn-line" data-replace="{{ $p->replaceData() }}" data-post="{{ $p->id }}" title="Someone leaves this post and a new person takes the place"><i class="bi bi-arrow-left-right me-1"></i>Replace</button>@endif @endcan
                   <a class="btn btn-sm wo-btn-line" href="{{ route('posts.history', $p) }}" title="Everyone who has held this post, with the months billed"><i class="bi bi-clock-history me-1"></i>History</a>
                   <a class="btn btn-sm wo-btn-line" href="{{ route('posts.index', ['post' => $p->designation]) }}" title="This post in every project"><i class="bi bi-funnel"></i></a></td>
@@ -125,5 +127,5 @@
       [agency, client, contract].forEach(el => el.addEventListener('change', update)); update();
     })();
   </script>
-  @can('manage-masters')@include('posts._replace-modal')@endcan
+  @can('manage-masters')@include('posts._replace-modal')@include('posts._fill-modal')@endcan
 </x-layouts.app>

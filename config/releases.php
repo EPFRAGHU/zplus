@@ -12,6 +12,13 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.76.0', 'date' => '2026-12-03 21:49', 'title' => 'Fill a vacancy from the post row', 'type' => 'feature', 'notes' => [
+            'Work order page: a "Fill vacancy" button next to "N due" on every post with a free place. Posts page: a "Fill" button on rows with a vacancy. Every project of every work order, both agencies',
+            'The pop-up shows the post, project, work order and agency with sanctioned / on the post / waiting / vacant and the rate, and takes basic details: name, mobile, joining date, bank, account, IFSC, EPF / ESIC / TDS. The person is added on that post (agency and client from the work order), the Employee ID is given automatically and they wait for the owner\'s approval, as with Employees → Add',
+            'Refused when the post is full, counting new staff already waiting for approval, or when someone of the same name is on the post. With more places free, the pop-up opens again for the next person',
+            'New staff waiting for approval are shown on the post row ("waiting for approval" on the work order page, "N waiting" on the Posts page)',
+            'No database change; no amounts change',
+        ]],
         ['version' => '2.75.0', 'date' => '2026-12-03 21:31', 'title' => 'Replace staff on a post in one step', 'type' => 'feature', 'notes' => [
             'Posts page and post History: new Replace button. One pop-up takes the person leaving (last working day, reason: resigned / terminated / transferred / absconded / other, optional note) and the new person\'s basic details (name, mobile, joining date – the day after by default – bank, account, IFSC, EPF / ESIC / TDS). Saved together',
             'The person leaving is paid up to the last working day (later days on an open attendance sheet are cleared at once), stays Active until that month is locked, then turns Inactive by itself. The new person is added on the same post and sent to the owner for approval, marked "replacement for …". Refused if that month is already locked, if the joining date is not after the last working day, or if the person was already replaced',

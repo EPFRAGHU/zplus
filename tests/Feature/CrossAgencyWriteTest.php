@@ -109,6 +109,7 @@ class CrossAgencyWriteTest extends TestCase
             'quick-add post under their contract' => fn () => $this->post('/posts/quick', ['agency_id' => $o['agency']->id, 'client_id' => $o['client']->id, 'contract_mode' => 'existing', 'gem_contract_id' => $o['contract']->id, 'project_mode' => 'existing', 'project_id' => $o['project']->id, 'designation' => 'X', 'sanctioned_qty' => 1, 'rate' => 1]),
             'edit their post' => fn () => $this->put("/posts/{$o['post']->id}", ['designation' => 'Hacked', 'sanctioned_qty' => 9, 'rate' => 1]),
             'delete their post' => fn () => $this->delete("/posts/{$o['post']->id}"),
+            'fill a vacancy on their post' => fn () => $this->post("/posts/{$o['post']->id}/fill", ['name' => 'Intruder']),
             'replace staff on their post' => fn () => $this->post("/posts/{$o['post']->id}/replace", ['old_employee_id' => $o['employee']->id, 'last_working_day' => '2026-10-10', 'reason' => 'resigned', 'name' => 'Intruder', 'joining_date' => '2026-10-11']),
             'replace their staff from my post' => fn () => $this->post("/posts/{$this->mine['post']->id}/replace", ['old_employee_id' => $o['employee']->id, 'last_working_day' => '2026-10-10', 'reason' => 'resigned', 'name' => 'Intruder', 'joining_date' => '2026-10-11']),
             'add employee on their post' => fn () => $this->post('/employees', ['emp_code' => 'EMP-NEW', 'agency_id' => $o['agency']->id, 'client_id' => $o['client']->id, 'post_id' => $o['post']->id, 'name' => 'X', 'status' => 'active']),

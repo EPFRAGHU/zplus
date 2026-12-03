@@ -171,4 +171,33 @@ class PostReplacementTest extends TestCase
         $this->assertNull($this->a->fresh()->exit_date);
         $this->assertFalse(Employee::query()->where('name', 'Bina Replacement')->exists());
     }
+
+    /** Owner, 3 Dec 2026: "Fill vacancy" pop-up on the work order page and the Posts page. */
+    public function test_fill_vacancy_adds_people_until_the_post_is_full(): void
+    {
+        $this->post->update(['sanctioned_qty' => 3]);   // 1 on it, 2 vacant
+        $contract = $this->post->project->contract;
+        $this->actingAs($this->maker)->get(route('contracts.show', $contract))->assertOk()->assertSee('Fill vacancy')->assertSee('2 due')->assertDontSee('@else', false);
+        $this->get(route('posts.index'))->assertOk()->assertSee('data-fill', false);
+
+        $this->post(route('posts.fill', $this->post), ['name' => 'Chitra Fill', 'mobile' => '9876543210', 'joining_date' => '2026-12-01', 'tds_applicable' => '1'])
+            ->assertSessionHasNoErrors()->assertSessionHas('fill_again', $this->post->id);
+        $c = Employee::query()->where('name', 'Chitra Fill')->firstOrFail();
+        $this->assertSame($this->post->id, $c->post_id);
+        $this->assertSame($contract->client_id, $c->client_id);
+        $this->assertSame('inactive', $c->status, 'waits for the owner');
+        $this->assertMatchesRegularExpression('/^[A-Z]+-\d+$/', $c->emp_code);
+        $this->assertTrue(Approval::query()->where('type', 'new_employee')->where('employee_id', $c->id)->where('status', 'pending')->exists());
+        $this->get(route('contracts.show', $contract))->assertSee('waiting for approval');
+        $this->get(route('posts.index'))->assertSee('1 waiting');
+
+        $this->post(route('posts.fill', $this->post), ['name' => 'chitra fill'])->assertSessionHasErrors('name', null, 'fill');   // same name on the post
+        $this->post(route('posts.fill', $this->post), ['name' => 'Dipti Fill'])->assertSessionHasNoErrors()->assertSessionMissing('fill_again');
+        $this->post(route('posts.fill', $this->post), ['name' => 'Extra Person'])->assertSessionHasErrors('name', null, 'fill');   // full, counting the waiting ones
+        $this->assertFalse(Employee::query()->where('name', 'Extra Person')->exists());
+
+        // Only Accounts / Super Admins; a Supervisor cannot.
+        $this->actingAs(User::factory()->create(['role' => 'supervisor', 'agency_id' => $contract->agency_id]))
+            ->post(route('posts.fill', $this->post), ['name' => 'Not Allowed'])->assertForbidden();
+    }
 }

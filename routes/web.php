@@ -95,6 +95,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::get('posts', [PostController::class, 'index'])->name('posts.index');
     Route::get('replacements', [\App\Http\Controllers\PostReplacementController::class, 'index'])->middleware('throttle:60,1')->name('replacements.index');
     Route::get('posts/{post}/history', [PostController::class, 'history'])->name('posts.history');
+    Route::post('posts/{post}/fill', [\App\Http\Controllers\PostReplacementController::class, 'fill'])->middleware('throttle:30,1')->name('posts.fill');
     Route::post('posts/{post}/replace', [\App\Http\Controllers\PostReplacementController::class, 'store'])->middleware('throttle:30,1')->name('posts.replace');
     Route::post('posts/quick', [PostController::class, 'quickStore'])->name('posts.quick');
     Route::post('projects/{project}/posts', [PostController::class, 'store'])->name('posts.store');

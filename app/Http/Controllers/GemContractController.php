@@ -237,7 +237,7 @@ class GemContractController extends Controller
     /** Work order page: its projects, then the month's sub-bills (one per project), then the month's tax invoice. */
     public function show(Request $request, GemContract $contract): View
     {
-        $contract->load(['agency', 'client', 'projects.incharge', 'projects.posts' => fn ($q) => $q->with('activeEmployees')]);
+        $contract->load(['agency', 'client', 'projects.incharge', 'projects.posts' => fn ($q) => $q->with('activeEmployees', 'waitingStaff')]);
         $month = $request->input('month') && preg_match('/^\d{4}-\d{2}$/', $request->input('month'))
             ? \Carbon\CarbonImmutable::createFromFormat('!Y-m', $request->input('month'))
             : \Carbon\CarbonImmutable::now()->subMonthNoOverflow()->startOfMonth();

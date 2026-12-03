@@ -27,6 +27,46 @@ final class Replacements
     public function __construct(private AttendanceService $attendance, private StaffChanges $staff, private PostCapacity $capacity) {}
 
     /**
+     * "Fill vacancy" pop-up (owner, 3 Dec 2026): a new person on a post with a free place, basic details only. Added as
+     * any new employee (Employee ID given automatically, waits for the owner's approval); refused when the post is full,
+     * counting staff already waiting for approval.
+     */
+    public function fill(Post $post, array $data, User $user): Employee
+    {
+        $post->loadMissing('project.contract');
+        if (Employee::query()->where('post_id', $post->id)->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['name']))])->exists()) {
+            throw ValidationException::withMessages(['name' => 'Someone with this name is already on this post. Is it the same person?']);
+        }
+        $join = filled($data['joining_date'] ?? null) ? CarbonImmutable::parse($data['joining_date'])->startOfDay() : null;
+        $this->capacity->assertRoom($post, null, from: $join, field: 'name');
+
+        return DB::transaction(function () use ($post, $data, $user, $join) {
+            $b = $this->staff->create($this->basics($post, $data, $join), $user);
+            Activity::log('created', $b, [], "Vacancy filled on {$post->designation} ({$post->project->code}): {$b->emp_code} {$b->name}".($join ? ' from '.$join->format('d.m.Y') : ''),
+                $user, section: 'Employees', label: $b->emp_code);
+
+            return $b;
+        });
+    }
+
+    /** A new person's basic details on this post (pop-ups). */
+    private function basics(Post $post, array $data, ?CarbonImmutable $join): array
+    {
+        $contract = $post->project->contract;
+
+        return array_filter([
+            'emp_code' => Employee::nextCode((int) $contract->agency_id),
+            'agency_id' => $contract->agency_id, 'client_id' => $contract->client_id, 'post_id' => $post->id,
+            'name' => trim($data['name']), 'mobile' => $data['mobile'] ?? null, 'joining_date' => $join?->toDateString(), 'status' => 'active',
+            'bank_name' => $data['bank_name'] ?? null, 'account_holder' => filled($data['account_number'] ?? null) ? trim($data['name']) : null,
+            'account_number' => $data['account_number'] ?? null, 'ifsc' => Ifsc::normalize($data['ifsc'] ?? null),
+        ], fn ($v) => $v !== null && $v !== '') + [
+            'pf_applicable' => (bool) ($data['pf_applicable'] ?? false), 'esic_applicable' => (bool) ($data['esic_applicable'] ?? false),
+            'tds_applicable' => (bool) ($data['tds_applicable'] ?? false),
+        ];
+    }
+
+    /**
      * @param  array{old_employee_id: int, last_working_day: string, reason: string, note?: ?string, name: string, mobile?: ?string,
      *               joining_date: string, bank_name?: ?string, account_number?: ?string, ifsc?: ?string,
      *               pf_applicable?: bool, esic_applicable?: bool, tds_applicable?: bool}  $data  validated input
@@ -67,16 +107,7 @@ final class Replacements
             // 2. B on the same post (the place is free from the day after A's last day).
             $this->capacity->assertRoom($post, null, from: $join, field: 'joining_date');
             $contract = $post->project->contract;
-            $b = $this->staff->create(array_filter([
-                'emp_code' => Employee::nextCode((int) $contract->agency_id),
-                'agency_id' => $contract->agency_id, 'client_id' => $contract->client_id, 'post_id' => $post->id,
-                'name' => trim($data['name']), 'mobile' => $data['mobile'] ?? null, 'joining_date' => $join->toDateString(), 'status' => 'active',
-                'bank_name' => $data['bank_name'] ?? null, 'account_holder' => filled($data['account_number'] ?? null) ? trim($data['name']) : null,
-                'account_number' => $data['account_number'] ?? null, 'ifsc' => Ifsc::normalize($data['ifsc'] ?? null),
-            ], fn ($v) => $v !== null && $v !== '') + [
-                'pf_applicable' => (bool) ($data['pf_applicable'] ?? false), 'esic_applicable' => (bool) ($data['esic_applicable'] ?? false),
-                'tds_applicable' => (bool) ($data['tds_applicable'] ?? false),
-            ], $user);
+            $b = $this->staff->create($this->basics($post, $data, $join), $user);
 
             $replacement = PostReplacement::query()->create(['agency_id' => $contract->agency_id, 'post_id' => $post->id,
                 'old_employee_id' => $a->id, 'new_employee_id' => $b->id, 'last_working_day' => $last->toDateString(),

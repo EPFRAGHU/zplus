@@ -44,6 +44,25 @@ class Post extends Model
         return $this->employees()->whereIn('status', ['active', 'notice'])->whereDoesntHave('replacedBy')->orderBy('name');
     }
 
+    /** New staff on this post still waiting for the owner's first approval (shown as "waiting for approval"). */
+    public function waitingStaff(): HasMany
+    {
+        return $this->employees()->whereNotIn('status', ['active', 'notice'])->whereNull('exit_date')
+            ->whereIn('id', Approval::query()->select('employee_id')->where('type', 'new_employee')->where('status', 'pending'))->orderBy('name');
+    }
+
+    /** The data the "Fill vacancy" button gives the pop-up; $filled = staff on the post now, $waiting = new staff waiting for approval. */
+    public function fillData(int $filled, int $waiting): string
+    {
+        $this->loadMissing('project.contract.agency');
+        $k = $this->project->contract;
+
+        return json_encode(['action' => route('posts.fill', $this), 'post' => $this->id,
+            'title' => $this->designation.' · '.$this->project->code.' · '.$k->contract_no.' · '.$k->agency->name,
+            'counts' => 'Sanctioned '.$this->sanctionedLabel().' · on the post '.$filled.($waiting ? ' · waiting for approval '.$waiting : '').' · '.max(0, $this->capacity() - $filled - $waiting).' vacant',
+            'rate' => inr($this->rate).($this->man_day_rate ? ' / man-day' : ' / month')], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP);
+    }
+
     /** The data the "Replace" button gives the pop-up. */
     public function replaceData(): string
     {

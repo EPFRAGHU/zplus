@@ -2,6 +2,14 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.76.0 (2026-12-03): Fill a vacancy from the post row
+
+- Work order page: a "Fill vacancy" button next to "N due" on every post with a free place. Posts page: a "Fill" button on rows with a vacancy. Every project of every work order, both agencies
+- The pop-up shows the post, project, work order and agency with sanctioned / on the post / waiting / vacant and the rate, and takes basic details: name, mobile, joining date, bank, account, IFSC, EPF / ESIC / TDS. The person is added on that post (agency and client from the work order), the Employee ID is given automatically and they wait for the owner's approval, as with Employees → Add
+- Refused when the post is full, counting new staff already waiting for approval, or when someone of the same name is on the post. With more places free, the pop-up opens again for the next person
+- New staff waiting for approval are shown on the post row ("waiting for approval" on the work order page, "N waiting" on the Posts page)
+- No database change; no amounts change
+
 ## 2.75.0 (2026-12-03): Replace staff on a post in one step
 
 - Posts page and post History: new Replace button. One pop-up takes the person leaving (last working day, reason: resigned / terminated / transferred / absconded / other, optional note) and the new person's basic details (name, mobile, joining date – the day after by default – bank, account, IFSC, EPF / ESIC / TDS). Saved together
