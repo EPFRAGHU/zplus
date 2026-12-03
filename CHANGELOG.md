@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.76.2 (2026-12-03): Add post greyed out once a project has its posts
+
+- Posts page: the Add post button on a project card is grey whenever the project already has its designations from the work order, also when some places are vacant (e.g. 6/7 Filled). Pointing at it says how many are vacant and to use Fill on the post row. A new designation after a contract amendment is still added on the work order page; the Add post button at the top of the Posts page (for a new project or work order) is unchanged
+
 ## 2.76.1 (2026-12-03): Add post greyed out on full projects
 
 - Posts page: on a project where every sanctioned place is filled (e.g. 2/2 Filled), the Add post button is grey and cannot be clicked; pointing at it explains why. A new sanctioned post after a contract amendment can still be added on the work order page

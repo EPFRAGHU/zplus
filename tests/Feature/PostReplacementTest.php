@@ -201,11 +201,12 @@ class PostReplacementTest extends TestCase
             ->post(route('posts.fill', $this->post), ['name' => 'Not Allowed'])->assertForbidden();
     }
 
-    /** Owner, 3 Dec 2026: a project with every sanctioned place filled shows Add post greyed out on the Posts page. */
-    public function test_add_post_is_greyed_out_when_the_project_is_full(): void
+    /** Owner, 3 Dec 2026: once a project has its designations, Add post is greyed out on the Posts page, full or with vacancies. */
+    public function test_add_post_is_greyed_out_once_the_project_has_its_posts(): void
     {
         $this->actingAs($this->maker)->get(route('posts.index'))->assertOk()->assertSee('sanctioned places are filled as per the work order')->assertSee('disabled', false);
         $this->post->update(['sanctioned_qty' => 2]);
-        $this->get(route('posts.index'))->assertDontSee('sanctioned places are filled as per the work order');
+        $this->get(route('posts.index'))->assertSee('1 vacant: use Fill on the post row')->assertSee('already entered as per the work order')
+            ->assertDontSee('data-bs-target="#addPostModal" data-agency=', false);
     }
 }
