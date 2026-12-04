@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.87.2 (2026-12-04): Enter payment opens the payment already entered
+
+- Payments received → Outstanding: for a sub-bill whose payment is already entered and waiting for approval, "Enter payment" is no longer greyed out: it opens that entered payment (UTR, dates, account, TDS, GST TDS, amount received) so the details can be checked; Change is there if something is wrong. No second payment can be entered for it
+
 ## 2.87.1 (2026-12-04): Payment already entered shown in green; date mix-ups caught
 
 - Payments received → Outstanding: a sub-bill whose payment is already entered and waiting for a Super Admin shows a green "Already entered · waiting for approval" (click to open it) and its "Enter payment" button is greyed out. If only part was entered, it shows "Entered ₹… · waiting for approval" and the button stays on for the rest. Still counted as due until approved

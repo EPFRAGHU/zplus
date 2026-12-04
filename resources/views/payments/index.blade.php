@@ -97,8 +97,8 @@
             <td class="num">{{ $money($r['billed']) }}</td><td class="num">{{ $money($r['settled']) }}</td><td class="num fw-semibold">{{ $money($r['due']) }}</td>
             <td style="min-width:170px">
               @if($r['fully_entered'])
-                {{-- Already entered and waiting for a Super Admin: no second entry (owner, 4 Dec 2026). --}}
-                <button type="button" class="btn btn-sm wo-btn-line py-0" disabled title="The payment for this sub-bill is already entered and is waiting for approval">Enter payment</button>
+                {{-- Already entered and waiting for a Super Admin: no second entry; the button opens the entered payment so it can be checked (owner, 4 Dec 2026). --}}
+                <a class="btn btn-sm wo-btn-line py-0" href="{{ route('payments.show', $r['waiting_receipt_id']) }}" title="Already entered and waiting for approval: open it to check the details">Enter payment</a>
               @else
                 <a class="btn btn-sm wo-btn-line py-0" href="{{ route('payments.create', ['contract' => $r['bill']->gem_contract_id, 'bills' => [$r['bill']->id]]) }}">Enter payment</a>
               @endif

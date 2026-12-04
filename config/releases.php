@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.87.2', 'date' => '2026-12-04 17:53', 'title' => 'Enter payment opens the payment already entered', 'type' => 'fix', 'notes' => [
+            'Payments received → Outstanding: for a sub-bill whose payment is already entered and waiting for approval, "Enter payment" is no longer greyed out: it opens that entered payment (UTR, dates, account, TDS, GST TDS, amount received) so the details can be checked; Change is there if something is wrong. No second payment can be entered for it',
+        ]],
         ['version' => '2.87.1', 'date' => '2026-12-04 17:48', 'title' => 'Payment already entered shown in green; date mix-ups caught', 'type' => 'fix', 'notes' => [
             'Payments received → Outstanding: a sub-bill whose payment is already entered and waiting for a Super Admin shows a green "Already entered · waiting for approval" (click to open it) and its "Enter payment" button is greyed out. If only part was entered, it shows "Entered ₹… · waiting for approval" and the button stays on for the rest. Still counted as due until approved',
             'Dates: the date boxes follow the browser\'s own style (on an English (US) browser 01/12/2026 means 12 January). Every date box now writes the chosen date in words below it, e.g. "= Tue, 01 Dec 2026", so a mix-up is seen before saving. A payment whose credit date is before the bill date of a sub-bill is now refused with a message to check the day and month',

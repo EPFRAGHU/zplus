@@ -282,7 +282,7 @@ class PaymentReceiptTest extends TestCase
 
         $page = $this->get(route('payments.index', ['tab' => 'outstanding']))->assertOk()
             ->assertSee('Already entered · waiting for approval')->assertSee(route('payments.show', $receipt))
-            ->assertSee('is already entered and is waiting for approval');
+            ->assertSee('Already entered and waiting for approval: open it to check the details');
         // The other sub-bill still has its Enter payment link.
         $page->assertSee(e(route('payments.create', ['contract' => $this->contract->id, 'bills' => [$bills[1]->id]])), false)
             ->assertDontSee(e(route('payments.create', ['contract' => $this->contract->id, 'bills' => [$bills[0]->id]])), false);
