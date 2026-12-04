@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Choose company · ZPlus Manpower</title>
+<title>Choose company · GuardSeva</title>
 <meta name="description" content="Manpower records, attendance, GeM billing and payroll.">
 @include('partials.favicon')
 <link href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
@@ -16,7 +16,7 @@ body{font-family:Inter,system-ui,sans-serif;background:#0f2a5c;min-height:100vh;
 </head><body>
 <form method="post" action="{{ route('agency.choose.store') }}" class="bg-white rounded-3 p-4 shadow" style="width:min(460px,100%)">
   @csrf
-  <div class="d-flex align-items-center gap-2 mb-3"><span class="rounded-2 text-white fw-bold d-grid" style="width:34px;height:34px;place-items:center;background:#e23d4e">Z+</span>
+  <div class="d-flex align-items-center gap-2 mb-3"><span class="rounded-2 text-white d-grid" style="width:34px;height:34px;place-items:center;background:linear-gradient(135deg,#5b7cff,#3454CE)"><i class="bi bi-shield-check"></i></span>
     <div><div class="fw-bold">Welcome, {{ auth()->user()->name }}</div><div class="small text-secondary">Which company do you want to work in?</div></div></div>
   @error('agency')<div class="alert alert-danger small py-2">{{ $message }}</div>@enderror
   <div class="d-grid gap-2">

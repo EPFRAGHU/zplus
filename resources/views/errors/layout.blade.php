@@ -1,7 +1,7 @@
 {{-- Error pages must render without the database or a signed-in user (a 500 can mean either is unavailable). --}}
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>@yield('title') · ZPlus Manpower</title>
+<title>@yield('title') · GuardSeva</title>
 <meta name="robots" content="noindex">
 @include('partials.favicon')
 <link href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
@@ -14,7 +14,7 @@ body{font-family:Inter,system-ui,sans-serif;background:#0f2a5c;min-height:100vh;
 </style>
 </head><body>
 <main class="bg-white rounded-3 p-4 shadow" style="width:min(440px,100%)">
-  <div class="d-flex align-items-center gap-2 mb-3"><span class="rounded-2 text-white fw-bold d-grid" style="width:34px;height:34px;place-items:center;background:#e23d4e">Z+</span><div class="fw-bold">ZPlus Manpower</div></div>
+  <div class="d-flex align-items-center gap-2 mb-3"><span class="rounded-2 text-white d-grid" style="width:34px;height:34px;place-items:center;background:linear-gradient(135deg,#5b7cff,#3454CE)"><i class="bi bi-shield-check"></i></span><div class="fw-bold">GuardSeva</div></div>
   <div class="code mb-1">ERROR @yield('code')</div>
   <h1 class="h4 fw-bold mb-2">@yield('title')</h1>
   <p class="text-secondary mb-4">@yield('message')</p>

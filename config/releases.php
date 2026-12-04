@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.80.0', 'date' => '2026-12-04 08:43', 'title' => 'The app is now called GuardSeva', 'type' => 'feature', 'notes' => [
+            'GuardSeva everywhere: browser-tab titles, the sidebar (GuardSeva / Admin console or PI portal), the choose-company page, error pages and the Data Upload Excel templates (file names now start with GuardSeva-)',
+            'New blue shield logo in the sidebar and as the browser-tab / phone home-screen icon, in place of the red Z+',
+            'Agency names, letterheads, bills and all PDFs are unchanged (they carry each agency\'s own name). No data or sign-in changes',
+        ]],
         ['version' => '2.79.0', 'date' => '2026-12-04 08:32', 'title' => 'New sign-in page (GuardSeva)', 'type' => 'feature', 'notes' => [
             'The sign-in page is redesigned as a split screen: a dark navy panel with the GuardSeva name, "Make your work flow beautifully." and a sample dashboard preview on the left, and the sign-in box on the right ("Welcome back", Email, Password with a show / hide eye, Forgot password?, Sign in). On phones only the sign-in box shows, with a small logo above it',
             'The page now says GuardSeva instead of ZPlus Manpower (sign-in page only; the rest of the app is unchanged for now)',

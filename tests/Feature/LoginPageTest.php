@@ -38,4 +38,16 @@ class LoginPageTest extends TestCase
         $pi = User::factory()->create(['role' => 'pi', 'password' => 'Secret123']);
         $this->post('/login', ['email' => $pi->email, 'password' => 'Secret123'])->assertRedirect(route('pi.home'));
     }
+
+    /** Owner, 4 Dec 2026: the whole app is called GuardSeva (sidebar, tab titles, error pages, icon). */
+    public function test_the_app_is_called_guardseva_everywhere(): void
+    {
+        $agency = \App\Models\Agency::query()->create(['name' => 'One Agency', 'code' => 'ONE']);
+        $this->actingAs(User::factory()->create(['role' => 'accounts', 'agency_id' => $agency->id]))
+            ->get(route('dashboard'))->assertOk()->assertSee('· GuardSeva</title>', false)->assertSee('<b>GuardSeva</b>', false)
+            ->assertSee('bi-shield-check', false)->assertDontSee('ZPlus Manpower');
+        $this->get('/no-such-page')->assertNotFound()->assertSee('GuardSeva')->assertDontSee('ZPlus Manpower');
+        $this->assertStringContainsString('#3454CE', file_get_contents(public_path('favicon.svg')));
+    }
 }
+

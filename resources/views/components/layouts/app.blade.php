@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ $title ?? 'Dashboard' }} · ZPlus Manpower</title>
+<title>{{ $title ?? 'Dashboard' }} · GuardSeva</title>
 <meta name="description" content="Manpower records, attendance, GeM billing and payroll.">
 @include('partials.favicon')
 <link href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
@@ -16,7 +16,7 @@
 <body>
 <div class="z-app">
   <aside class="z-rail" id="rail">
-    <a class="z-brand" href="{{ auth()->user()->isPi() ? route('pi.home') : route('dashboard') }}"><span class="z-mark">Z+</span><span><b>ZPlus Manpower</b><small>{{ auth()->user()->isPi() ? 'PI portal' : 'Admin console' }}</small></span></a>
+    <a class="z-brand" href="{{ auth()->user()->isPi() ? route('pi.home') : route('dashboard') }}"><span class="z-mark"><i class="bi bi-shield-check"></i></span><span><b>GuardSeva</b><small>{{ auth()->user()->isPi() ? 'PI portal' : 'Admin console' }}</small></span></a>
     @php($is = fn (...$p) => request()->routeIs(...$p) ? 'active' : '')
     @if(auth()->user()->isPi())
     <nav class="z-nav">

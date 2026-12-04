@@ -39,7 +39,7 @@ final class MasterImporter
         $sheet = $this->sheet($type);
         $columns = $sheet->columns();
         $book = new Spreadsheet;
-        $book->getProperties()->setCreator('ZPlus Manpower')->setTitle($sheet->title().' template');
+        $book->getProperties()->setCreator('GuardSeva')->setTitle($sheet->title().' template');
         $data = $book->getActiveSheet()->setTitle($sheet->title());
         $last = Coordinate::stringFromColumnIndex(count($columns));
         $maxRow = self::MAX_ROWS + 1;
@@ -131,7 +131,7 @@ final class MasterImporter
     private function instructions(Worksheet $ws, MasterSheet $sheet): void
     {
         $ws->setTitle('Instructions');
-        $ws->setCellValue('A1', $sheet->title().' template · ZPlus Manpower');
+        $ws->setCellValue('A1', $sheet->title().' template · GuardSeva');
         $ws->getStyle('A1')->getFont()->setBold(true)->setSize(14)->getColor()->setRGB('E23D4E');
         $ws->setCellValue('A2', $sheet->description());
         $lines = [

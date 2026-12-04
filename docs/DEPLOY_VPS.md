@@ -73,7 +73,7 @@ php artisan key:generate
 `nano .env` and set:
 
 ```dotenv
-APP_NAME="ZPlus Manpower"
+APP_NAME="GuardSeva"
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://billing.example.com

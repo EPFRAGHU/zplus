@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.80.0 (2026-12-04): The app is now called GuardSeva
+
+- GuardSeva everywhere: browser-tab titles, the sidebar (GuardSeva / Admin console or PI portal), the choose-company page, error pages and the Data Upload Excel templates (file names now start with GuardSeva-)
+- New blue shield logo in the sidebar and as the browser-tab / phone home-screen icon, in place of the red Z+
+- Agency names, letterheads, bills and all PDFs are unchanged (they carry each agency's own name). No data or sign-in changes
+
 ## 2.79.0 (2026-12-04): New sign-in page (GuardSeva)
 
 - The sign-in page is redesigned as a split screen: a dark navy panel with the GuardSeva name, "Make your work flow beautifully." and a sample dashboard preview on the left, and the sign-in box on the right ("Welcome back", Email, Password with a show / hide eye, Forgot password?, Sign in). On phones only the sign-in box shows, with a small logo above it

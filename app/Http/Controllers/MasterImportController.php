@@ -38,7 +38,7 @@ class MasterImportController extends Controller
         abort_unless(in_array($type, MasterImporter::ORDER, true), 404);
         $withData = $request->boolean('data');
         $book = $this->importer->template($type, $withData);
-        $name = 'ZPlus-'.str_replace(' ', '-', $this->importer->sheet($type)->title()).($withData ? '-'.now()->format('Y-m-d') : '-template').'.xlsx';
+        $name = 'GuardSeva-'.str_replace(' ', '-', $this->importer->sheet($type)->title()).($withData ? '-'.now()->format('Y-m-d') : '-template').'.xlsx';
 
         return response()->streamDownload(fn () => (new Xlsx($book))->save('php://output'), $name,
             ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);

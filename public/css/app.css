@@ -24,7 +24,7 @@ body{font-size:.9rem;-webkit-font-smoothing:antialiased}
 .z-rail{background:var(--z-navy);color:var(--z-navy-fg);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
 .z-brand{display:flex;gap:10px;align-items:center;color:#fff;padding:4px 8px;text-decoration:none}
 .z-brand b{display:block;font-weight:700}.z-brand small{color:var(--z-navy-fg);font-size:.72rem}
-.z-mark{width:32px;height:32px;border-radius:9px;background:#e23d4e;display:grid;place-items:center;font-weight:800;color:#fff}
+.z-mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#5b7cff,#3454CE);display:grid;place-items:center;font-weight:800;color:#fff;font-size:1.05rem}
 .z-label{font-size:.66rem;text-transform:uppercase;letter-spacing:.09em;color:#7f93ba;padding:10px 10px 3px;font-weight:600}
 .z-nav a{display:flex;gap:11px;align-items:center;padding:8px 11px;border-radius:9px;color:var(--z-navy-fg);text-decoration:none;font-weight:500;margin:1px 0}
 .z-nav a i{font-size:1.05rem;opacity:.9}
