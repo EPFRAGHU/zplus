@@ -103,7 +103,7 @@
     </form>
     @include('partials.signed-copy', ['signed' => \App\Models\SignedDocument::latestFor('bank_letter', agencyId: $agency->id, month: $month->toDateString()),
       'action' => route('bank-letters.signed'), 'hidden' => ['agency' => $agency->id, 'month' => $month->format('Y-m')]])
-    <div class="mt-2"><a class="btn wo-btn-line" href="{{ route('month-documents.zip', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}"><i class="bi bi-file-zip me-1"></i>Download all {{ $month->format('M Y') }} PDFs (ZIP)</a>
+    <div class="mt-2"><a class="btn wo-btn-zip" href="{{ route('month-documents.zip', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}"><i class="bi bi-file-zip me-1"></i>Download all {{ $month->format('M Y') }} PDFs (ZIP)</a>
       <span class="small text-secondary ms-2">Sub-bills, covering letters, tax invoices and this bank letter – sign them together with the DSC token.</span></div>
     @can('manage-masters')
       @foreach($letter['sbi']->concat($letter['neft'])->unique(fn ($l) => $l['employee']->id) as $l)

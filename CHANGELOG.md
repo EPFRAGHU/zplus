@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.85.1 (2026-12-04): File buttons in Adobe / Excel / Word colours
+
+- Every PDF button is now Adobe Acrobat red, every Excel button Microsoft Excel green, every Word button Microsoft Word blue, and ZIP buttons compressed-folder yellow, on all pages. The Bank Letter page's "Download all PDFs (ZIP)" is now a yellow ZIP button too
+- Only the colours change; nothing else. Return / Delete / Reset stay red outline-style buttons with their confirm boxes
+
 ## 2.85.0 (2026-12-04): DCR file for SBI accounts
 
 - Bank Letter: new purple "DCR file (Excel)" button. It makes the bank's bulk upload sheet for the SBI accounts in the layout of SWACHHA's own DCR sheet: sn, corp acct no (the agency's account), product code DCR, beneficiary name (as per bank), beneficiary account no. (kept exact as text), Amount (net pay in whole rupees, as in the bank letter) and remarks (SAL OCT 2026), with the total under Amount

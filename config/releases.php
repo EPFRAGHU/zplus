@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.85.1', 'date' => '2026-12-04 16:56', 'title' => 'File buttons in Adobe / Excel / Word colours', 'type' => 'fix', 'notes' => [
+            'Every PDF button is now Adobe Acrobat red, every Excel button Microsoft Excel green, every Word button Microsoft Word blue, and ZIP buttons compressed-folder yellow, on all pages. The Bank Letter page\'s "Download all PDFs (ZIP)" is now a yellow ZIP button too',
+            'Only the colours change; nothing else. Return / Delete / Reset stay red outline-style buttons with their confirm boxes',
+        ]],
         ['version' => '2.85.0', 'date' => '2026-12-04 15:41', 'title' => 'DCR file for SBI accounts', 'type' => 'feature', 'notes' => [
             'Bank Letter: new purple "DCR file (Excel)" button. It makes the bank\'s bulk upload sheet for the SBI accounts in the layout of SWACHHA\'s own DCR sheet: sn, corp acct no (the agency\'s account), product code DCR, beneficiary name (as per bank), beneficiary account no. (kept exact as text), Amount (net pay in whole rupees, as in the bank letter) and remarks (SAL OCT 2026), with the total under Amount',
             'Only SBI accounts are in the DCR file; NEFT accounts are in the NEFT file. Works for both agencies; same rules as the NEFT file (owner\'s payout approval, Super Admin / Accounts only, every download in the Activity log). Amounts unchanged',

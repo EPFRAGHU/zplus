@@ -15,7 +15,7 @@
         <div class="dropdown">
           <button class="btn wo-btn-line dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download me-1"></i>Export</button>
           <ul class="dropdown-menu dropdown-menu-end">
-            <li><a class="dropdown-item" href="{{ route('contracts.export', $q) }}"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Excel (this list)</a></li>
+            <li><a class="dropdown-item" href="{{ route('contracts.export', $q) }}"><i class="bi bi-file-earmark-excel me-2" style="color:#107c41"></i>Excel (this list)</a></li>
           </ul>
         </div>
       </div>
