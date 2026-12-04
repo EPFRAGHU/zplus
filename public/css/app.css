@@ -301,3 +301,4 @@ button.bl-filter.active{box-shadow:0 0 0 2px var(--k-fg,#1d4ed8)}
 a.wo-kpi.kpi-link{text-decoration:none;color:inherit;transition:box-shadow .15s,transform .15s}
 a.wo-kpi.kpi-link:hover{box-shadow:0 4px 12px rgba(15,23,42,.10);transform:translateY(-1px)}
 a.wo-kpi.kpi-link.active{box-shadow:0 0 0 2px var(--k-fg,#1d4ed8)}
+.date-said{font-size:.75rem;color:#15803d;font-weight:600;margin-top:2px}

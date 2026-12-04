@@ -40,13 +40,20 @@ class PaymentReports
         // What approved receipts settled per sub-bill, in one query (received + every deduction).
         $paid = PaymentReceiptLine::query()->whereIn('invoice_id', $rows->pluck('id'))->whereHas('receipt', fn ($q) => $q->where('status', 'approved'))
             ->get()->groupBy('invoice_id')->map(fn ($ls) => $ls->reduce(fn ($c, $l) => $c->plus(Exact::of($l->settled())), Exact::zero()));
+        // Payments already entered but still waiting for a Super Admin (owner, 4 Dec 2026): shown on the row, not counted as paid.
+        $waiting = PaymentReceiptLine::query()->whereIn('invoice_id', $rows->pluck('id'))->whereHas('receipt', fn ($q) => $q->where('status', 'pending'))
+            ->get()->groupBy('invoice_id');
         $rows = $rows
-            ->map(function (Invoice $b) use ($today, $paid) {
+            ->map(function (Invoice $b) use ($today, $paid, $waiting) {
                 $settled = $paid->get($b->id) ?? Exact::zero();
                 $due = Exact::of((string) $b->rounded_total)->minus($settled);
                 $days = $b->invoice_date ? (int) CarbonImmutable::parse($b->invoice_date)->diffInDays($today) : 0;
+                $wait = ($waiting->get($b->id) ?? collect());
+                $waitSum = $wait->reduce(fn ($c, $l) => $c->plus(Exact::of($l->settled())), Exact::zero());
 
                 return ['bill' => $b, 'billed' => (string) $b->rounded_total, 'settled' => Exact::money($settled), 'due' => Exact::money($due), 'days' => $days,
+                    'waiting' => Exact::money($waitSum), 'waiting_receipt_id' => $wait->first()?->payment_receipt_id,
+                    'fully_entered' => $wait->isNotEmpty() && $due->minus($waitSum)->isLessThanOrEqualTo(Exact::of(Receipts::TOLERANCE)),
                     'age' => match (true) { $days <= 30 => '0-30', $days <= 60 => '31-60', $days <= 90 => '61-90', default => '90+' }];
             })
             ->filter(fn ($r) => (float) $r['due'] > (float) Receipts::TOLERANCE)->values();

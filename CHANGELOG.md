@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.87.1 (2026-12-04): Payment already entered shown in green; date mix-ups caught
+
+- Payments received → Outstanding: a sub-bill whose payment is already entered and waiting for a Super Admin shows a green "Already entered · waiting for approval" (click to open it) and its "Enter payment" button is greyed out. If only part was entered, it shows "Entered ₹… · waiting for approval" and the button stays on for the rest. Still counted as due until approved
+- Dates: the date boxes follow the browser's own style (on an English (US) browser 01/12/2026 means 12 January). Every date box now writes the chosen date in words below it, e.g. "= Tue, 01 Dec 2026", so a mix-up is seen before saving. A payment whose credit date is before the bill date of a sub-bill is now refused with a message to check the day and month
+
 ## 2.87.0 (2026-12-04): Payments received: click a figure box to see those records
 
 - Payments received: the figure boxes are now clickable. "Received (approved)" shows the approved payments only, "TDS (income tax)" and "GST TDS" open the TDS & GST TDS tab, "Outstanding now" opens the Outstanding tab, and "Waiting for approval" lists every payment waiting for a Super Admin (any credit date, so the list matches the count). The chosen box is outlined; "Show all payments" goes back

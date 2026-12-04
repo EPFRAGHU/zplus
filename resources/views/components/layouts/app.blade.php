@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -173,6 +173,27 @@
     const card = bad.closest('.wo-card'); if (card) card.classList.add('wo-card-error');
     bad.scrollIntoView({ block: 'center' }); try { bad.focus({ preventScroll: true }); } catch (e) {}
   });
+</script>
+<script>
+  // Date boxes follow the browser's own date style (on a US-English browser 01/12/2026 means 12 January).
+  // Write the chosen date in words under each date box so a day/month mix-up is seen before saving (owner, 4 Dec 2026).
+  (() => {
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    document.querySelectorAll('input[type=date]').forEach(inp => {
+      if (inp.closest('.wo-bar') || inp.dataset.noSaid !== undefined) return;
+      const said = document.createElement('div');
+      said.className = 'form-text date-said';
+      inp.insertAdjacentElement('afterend', said);
+      const show = () => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(inp.value || '');
+        if (!m) { said.textContent = ''; return; }
+        const d = new Date(+m[1], +m[2] - 1, +m[3]);
+        said.textContent = '= ' + days[d.getDay()] + ', ' + m[3] + ' ' + months[+m[2] - 1] + ' ' + m[1];
+      };
+      inp.addEventListener('input', show); inp.addEventListener('change', show); show();
+    });
+  })();
 </script>
 </body>
 </html>

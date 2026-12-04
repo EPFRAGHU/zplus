@@ -95,7 +95,17 @@
             <td><span class="wo-code">{{ $r['bill']->contract?->agency?->code }}</span> <span class="mono small">{{ $r['bill']->contract?->contract_no }}</span></td>
             <td>{{ $r['bill']->month->format('M Y') }}</td><td>{{ $r['bill']->invoice_date?->format('d M Y') }}</td><td class="text-center">{{ $r['days'] }}</td>
             <td class="num">{{ $money($r['billed']) }}</td><td class="num">{{ $money($r['settled']) }}</td><td class="num fw-semibold">{{ $money($r['due']) }}</td>
-            <td><a class="btn btn-sm wo-btn-line py-0" href="{{ route('payments.create', ['contract' => $r['bill']->gem_contract_id, 'bills' => [$r['bill']->id]]) }}">Enter payment</a></td>
+            <td style="min-width:170px">
+              @if($r['fully_entered'])
+                {{-- Already entered and waiting for a Super Admin: no second entry (owner, 4 Dec 2026). --}}
+                <button type="button" class="btn btn-sm wo-btn-line py-0" disabled title="The payment for this sub-bill is already entered and is waiting for approval">Enter payment</button>
+              @else
+                <a class="btn btn-sm wo-btn-line py-0" href="{{ route('payments.create', ['contract' => $r['bill']->gem_contract_id, 'bills' => [$r['bill']->id]]) }}">Enter payment</a>
+              @endif
+              @if($r['waiting_receipt_id'])
+                <a class="d-block small fw-semibold text-success text-decoration-none mt-1 pay-entered" href="{{ route('payments.show', $r['waiting_receipt_id']) }}" title="Open the entered payment"><i class="bi bi-check-circle-fill me-1"></i>{{ $r['fully_entered'] ? 'Already entered' : 'Entered '.$money($r['waiting']) }} · waiting for approval</a>
+              @endif
+            </td>
           </tr>
         @empty
           <tr><td colspan="9" class="text-center text-secondary py-4">Nothing outstanding: every submitted sub-bill is paid.</td></tr>

@@ -46,7 +46,7 @@ class PaymentReceiptTest extends TestCase
         $this->secondOwner->forceFill(['is_super_admin' => true])->save();
         $this->accounts = User::factory()->create(['role' => 'accounts', 'agency_id' => $first->agency_id, 'name' => 'Accounts ZPS']);
         $this->artisan('demo:full-month', ['month' => '2026-10', '--force' => true])->assertSuccessful();
-        Invoice::query()->update(['status' => 'submitted']);   // sent to the client
+        Invoice::query()->update(['status' => 'submitted', 'invoice_date' => '2026-11-01']);   // sent to the client
         TaxInvoice::query()->update(['status' => 'submitted']);
     }
 
@@ -244,7 +244,7 @@ class PaymentReceiptTest extends TestCase
         $bills = $this->bills();
         $this->actingAs($this->accounts);
         $this->enter($this->lines([$bills[0]]), ['utr_no' => 'APPROVEDUTR1'])->assertSessionHasNoErrors();
-        $this->enter($this->lines([$bills[1]]), ['utr_no' => 'WAITINGUTR2', 'credit_date' => '2025-01-10', 'transfer_date' => '2025-01-09'])->assertSessionHasNoErrors();
+        $this->enter($this->lines([$bills[1]]), ['utr_no' => 'WAITINGUTR2', 'credit_date' => '2026-12-02', 'transfer_date' => '2026-12-02'])->assertSessionHasNoErrors();
         $this->actingAs($this->owner)->post(route('payments.approve', PaymentReceipt::query()->where('utr_no', 'APPROVEDUTR1')->firstOrFail()))->assertSessionHasNoErrors();
 
         $q = ['from' => '2026-11-01', 'to' => '2026-11-30'];
@@ -260,5 +260,33 @@ class PaymentReceiptTest extends TestCase
             ->assertSee('Payments waiting for approval')->assertViewHas('kpi', fn ($k) => $k['waiting'] === 1);
         // Unknown status is ignored.
         $this->get(route('payments.index', $q + ['status' => 'bogus']))->assertOk()->assertSee('APPROVEDUTR1');
+    }
+
+    public function test_credit_date_before_the_bill_date_is_refused(): void
+    {
+        $bills = $this->bills();
+        $this->actingAs($this->accounts);
+        // 01/12/2026 read as 12 January 2026 by a US-style date box: before the bill (1 Nov 2026), so refused.
+        $this->enter($this->lines([$bills[0]]), ['credit_date' => '2026-01-12', 'transfer_date' => '2026-01-12'])
+            ->assertSessionHasErrors(['receipt' => 'The credit date (12 Jan 2026) is before the bill date of '.$bills[0]->invoice_no.' (01 Nov 2026). Check the date: day and month may be the wrong way round.']);
+        $this->assertSame(0, PaymentReceipt::query()->count());
+    }
+
+    public function test_outstanding_row_shows_a_payment_already_entered_and_blocks_a_second_entry(): void
+    {
+        $bills = $this->bills();
+        $this->actingAs($this->accounts);
+        $this->get(route('payments.index', ['tab' => 'outstanding']))->assertOk()->assertDontSee('waiting for approval</a>', false);
+        $this->enter($this->lines([$bills[0]]))->assertSessionHasNoErrors();
+        $receipt = PaymentReceipt::query()->firstOrFail();
+
+        $page = $this->get(route('payments.index', ['tab' => 'outstanding']))->assertOk()
+            ->assertSee('Already entered · waiting for approval')->assertSee(route('payments.show', $receipt))
+            ->assertSee('is already entered and is waiting for approval');
+        // The other sub-bill still has its Enter payment link.
+        $page->assertSee(e(route('payments.create', ['contract' => $this->contract->id, 'bills' => [$bills[1]->id]])), false)
+            ->assertDontSee(e(route('payments.create', ['contract' => $this->contract->id, 'bills' => [$bills[0]->id]])), false);
+        // Still counted as due until approved.
+        $this->assertSame((string) $bills[0]->rounded_total, collect($this->get(route('payments.index', ['tab' => 'outstanding']))->viewData('outstanding')['rows'])->firstWhere('bill.id', $bills[0]->id)['due']);
     }
 }
