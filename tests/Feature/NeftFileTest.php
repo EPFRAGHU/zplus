@@ -224,4 +224,21 @@ class NeftFileTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => 'supervisor']))->get(route('bank-letters.dcr-excel', $q))->assertForbidden();
     }
+
+    public function test_projects_are_chosen_in_a_pop_up_with_a_short_summary_line(): void
+    {
+        $q = ['agency' => $this->agency->id, 'month' => '2026-10'];
+        $page = $this->actingAs($this->owner)->get(route('bank-letters.index', $q))->assertOk();
+        $all = $page->viewData('all');
+        $this->assertGreaterThanOrEqual(1, $all->count());
+        $page->assertSee('all '.$all->count().' included')->assertSee('Choose projects')->assertSee('id="projectsModal"', false)
+            ->assertSee('Tick all')->assertDontSee('projects included');
+
+        // A project left out: the line says so and names its code.
+        $keep = $all->skip(1)->pluck('project_id')->all();
+        $this->get(route('bank-letters.index', $q + ['projects' => $keep ?: [0]]))->assertOk()
+            ->assertSee(count($keep).' of '.$all->count().' projects included')
+            ->assertSee('left out: '.$all->first()->project->code)
+            ->assertViewHas('chosen', $keep);
+    }
 }

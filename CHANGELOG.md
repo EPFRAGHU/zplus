@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.85.3 (2026-12-04): Bank Letter: projects chosen in a pop-up
+
+- Bank Letter: the long list of project names under the buttons is replaced by one short line, "Projects in the letter: all 27 included", with a "Choose projects" button. The tick boxes are in a pop-up (project code, full name below it and on pointing, Tick all / Untick all, Update)
+- When projects are left out the line shows "25 of 27 projects included" and the codes left out. Letter, NEFT / DCR files and amounts unchanged
+
 ## 2.85.2 (2026-12-04): Bank Letter buttons in one row
 
 - Bank Letter: the heading (agency, month, employees, total) is on the first line and all file buttons (Bank letter PDF / Word, Excel, DCR file, NEFT file Excel / PDF / Word) sit together in one row below it, slightly smaller, instead of wrapping onto two lines. On a narrow screen the row scrolls sideways

@@ -53,12 +53,20 @@
         <button class="btn wo-btn-excel" formaction="{{ route('bank-letters.neft-excel') }}" formtarget="_self" @disabled(! $payoutOk || $letter['neft']->isEmpty()) title="Bulk upload sheet for the bank, other-bank (NEFT) accounts only ({{ $letter['neft']->count() }}); SBI accounts are paid through the bank letter"><i class="bi bi-file-earmark-excel me-1"></i>NEFT file (Excel)</button>
         <button class="btn wo-btn-pdf" formaction="{{ route('bank-letters.neft-pdf') }}" formtarget="_blank" @disabled(! $payoutOk || $letter['neft']->isEmpty())><i class="bi bi-file-earmark-pdf me-1"></i>NEFT file (PDF)</button>
         @canany(['billing', 'manage-masters'])<button class="btn wo-btn-word" formaction="{{ route('bank-letters.neft-pdf') }}" name="format" value="word" formtarget="_self" @disabled(! $payoutOk || $letter['neft']->isEmpty())><i class="bi bi-file-earmark-word me-1"></i>NEFT file (Word)</button>@endcanany</div>
-      <div class="px-3 pt-2 small"><b>Projects in the letter</b> (untick to leave one out, then click <b>Update</b>):
+      {{-- Project choice kept in a pop-up so the long names don't fill the page (owner, 4 Dec 2026). --}}
+      @php($inLetter = $all->filter(fn ($s) => in_array($s->project_id, $chosen)))
+      @php($leftOut = $all->reject(fn ($s) => in_array($s->project_id, $chosen)))
+      <div class="px-3 pt-1 pb-2 small d-flex align-items-center flex-wrap gap-2 bl-projects"><b>Projects in the letter:</b>
+        @if($leftOut->isEmpty())
+          <span>all {{ $all->count() }} included</span>
+        @else
+          <span class="badge text-bg-warning">{{ $inLetter->count() }} of {{ $all->count() }} projects included</span>
+          <span class="text-secondary">left out: {{ $leftOut->map(fn ($s) => $s->project->code)->implode(', ') }}</span>
+        @endif
+        <button type="button" class="btn btn-sm wo-btn-blue" data-bs-toggle="modal" data-bs-target="#projectsModal"><i class="bi bi-list-check me-1"></i>Choose projects</button>
         @foreach($all as $s)
-          <label class="ms-2 text-nowrap"><input type="checkbox" class="form-check-input" name="projects[]" value="{{ $s->project_id }}" form="pick" @checked(in_array($s->project_id, $chosen))> {{ $s->project->name }} <span class="mono">({{ $s->project->code }})</span></label>
           <input type="hidden" name="projects[]" value="{{ $s->project_id }}" @disabled(! in_array($s->project_id, $chosen))>
         @endforeach
-        <button class="btn btn-sm btn-outline-secondary ms-2" form="pick">Update</button>
       </div>
       <div class="table-responsive"><table class="table align-middle wo-table mb-0">
         <thead><tr><th>Emp ID</th><th>Employee (name as per bank)</th><th>Project</th><th>Bank</th><th>Account no.</th><th>IFSC</th><th class="num">Net salary</th><th>Paid by</th></tr></thead>
@@ -115,6 +123,24 @@
         @endif
       @endforeach
     @endcan
+    <div class="modal fade" id="projectsModal" tabindex="-1" aria-labelledby="projectsTitle" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><div><h5 class="modal-title" id="projectsTitle"><i class="bi bi-list-check me-2"></i>Projects in the letter</h5>
+          <div class="small text-secondary">Untick a project to leave it out of the bank letter and files, then click <b>Update</b>. Point at a code to see the full name.</div></div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <div class="d-flex gap-2 mb-2"><button type="button" class="btn btn-sm wo-btn-blue" data-bl-tick="1">Tick all</button><button type="button" class="btn btn-sm wo-btn-blue" data-bl-tick="0">Untick all</button></div>
+          <div class="bl-proj-grid">
+            @foreach($all as $s)
+              <label class="form-check bl-proj" title="{{ $s->project->name }}"><input type="checkbox" class="form-check-input" name="projects[]" value="{{ $s->project_id }}" form="pick" @checked(in_array($s->project_id, $chosen))>
+                <span class="mono fw-semibold">{{ $s->project->code }}</span> <span class="text-secondary bl-proj-name">{{ $s->project->name }}</span></label>
+            @endforeach
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" form="pick"><i class="bi bi-arrow-repeat me-1"></i>Update</button></div>
+      </div></div>
+    </div>
+    <script>document.querySelectorAll('[data-bl-tick]').forEach(b => b.addEventListener('click', () => document.querySelectorAll('#projectsModal input[type=checkbox]').forEach(c => c.checked = b.dataset.blTick === '1')));</script>
     <form id="pick" method="get" action="{{ route('bank-letters.index') }}"><input type="hidden" name="agency" value="{{ $agency->id }}"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}"></form>
     @endif
   @elseif($agencies->count() > 1)

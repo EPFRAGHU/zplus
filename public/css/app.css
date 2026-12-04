@@ -291,3 +291,6 @@ input.bank-pending{border-color:#f0b429!important}
 .bank-pending-note{background:#fff3cd;border:1px solid #f0b429;color:#7a4a00;border-radius:8px;padding:6px 10px;font-size:.82rem;margin-top:4px}
 .wo-card.bank-pending-card{border-color:#f0b429!important;box-shadow:0 0 0 2px rgba(240,180,41,.25)}
 .bl-actions .btn{white-space:nowrap;flex:0 0 auto;font-size:.82rem;padding:.3rem .6rem}
+.bl-proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.35rem .9rem}
+.bl-proj{margin:0;padding:.35rem .5rem .35rem 2rem;border:1px solid #e3e8f0;border-radius:.5rem;font-size:.85rem;min-width:0}
+.bl-proj-name{display:block;font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
