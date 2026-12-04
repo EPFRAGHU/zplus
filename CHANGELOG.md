@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.85.2 (2026-12-04): Bank Letter buttons in one row
+
+- Bank Letter: the heading (agency, month, employees, total) is on the first line and all file buttons (Bank letter PDF / Word, Excel, DCR file, NEFT file Excel / PDF / Word) sit together in one row below it, slightly smaller, instead of wrapping onto two lines. On a narrow screen the row scrolls sideways
+- Layout only; files, amounts and permissions unchanged
+
 ## 2.85.1 (2026-12-04): File buttons in Adobe / Excel / Word colours
 
 - Every PDF button is now Adobe Acrobat red, every Excel button Microsoft Excel green, every Word button Microsoft Word blue, and ZIP buttons compressed-folder yellow, on all pages. The Bank Letter page's "Download all PDFs (ZIP)" is now a yellow ZIP button too

@@ -40,9 +40,11 @@
     <form method="get" action="{{ route('bank-letters.pdf') }}" target="_blank" class="wo-card mb-3">
       <input type="hidden" name="agency" value="{{ $agency->id }}"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
       <div class="d-flex align-items-center flex-wrap gap-2 px-3 pt-3 pb-2"><h2 class="h5 fw-bold m-0"><span class="wo-code me-1">{{ $agency->code }}</span>{{ $agency->name }} · {{ $month->format('F Y') }}</h2>
-        <span class="small text-secondary">{{ $letter['sbi']->count() + $letter['neft']->count() }} employees · total <b>{{ $rs($letter['total']) }}</b></span>
+        <span class="small text-secondary">{{ $letter['sbi']->count() + $letter['neft']->count() }} employees · total <b>{{ $rs($letter['total']) }}</b></span></div>
+      {{-- All file buttons in one row under the heading (owner, 4 Dec 2026); on a narrow screen the row scrolls sideways. --}}
+      <div class="d-flex flex-nowrap align-items-center gap-2 px-3 pb-2 overflow-auto bl-actions">
         @php($payoutOk = \App\Services\Approvals\Approvals::canApprove(auth()->user()) || $all->every(fn ($s) => app(\App\Services\Approvals\Approvals::class)->payoutClearedFor($s)))
-        <button class="btn wo-btn-pdf ms-auto" @disabled(! $payoutOk) title="{{ $payoutOk ? '' : 'The owner must approve this month\'s salary payout first' }}"><i class="bi bi-file-earmark-pdf me-1"></i>Bank letter PDF</button>
+        <button class="btn wo-btn-pdf" @disabled(! $payoutOk) title="{{ $payoutOk ? '' : 'The owner must approve this month\'s salary payout first' }}"><i class="bi bi-file-earmark-pdf me-1"></i>Bank letter PDF</button>
         @canany(['billing', 'manage-masters'])<button class="btn wo-btn-word" name="format" value="word" formtarget="_self" @disabled(! $payoutOk)><i class="bi bi-file-earmark-word me-1"></i>Bank letter (Word)</button>@endcanany
         <button class="btn wo-btn-excel" formaction="{{ route('bank-letters.excel') }}" formtarget="_self" @disabled(! $payoutOk)><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
         {{-- NEFT intimation file in the bank's bulk upload layout (owner, 26 Nov 2026). --}}

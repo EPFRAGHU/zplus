@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.85.2', 'date' => '2026-12-04 17:03', 'title' => 'Bank Letter buttons in one row', 'type' => 'fix', 'notes' => [
+            'Bank Letter: the heading (agency, month, employees, total) is on the first line and all file buttons (Bank letter PDF / Word, Excel, DCR file, NEFT file Excel / PDF / Word) sit together in one row below it, slightly smaller, instead of wrapping onto two lines. On a narrow screen the row scrolls sideways',
+            'Layout only; files, amounts and permissions unchanged',
+        ]],
         ['version' => '2.85.1', 'date' => '2026-12-04 16:56', 'title' => 'File buttons in Adobe / Excel / Word colours', 'type' => 'fix', 'notes' => [
             'Every PDF button is now Adobe Acrobat red, every Excel button Microsoft Excel green, every Word button Microsoft Word blue, and ZIP buttons compressed-folder yellow, on all pages. The Bank Letter page\'s "Download all PDFs (ZIP)" is now a yellow ZIP button too',
             'Only the colours change; nothing else. Return / Delete / Reset stay red outline-style buttons with their confirm boxes',
