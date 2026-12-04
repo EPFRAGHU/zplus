@@ -272,3 +272,12 @@ tfoot tr.bills-grand > td{background:#0f2a5c!important;color:#fff;font-weight:70
 .pi-card .pi-figs{order:3;width:100%;margin-left:0;border:0;border-top:1px dashed #e2e8f0;padding:8px 0 0 62px}
 }
 @media (max-width:768px){.pi-card .pi-figs{flex-wrap:wrap;padding-left:0}.pi-card .pi-chips{width:100%}.pi-card .wo-right{width:100%;justify-content:flex-start;flex-wrap:wrap}}
+/* Statutory deductions tables (v2.80.1): fixed, shared column widths so every project table lines up */
+.st-table{table-layout:fixed;width:100%}
+.st-table th,.st-table td{overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.st-table td:nth-child(3),.st-table td:nth-child(5){white-space:normal;word-break:break-word}
+.st-table td.num,.st-table th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st-table td:nth-child(1),.st-table td:nth-child(2),.st-table td:nth-child(4){white-space:nowrap}
+.st-table tfoot td,.st-grand td{font-weight:700;background:#f8fafc}
+.st-table tfoot td:first-child,.st-grand td:first-child{text-align:right}
+.st-grand td{border-bottom:0}

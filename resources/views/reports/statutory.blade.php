@@ -4,6 +4,11 @@
     $cols = \App\Http\Controllers\StatutoryReportController::columns($kind);
     $base = array_filter(['month' => $month->format('Y-m'), 'agency' => $canPickAgency ? $agency?->id : null, 'contract' => $contract?->id, 'project' => $project?->id]);
     $tabUrl = fn ($k) => route('statutory.show', $base + ['tab' => $k]);
+    // Same column widths in every project table so the columns line up down the page (owner, 4 Dec 2026).
+    // Fixed widths; Name takes the rest. Below the minimum width the table scrolls instead of cutting figures.
+    $minW = 36 + 96 + 200 + 130 + 170 + 56 + 124 * count($cols);
+    $colgroup = '<colgroup><col style="width:36px"><col style="width:96px"><col><col style="width:130px"><col style="width:170px"><col style="width:56px">'
+      .str_repeat('<col style="width:124px">', count($cols)).'</colgroup>';
   @endphp
   <div class="wo">
     <div class="wo-head">
@@ -66,7 +71,7 @@
           @foreach($g['projects'] as $p)
             <div class="d-flex flex-wrap gap-2 align-items-center mt-2 mb-1"><span class="wo-code">{{ $p['project']->code }}</span><span class="fw-semibold">{{ $p['project']->name }}</span>
               @if($p['project']->incharge)<span class="wo-meta">PI: <b>{{ $p['project']->incharge->name }}</b></span>@endif</div>
-            <div class="table-responsive"><table class="table table-sm align-middle wo-table mb-2">
+            <div class="table-responsive"><table class="table table-sm align-middle wo-table st-table mb-2" style="min-width:{{ $minW }}px">{!! $colgroup !!}
               <thead><tr><th>#</th><th>Emp ID</th><th>Name</th><th>{{ \App\Http\Controllers\StatutoryReportController::idLabel($kind) }}</th><th>Post</th><th class="num">Days</th>
                 @foreach($cols as $label)<th class="num">{{ $label }}</th>@endforeach</tr></thead>
               <tbody>
@@ -87,8 +92,9 @@
           @if(! $data['sheets']) No approved (locked) attendance month yet; choose another month.@endif</div>
       @endforelse
       @if($data['people'])
-        <div class="wo-card p-3 fw-bold d-flex flex-wrap gap-4">Grand total ({{ $data['people'] }} staff)
-          @foreach($cols as $k => $label)<span>{{ $label }}: {{ $rs($data['total'][$k]) }}</span>@endforeach</div>
+        <div class="wo-card px-3 py-2"><div class="table-responsive"><table class="table table-sm align-middle wo-table st-table st-grand mb-0" style="min-width:{{ $minW }}px">{!! $colgroup !!}
+          <tbody><tr><td colspan="6" class="text-end">Grand total ({{ $data['people'] }} staff)</td>@foreach(array_keys($cols) as $k)<td class="num">{{ $rs($data['total'][$k]) }}</td>@endforeach</tr></tbody>
+        </table></div></div>
       @endif
     @endif
   </div>

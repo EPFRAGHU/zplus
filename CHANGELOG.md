@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.80.1 (2026-12-04): Statutory deductions tables lined up
+
+- Statutory deductions page: every project table now has the same column widths, so Emp ID, Name, UAN / ESIC IP / PAN, Post, Days and all amount columns line up from one project to the next; amounts are right-aligned in even figures, and the grand total sits in the same columns. On narrower screens the table scrolls sideways instead of squeezing or cutting figures. PDFs and figures unchanged
+
 ## 2.80.0 (2026-12-04): The app is now called GuardSeva
 
 - GuardSeva everywhere: browser-tab titles, the sidebar (GuardSeva / Admin console or PI portal), the choose-company page, error pages and the Data Upload Excel templates (file names now start with GuardSeva-)

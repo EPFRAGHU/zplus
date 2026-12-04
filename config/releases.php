@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.80.1', 'date' => '2026-12-04 08:54', 'title' => 'Statutory deductions tables lined up', 'type' => 'fix', 'notes' => [
+            'Statutory deductions page: every project table now has the same column widths, so Emp ID, Name, UAN / ESIC IP / PAN, Post, Days and all amount columns line up from one project to the next; amounts are right-aligned in even figures, and the grand total sits in the same columns. On narrower screens the table scrolls sideways instead of squeezing or cutting figures. PDFs and figures unchanged',
+        ]],
         ['version' => '2.80.0', 'date' => '2026-12-04 08:43', 'title' => 'The app is now called GuardSeva', 'type' => 'feature', 'notes' => [
             'GuardSeva everywhere: browser-tab titles, the sidebar (GuardSeva / Admin console or PI portal), the choose-company page, error pages and the Data Upload Excel templates (file names now start with GuardSeva-)',
             'New blue shield logo in the sidebar and as the browser-tab / phone home-screen icon, in place of the red Z+',
