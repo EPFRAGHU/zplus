@@ -10,11 +10,15 @@
   @if($letter && $all->isNotEmpty())
     @php($rsK = fn (int $paise) => inr($paise / 100, true))
     <div class="wo-kpis">
-      <div class="wo-kpi k-blue"><i class="bi bi-people"></i><div><div class="l">Employees in the letter</div><div class="v">{{ $letter['sbi']->count() + $letter['neft']->count() }}</div></div></div>
-      <div class="wo-kpi k-violet"><i class="bi bi-bank2"></i><div><div class="l">SBI accounts ({{ $letter['sbi']->count() }})</div><div class="v" style="font-size:1.2rem">{{ $rsK((int) $letter['sbi']->sum('net')) }}</div></div></div>
-      <div class="wo-kpi k-green"><i class="bi bi-arrow-left-right"></i><div><div class="l">Other banks, NEFT ({{ $letter['neft']->count() }})</div><div class="v" style="font-size:1.2rem">{{ $rsK((int) $letter['neft']->sum('net')) }}</div></div></div>
-      <div class="wo-kpi k-amber"><i class="bi bi-currency-rupee"></i><div><div class="l">Total to be debited</div><div class="v" style="font-size:1.2rem">{{ $rsK($letter['total']) }}</div></div></div>
-      <div class="wo-kpi k-red"><i class="bi bi-exclamation-triangle"></i><div><div class="l">Bank details missing</div><div class="v">{{ $letter['missing']->count() }}</div></div></div>
+      <button type="button" class="wo-kpi k-blue bl-filter active" data-bl-show="all" title="Show all employees"><i class="bi bi-people"></i><div><div class="l">Employees in the letter</div><div class="v">{{ $letter['sbi']->count() + $letter['neft']->count() }}</div></div></button>
+      <button type="button" class="wo-kpi k-violet bl-filter" data-bl-show="sbi" title="Show the SBI list only"><i class="bi bi-bank2"></i><div><div class="l">SBI accounts ({{ $letter['sbi']->count() }})</div><div class="v" style="font-size:1.2rem">{{ $rsK((int) $letter['sbi']->sum('net')) }}</div></div></button>
+      <button type="button" class="wo-kpi k-green bl-filter" data-bl-show="neft" title="Show the NEFT list only"><i class="bi bi-arrow-left-right"></i><div><div class="l">Other banks, NEFT ({{ $letter['neft']->count() }})</div><div class="v" style="font-size:1.2rem">{{ $rsK((int) $letter['neft']->sum('net')) }}</div></div></button>
+      <button type="button" class="wo-kpi k-amber bl-filter" data-bl-show="all" title="Show the total list (SBI + NEFT)"><i class="bi bi-currency-rupee"></i><div><div class="l">Total to be debited</div><div class="v" style="font-size:1.2rem">{{ $rsK($letter['total']) }}</div></div></button>
+      @if($letter['missing']->isNotEmpty())
+        <button type="button" class="wo-kpi k-red bl-filter" data-bl-show="missing" title="Show the staff whose bank details are missing"><i class="bi bi-exclamation-triangle"></i><div><div class="l">Bank details missing</div><div class="v">{{ $letter['missing']->count() }}</div></div></button>
+      @else
+        <div class="wo-kpi k-red"><i class="bi bi-exclamation-triangle"></i><div><div class="l">Bank details missing</div><div class="v">0</div></div></div>
+      @endif
     </div>
   @endif
 
@@ -68,20 +72,22 @@
           <input type="hidden" name="projects[]" value="{{ $s->project_id }}" @disabled(! in_array($s->project_id, $chosen))>
         @endforeach
       </div>
-      <div class="table-responsive"><table class="table align-middle wo-table mb-0">
+      {{-- Clicking a figure box above shows only that list (owner, 4 Dec 2026); display only, the letter and files keep everyone. --}}
+      <div class="px-3 pb-2 small bl-showing" hidden><i class="bi bi-funnel me-1"></i>Showing <b class="bl-showing-what"></b> only (the letter and files still have everyone). <a href="#" class="bl-show-all">Show all</a></div>
+      <div class="table-responsive bl-table"><table class="table align-middle wo-table mb-0">
         <thead><tr><th>Emp ID</th><th>Employee (name as per bank)</th><th>Project</th><th>Bank</th><th>Account no.</th><th>IFSC</th><th class="num">Net salary</th><th>Paid by</th></tr></thead>
         <tbody>
         {{-- SBI accounts first, then other banks by NEFT, as in the letter (owner, 4 Dec 2026). --}}
         @php($bankWait = \App\Services\Approvals\StaffChanges::pendingBank($letter['sbi']->concat($letter['neft'])->concat($letter['missing'])->map(fn ($l) => $l['employee']->id)))
         @foreach(['sbi' => 'A. SBI accounts', 'neft' => 'B. Other banks by NEFT'] as $part => $heading)
           @continue($letter[$part]->isEmpty())
-          <tr class="table-light"><td colspan="8" class="fw-semibold">{{ $heading }} ({{ $letter[$part]->count() }})</td></tr>
+          <tr class="table-light" data-part="{{ $part }}"><td colspan="8" class="fw-semibold">{{ $heading }} ({{ $letter[$part]->count() }})</td></tr>
           @foreach($letter[$part] as $l)
             @php($e = $l['employee'])
             @php($isSbi = $part === 'sbi')
             @php($w = $bankWait[$e->id] ?? [])
             @php($hl = fn (array $fields) => array_intersect_key($w, array_flip($fields)) ? 'bank-pending' : '')
-            <tr><td class="mono">{{ $e->emp_code }}</td><td class="{{ $hl(['account_holder']) }}">{{ $e->account_holder ?: $e->name }}</td><td class="mono small">{{ $l['project']->code }}</td>
+            <tr data-part="{{ $part }}"><td class="mono">{{ $e->emp_code }}</td><td class="{{ $hl(['account_holder']) }}">{{ $e->account_holder ?: $e->name }}</td><td class="mono small">{{ $l['project']->code }}</td>
               <td class="small {{ $hl(['bank_name']) }}">{{ $e->bank_name }}</td><td class="mono {{ $hl(['account_number']) }}">{{ $e->account_number }}</td><td class="mono {{ $hl(['ifsc', 'pay_by_neft']) }}">{{ $isSbi ? ($e->ifsc ?: '—') : $e->ifsc }}</td>
               <td class="num">{{ $rs($l['net']) }}</td>
               <td class="text-nowrap"><span class="badge {{ $isSbi ? 'text-bg-primary' : 'text-bg-secondary' }}">{{ $isSbi ? 'SBI' : 'NEFT' }}</span>
@@ -91,18 +97,18 @@
                   <button type="submit" form="neft-{{ $e->id }}" class="btn btn-sm py-0 px-2 ms-1 {{ $isSbi ? 'wo-btn-blue' : 'btn-outline-secondary' }}"
                     title="{{ $isSbi ? 'IFSC starts with SBIN but the account is with another bank: pay by NEFT' : 'Back to the SBI list' }}" onclick="return confirm('{{ $isSbi ? 'Pay '.$e->emp_code.' by NEFT (account with another bank)?' : 'Pay '.$e->emp_code.' through SBI again?' }}')">{{ $isSbi ? 'Pay by NEFT' : 'SBI' }}</button>
                 @endif @endcan</td></tr>
-            @if($w)<tr class="bank-pending-row"><td></td><td colspan="7" class="pt-0 border-top-0"><x-bank-pending :changes="$w" class="mt-0" /></td></tr>@endif
+            @if($w)<tr class="bank-pending-row" data-part="{{ $part }}"><td></td><td colspan="7" class="pt-0 border-top-0"><x-bank-pending :changes="$w" class="mt-0" /></td></tr>@endif
           @endforeach
         @endforeach
         </tbody>
         <tfoot>
-          <tr><td colspan="6">SBI ({{ $letter['sbi']->count() }})</td><td class="num">{{ $rs((int) $letter['sbi']->sum('net')) }}</td><td></td></tr>
-          <tr><td colspan="6">Other banks by NEFT ({{ $letter['neft']->count() }})</td><td class="num">{{ $rs((int) $letter['neft']->sum('net')) }}</td><td></td></tr>
-          <tr class="fw-bold"><td colspan="6">Total to be debited</td><td class="num">{{ $rs($letter['total']) }}</td><td></td></tr>
+          <tr data-part="sbi"><td colspan="6">SBI ({{ $letter['sbi']->count() }})</td><td class="num">{{ $rs((int) $letter['sbi']->sum('net')) }}</td><td></td></tr>
+          <tr data-part="neft"><td colspan="6">Other banks by NEFT ({{ $letter['neft']->count() }})</td><td class="num">{{ $rs((int) $letter['neft']->sum('net')) }}</td><td></td></tr>
+          <tr class="fw-bold" data-part="total"><td colspan="6">Total to be debited</td><td class="num">{{ $rs($letter['total']) }}</td><td></td></tr>
         </tfoot>
       </table></div>
       @if($letter['missing']->isNotEmpty())
-        <div class="alert alert-danger small m-3"><b>Bank details missing</b> – not in the letter until added on the employee: {{ $letter['missing']->map(fn ($l) => $l['employee']->emp_code.' '.$l['employee']->name.' ('.inr($l['net'] / 100, true).')'.(isset($bankWait[$l['employee']->id]) ? ' – bank details waiting for approval' : ''))->implode('; ') }}</div>
+        <div class="alert alert-danger small m-3 bl-missing"><b>Bank details missing</b> – not in the letter until added on the employee: {{ $letter['missing']->map(fn ($l) => $l['employee']->emp_code.' '.$l['employee']->name.' ('.inr($l['net'] / 100, true).')'.(isset($bankWait[$l['employee']->id]) ? ' – bank details waiting for approval' : ''))->implode('; ') }}</div>
       @endif
       @unless($agency->bank_corp_id && $agency->bank_corp_name && $agency->bank_account_no && $agency->bank_address_code)
         <div class="alert alert-warning small m-3">The NEFT file needs the agency's <b>corporate ID, corporate name, account number and address code</b> (as given by the bank); missing ones stay blank in the file. Add them under <a href="{{ route('agencies.edit', $agency) }}">Agencies → Edit → Bank salary upload</a>.</div>
@@ -123,6 +129,24 @@
         @endif
       @endforeach
     @endcan
+    <script>
+      (() => {
+        const names = {sbi: 'the SBI list', neft: 'the NEFT list', missing: 'staff with bank details missing'};
+        const show = (what) => {
+          document.querySelectorAll('.bl-filter').forEach(b => b.classList.toggle('active', b.dataset.blShow === what));
+          document.querySelectorAll('.bl-table tr[data-part]').forEach(r => {
+            r.hidden = what !== 'all' && r.dataset.part !== what;
+          });
+          const tbl = document.querySelector('.bl-table'); if (tbl) tbl.hidden = what === 'missing';
+          const note = document.querySelector('.bl-showing');
+          if (note) { note.hidden = what === 'all'; note.querySelector('.bl-showing-what').textContent = names[what] || ''; }
+          const miss = document.querySelector('.bl-missing');
+          if (miss) { miss.classList.toggle('bl-flash', what === 'missing'); if (what === 'missing') miss.scrollIntoView({behavior: 'smooth', block: 'center'}); }
+        };
+        document.querySelectorAll('.bl-filter').forEach(b => b.addEventListener('click', () => show(b.dataset.blShow)));
+        document.querySelector('.bl-show-all')?.addEventListener('click', e => { e.preventDefault(); show('all'); });
+      })();
+    </script>
     <div class="modal fade" id="projectsModal" tabindex="-1" aria-labelledby="projectsTitle" aria-hidden="true">
       <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
         <div class="modal-header"><div><h5 class="modal-title" id="projectsTitle"><i class="bi bi-list-check me-2"></i>Projects in the letter</h5>

@@ -294,3 +294,7 @@ input.bank-pending{border-color:#f0b429!important}
 .bl-proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.35rem .9rem}
 .bl-proj{margin:0;padding:.35rem .5rem .35rem 2rem;border:1px solid #e3e8f0;border-radius:.5rem;font-size:.85rem;min-width:0}
 .bl-proj-name{display:block;font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.bl-filter{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:box-shadow .15s,transform .15s}
+button.bl-filter:hover{box-shadow:0 4px 12px rgba(15,23,42,.10);transform:translateY(-1px)}
+button.bl-filter.active{box-shadow:0 0 0 2px var(--k-fg,#1d4ed8)}
+.bl-missing.bl-flash{box-shadow:0 0 0 3px #dc3545}

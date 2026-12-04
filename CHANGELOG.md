@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.86.0 (2026-12-04): Bank Letter: click a figure box to see that list
+
+- Bank Letter: the figure boxes are now clickable. "SBI accounts" shows only the SBI list, "Other banks, NEFT" only the NEFT list, "Employees in the letter" and "Total to be debited" show the whole list again; "Bank details missing" (when not 0) jumps to the staff whose bank details are missing. The chosen box is outlined and a line "Showing … only – Show all" appears above the table
+- Display only: the bank letter PDF/Word, Excel, NEFT and DCR files still have everyone. Amounts unchanged
+
 ## 2.85.3 (2026-12-04): Bank Letter: projects chosen in a pop-up
 
 - Bank Letter: the long list of project names under the buttons is replaced by one short line, "Projects in the letter: all 27 included", with a "Choose projects" button. The tick boxes are in a pop-up (project code, full name below it and on pointing, Tick all / Untick all, Update)

@@ -241,4 +241,14 @@ class NeftFileTest extends TestCase
             ->assertSee('left out: '.$all->first()->project->code)
             ->assertViewHas('chosen', $keep);
     }
+
+    public function test_figure_boxes_filter_the_list_on_the_page(): void
+    {
+        $q = ['agency' => $this->agency->id, 'month' => '2026-10'];
+        $this->actingAs($this->owner)->get(route('bank-letters.index', $q))->assertOk()
+            ->assertSee('data-bl-show="all"', false)->assertSee('data-bl-show="sbi"', false)->assertSee('data-bl-show="neft"', false)
+            ->assertSee('<tr data-part="sbi"><td class="mono">', false)->assertSee('<tr data-part="neft"><td class="mono">', false)
+            ->assertSee('data-part="total"', false)
+            ->assertDontSee('data-bl-show="missing"', false);   // nothing missing: that box is not clickable
+    }
 }

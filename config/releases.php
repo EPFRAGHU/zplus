@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.86.0', 'date' => '2026-12-04 17:19', 'title' => 'Bank Letter: click a figure box to see that list', 'type' => 'feature', 'notes' => [
+            'Bank Letter: the figure boxes are now clickable. "SBI accounts" shows only the SBI list, "Other banks, NEFT" only the NEFT list, "Employees in the letter" and "Total to be debited" show the whole list again; "Bank details missing" (when not 0) jumps to the staff whose bank details are missing. The chosen box is outlined and a line "Showing … only – Show all" appears above the table',
+            'Display only: the bank letter PDF/Word, Excel, NEFT and DCR files still have everyone. Amounts unchanged',
+        ]],
         ['version' => '2.85.3', 'date' => '2026-12-04 17:12', 'title' => 'Bank Letter: projects chosen in a pop-up', 'type' => 'fix', 'notes' => [
             'Bank Letter: the long list of project names under the buttons is replaced by one short line, "Projects in the letter: all 27 included", with a "Choose projects" button. The tick boxes are in a pop-up (project code, full name below it and on pointing, Tick all / Untick all, Update)',
             'When projects are left out the line shows "25 of 27 projects included" and the codes left out. Letter, NEFT / DCR files and amounts unchanged',
