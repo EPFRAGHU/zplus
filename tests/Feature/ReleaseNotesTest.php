@@ -48,6 +48,6 @@ class ReleaseNotesTest extends TestCase
 
     public function test_login_page_shows_the_version(): void
     {
-        $this->get('/login')->assertOk()->assertSee('ZPlus Manpower v'.Release::version());
+        $this->get('/login')->assertOk()->assertSee('GuardSeva v'.Release::version());
     }
 }

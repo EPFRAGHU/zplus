@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.79.0 (2026-12-04): New sign-in page (GuardSeva)
+
+- The sign-in page is redesigned as a split screen: a dark navy panel with the GuardSeva name, "Make your work flow beautifully." and a sample dashboard preview on the left, and the sign-in box on the right ("Welcome back", Email, Password with a show / hide eye, Forgot password?, Sign in). On phones only the sign-in box shows, with a small logo above it
+- The page now says GuardSeva instead of ZPlus Manpower (sign-in page only; the rest of the app is unchanged for now)
+- Sign-in works exactly as before: same address, CSRF protection, per-account lock after 5 wrong passwords, sign-in log, PI and company-choice redirects. The Sign in button can be pressed once only. Still no "remember me" (office PCs are shared); Forgot password explains that the administrator resets passwords, as before
+
 ## 2.78.0 (2026-12-03): Statutory deductions: EPF, ESIC and TDS reports
 
 - New menu Operations → Statutory deductions: choose the month (and agency for both-agency logins), all work orders or one work order, all projects or one project. Tabs EPF / ESIC / TDS list the staff whose deduction is switched on, by work order and project with sub-totals and a grand total
