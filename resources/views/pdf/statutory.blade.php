@@ -6,7 +6,8 @@
   $span = 6;
 @endphp
 <html><head><meta charset="utf-8">@include('pdf._style')
-<style>@page{margin:20px 22px 52px} .grid td,.grid th{padding:3px 4px;font-size:9px} .grid td.n,.grid th.n{text-align:right;white-space:nowrap}
+<style>@page{margin:20px 22px 52px} .grid td,.grid th{padding:3px 4px;font-size:9px}
+  @if($kind === 'epf') .grid td,.grid th{padding:3px 3px;font-size:8.2px} @endif .grid td.n,.grid th.n{text-align:right;white-space:nowrap}
   .grp td{background:#e8eef8;font-weight:bold} .prj td{background:#f5f7fb;font-weight:bold} .sub td{font-weight:bold;border-top:1px solid #888} .miss{color:#c00;font-weight:bold} .grid td.mono{white-space:nowrap}</style></head><body>
 @include('pdf._letterhead-footer')
 @include('pdf._letterhead')

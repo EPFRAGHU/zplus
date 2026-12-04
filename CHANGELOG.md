@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.80.2 (2026-12-04): EPF deduction report in portrait
+
+- Statutory deductions: the EPF report PDF (and Word) is now portrait like the ESIC and TDS reports; its table uses a slightly smaller font so all 11 columns fit the page width. Figures unchanged
+
 ## 2.80.1 (2026-12-04): Statutory deductions tables lined up
 
 - Statutory deductions page: every project table now has the same column widths, so Emp ID, Name, UAN / ESIC IP / PAN, Post, Days and all amount columns line up from one project to the next; amounts are right-aligned in even figures, and the grand total sits in the same columns. On narrower screens the table scrolls sideways instead of squeezing or cutting figures. PDFs and figures unchanged

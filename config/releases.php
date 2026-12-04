@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.80.2', 'date' => '2026-12-04 09:02', 'title' => 'EPF deduction report in portrait', 'type' => 'fix', 'notes' => [
+            'Statutory deductions: the EPF report PDF (and Word) is now portrait like the ESIC and TDS reports; its table uses a slightly smaller font so all 11 columns fit the page width. Figures unchanged',
+        ]],
         ['version' => '2.80.1', 'date' => '2026-12-04 08:54', 'title' => 'Statutory deductions tables lined up', 'type' => 'fix', 'notes' => [
             'Statutory deductions page: every project table now has the same column widths, so Emp ID, Name, UAN / ESIC IP / PAN, Post, Days and all amount columns line up from one project to the next; amounts are right-aligned in even figures, and the grand total sits in the same columns. On narrower screens the table scrolls sideways instead of squeezing or cutting figures. PDFs and figures unchanged',
         ]],

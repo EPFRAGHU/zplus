@@ -41,7 +41,7 @@ class StatutoryReportController extends Controller
         [$f, $data] = $this->data($request, $kind, $report, 'PDF');
 
         return \App\Support\Documents\Document::respond('pdf.statutory', $f + ['kind' => $kind, 'data' => $data], $this->fileName($f, $kind).'.pdf',
-            $kind === 'epf' ? 'landscape' : 'portrait');
+            'portrait');   // all three in portrait (owner, 4 Dec 2026)
     }
 
     public function excel(Request $request, string $kind, StatutoryDeductions $report): StreamedResponse
