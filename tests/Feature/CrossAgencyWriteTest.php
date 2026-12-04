@@ -116,6 +116,7 @@ class CrossAgencyWriteTest extends TestCase
             'add own-agency employee on their post' => fn () => $this->post('/employees', ['emp_code' => 'EMP-NEW2', 'agency_id' => '', 'post_id' => $o['post']->id, 'name' => 'X', 'status' => 'active']),
             'edit their employee' => fn () => $this->put("/employees/{$o['employee']->id}", ['emp_code' => $o['employee']->emp_code, 'agency_id' => $o['agency']->id, 'name' => 'Hacked', 'status' => 'active']),
             'switch EPF on their employee' => fn () => $this->patch("/employees/{$o['employee']->id}/statutory", ['pf_applicable' => '1']),
+            'mark their employee pay by NEFT' => fn () => $this->patch("/employees/{$o['employee']->id}/pay-by-neft", ['pay_by_neft' => '1']),
             'upload document to their employee' => fn () => $this->post("/employees/{$o['employee']->id}/documents", ['type' => 'pan', 'file' => $pdf()]),
             'delete their employee document' => fn () => $this->delete("/documents/{$o['document']->id}"),
             'start a month for their project' => fn () => $this->post('/attendance', ['project_id' => $o['project']->id, 'month' => '2026-11']),

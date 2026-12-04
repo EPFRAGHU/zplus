@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.81.0', 'date' => '2026-12-04 13:24', 'title' => 'Grameen / SBIN accounts by NEFT, bank details missing fixed', 'type' => 'feature', 'notes' => [
+            'Bank Letter: an IFSC starting SBIN0RR (a Grameen bank sponsored by SBI, e.g. SBIN0RRVCGB) is no longer taken as SBI; it goes in the NEFT list and NEFT file with its IFSC, marked "Grameen"',
+            'New "Pay by NEFT" button on the Bank Letter page for any account whose IFSC starts with SBIN but is with another bank (and an "SBI" button to move it back); also a "Pay by NEFT" tick on the employee form. Like other bank changes it waits for the owner\'s approval',
+            'Bank Letter page now lists the SBI accounts first, then the other banks by NEFT, as in the letter',
+            'Employees: "Bank details missing" now counts only staff with no account number, or no IFSC for a bank other than SBI (SBI accounts with account number only are complete); click the card to list exactly those staff',
+        ]],
         ['version' => '2.80.3', 'date' => '2026-12-04 09:38', 'title' => 'Add post only for newly approved projects', 'type' => 'fix', 'notes' => [
             'Posts page: the blue Add post button still opens the window, but a post can now be added there only to a newly approved project: either a project entered in the same window ("New project") or an existing project that has no posts yet. Projects that already have their posts as per the work order are no longer listed, and the app refuses them with a clear message',
             'Vacant places are still filled with Fill on the post; a new designation after a contract amendment is still added on the work order page. The same rule applies to "Add new post" on the employee form. No data changed',

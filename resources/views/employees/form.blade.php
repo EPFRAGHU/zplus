@@ -91,6 +91,9 @@
             :hint="$employee->account_last4 ? 'Saved: '.$employee->maskedAccount().'. Leave blank to keep it.' : 'Digits only'" />
         @endcan
         <x-field name="ifsc" label="IFSC" :value="$employee->ifsc" col="col-md-4" class="mono text-uppercase" hint="11 characters, e.g. CNRB0002957" />
+        <div class="col-md-8"><div class="form-check mt-md-4"><input type="hidden" name="pay_by_neft" value="0">
+          <input class="form-check-input" type="checkbox" name="pay_by_neft" value="1" id="f-pay_by_neft" @checked(old('pay_by_neft', $employee->pay_by_neft))>
+          <label class="form-check-label" for="f-pay_by_neft"><b>Pay by NEFT</b> – the IFSC starts with SBIN but the account is with another bank (e.g. a Grameen bank). IFSCs starting SBIN0RR are taken as NEFT automatically.</label></div></div>
         <x-field name="upi_id" label="UPI ID (optional)" :value="$employee->upi_id" col="col-md-4" class="mono" />
         <div class="col-12"><div class="alert alert-light border small mb-0">Bank account verification and Cashfree payouts arrive in the next update. Changing the account number clears any earlier verification.</div></div>
       </div></div>

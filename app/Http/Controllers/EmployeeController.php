@@ -31,12 +31,12 @@ class EmployeeController extends Controller
                 ->where('name', 'like', "%{$s}%")->orWhere('emp_code', 'like', "%{$s}%")->orWhere('mobile', 'like', "%{$s}%")))
             ->when($request->integer('contract'), fn ($q, $id) => $q->whereHas('post.project', fn ($p) => $p->where('gem_contract_id', $id)))
             ->when($request->integer('project'), fn ($q, $id) => $q->whereHas('post', fn ($p) => $p->where('project_id', $id)))
-            ->when($request->string('bank')->value() === 'problem', fn ($q) => $q->where(fn ($w) => $w->whereNull('ifsc')->orWhereNull('account_last4')));
+            ->when($request->string('bank')->value() === 'problem', fn ($q) => $q->whereIn('id', self::bankMissingIds(clone $q)));
         // Figures and status tabs in the Work Orders style (owner, 23 Nov 2026), counted before the status tab is applied.
         $statusCounts = (clone $filtered)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $figures = ['total' => (int) $statusCounts->sum(), 'active' => (int) ($statusCounts['active'] ?? 0), 'notice' => (int) ($statusCounts['notice'] ?? 0),
             'placed' => (clone $filtered)->whereNotNull('post_id')->count(),
-            'bank' => (clone $filtered)->where(fn ($w) => $w->whereNull('ifsc')->orWhereNull('account_last4'))->count()];
+            'bank' => count(self::bankMissingIds(clone $filtered))];
         $filtered->when($request->string('status')->value(), fn ($q, $s) => $q->where('status', $s));
 
         // One block per agency (ZPS, SWH, ...): sort by agency name, then client, then employee name.
@@ -56,6 +56,16 @@ class EmployeeController extends Controller
         return view('employees.index', ['figures' => $figures, 'statusCounts' => $statusCounts, 'workingAgency' => \App\Support\Agency\AgencyContext::agency(), 'employees' => $employees, 'blockCounts' => $blockCounts, 'carriedAgency' => $carriedAgency, 'clientCounts' => $clientCounts, 'projects' => Project::query()->with('contract')->orderBy('name')->get(),
             'contracts' => GemContract::query()->with('client:id,name,short_code')->orderBy('bid_no')->orderBy('contract_no')->get(['id', 'agency_id', 'client_id', 'bid_no', 'contract_no']),
             'agencies' => Agency::query()->orderBy('name')->get(), 'clients' => Client::query()->with('agency')->orderBy('name')->get()]);
+    }
+
+    /**
+     * Ids of staff whose bank details are really incomplete, by the same rule as the bank letter (owner, 4 Dec 2026):
+     * no account number, or no IFSC for an account outside SBI. SBI staff with account number only are complete.
+     */
+    private static function bankMissingIds($query): array
+    {
+        return $query->get(['id', 'account_last4', 'ifsc', 'bank_name', 'pay_by_neft'])
+            ->reject(fn (Employee $e) => $e->bankComplete())->pluck('id')->all();
     }
 
     public function create(): View
@@ -160,6 +170,25 @@ class EmployeeController extends Controller
             .', TDS '.($employee->tds_applicable ? 'on' : 'off').'.');
     }
 
+    /**
+     * Bank Letter page "NEFT" / "SBI" button (owner, 4 Dec 2026): marks an account whose IFSC starts with SBIN but is with
+     * another bank to be paid by NEFT (or back to SBI). A bank detail, so it waits for the owner like other bank changes.
+     */
+    public function payByNeft(Request $request, Employee $employee): RedirectResponse
+    {
+        Gate::authorize('manage-masters');
+        $on = $request->boolean('pay_by_neft');
+        try {
+            $held = app(\App\Services\Approvals\StaffChanges::class)->update($employee, ['pay_by_neft' => $on], $request->user());
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['approval' => $e->getMessage()]);
+        }
+
+        return back()->with('status', $held
+            ? "{$employee->emp_code} {$employee->name}: pay by ".($on ? 'NEFT' : 'SBI').' sent to the owner for approval; the letter changes once approved.'
+            : "{$employee->emp_code} {$employee->name}: now paid by ".($on ? 'NEFT (other bank)' : 'SBI').'.');
+    }
+
     private function formData(): array
     {
         return [
@@ -212,6 +241,7 @@ class EmployeeController extends Controller
             'account_holder' => ['nullable', 'string', 'max:255'],
             'account_number' => ['nullable', 'regex:/^\d{6,20}$/'],
             'ifsc' => ['nullable', fn ($a, $v, $fail) => Ifsc::isValid($v) || $fail('An IFSC has 11 characters: 4 letters, a zero, then 6 letters or digits.')],
+            'pay_by_neft' => ['nullable', 'boolean'],
             'upi_id' => ['nullable', 'regex:/^[\w.\-]{2,}@[a-zA-Z]{2,}$/'],
             'pan' => ['nullable', 'regex:/^[A-Z]{5}\d{4}[A-Z]$/'],
             'aadhaar' => ['nullable', 'regex:/^\d{12}$/'],
@@ -230,6 +260,9 @@ class EmployeeController extends Controller
                 from: filled($data['joining_date'] ?? null) ? \Carbon\CarbonImmutable::parse($data['joining_date']) : null);
         }
         $data['ifsc'] = Ifsc::normalize($data['ifsc'] ?? null);
+        if ($request->has('pay_by_neft')) {
+            $data['pay_by_neft'] = $request->boolean('pay_by_neft');   // the employee form always sends it (hidden 0)
+        }
         $data['pf_applicable'] = $request->boolean('pf_applicable');
         $data['esic_applicable'] = $request->boolean('esic_applicable');
         if ($request->has('statutory_form')) {

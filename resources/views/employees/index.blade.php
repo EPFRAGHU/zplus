@@ -19,7 +19,8 @@
       <div class="wo-kpi k-green"><i class="bi bi-person-check"></i><div><div class="l">Active</div><div class="v">{{ $figures['active'] }}</div></div></div>
       <div class="wo-kpi k-violet"><i class="bi bi-diagram-3"></i><div><div class="l">Placed on posts</div><div class="v">{{ $figures['placed'] }}</div></div></div>
       <div class="wo-kpi k-amber"><i class="bi bi-hourglass-split"></i><div><div class="l">On notice</div><div class="v">{{ $figures['notice'] }}</div></div></div>
-      <div class="wo-kpi k-red"><i class="bi bi-bank"></i><div><div class="l">Bank details missing</div><div class="v">{{ $figures['bank'] }}</div></div></div>
+      {{-- Click to list exactly these staff (owner, 4 Dec 2026): no account number, or no IFSC outside SBI. --}}
+      <a class="wo-kpi k-red text-decoration-none text-reset" href="{{ route('employees.index', array_merge(request()->except(['bank', 'page']), ['bank' => 'problem'])) }}" title="No account number, or no IFSC for a bank other than SBI. Click to list them."><i class="bi bi-bank"></i><div><div class="l">Bank details missing</div><div class="v">{{ $figures['bank'] }}</div></div></a>
     </div>
 
     <form class="wo-bar" method="get" action="{{ route('employees.index') }}" role="search">
@@ -39,7 +40,7 @@
       <label class="wo-pick"><span>Project:</span>
         <select id="f-project" class="form-select" name="project"><option value="">All projects</option>@foreach($projects as $p)<option value="{{ $p->id }}" data-agency="{{ $p->contract->agency_id }}" data-client="{{ $p->contract->client_id }}" data-contract="{{ $p->gem_contract_id }}" @selected(request('project') == $p->id)>{{ $p->label() }}</option>@endforeach</select></label>
       <label class="wo-pick"><span>Bank details:</span>
-        <select id="f-bank" class="form-select" name="bank"><option value="">Any</option><option value="problem" @selected(request('bank') === 'problem')>Missing account or IFSC</option></select></label>
+        <select id="f-bank" class="form-select" name="bank"><option value="">Any</option><option value="problem" @selected(request('bank') === 'problem')>Bank details missing</option></select></label>
       <div class="wo-search"><i class="bi bi-search"></i><input id="f-q" class="form-control" name="q" value="{{ request('q') }}" placeholder="Search by name, Emp ID or mobile" aria-label="Search"></div>
       <button class="btn wo-btn-primary">Show</button>
       @if(request()->query())<a class="btn btn-link px-1" href="{{ route('employees.index') }}">Clear</a>@endif

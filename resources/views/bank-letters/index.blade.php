@@ -59,12 +59,24 @@
       <div class="table-responsive"><table class="table align-middle wo-table mb-0">
         <thead><tr><th>Emp ID</th><th>Employee (name as per bank)</th><th>Project</th><th>Bank</th><th>Account no.</th><th>IFSC</th><th class="num">Net salary</th><th>Paid by</th></tr></thead>
         <tbody>
-        @foreach($letter['sbi']->concat($letter['neft'])->sortBy(fn ($l) => $l['employee']->emp_code, SORT_NATURAL) as $l)
-          @php($e = $l['employee'])
-          @php($isSbi = \App\Services\Payroll\BankLetter::isSbi($e))
-          <tr><td class="mono">{{ $e->emp_code }}</td><td>{{ $e->account_holder ?: $e->name }}</td><td class="mono small">{{ $l['project']->code }}</td>
-            <td class="small">{{ $e->bank_name }}</td><td class="mono">{{ $e->account_number }}</td><td class="mono">{{ $isSbi ? '—' : $e->ifsc }}</td>
-            <td class="num">{{ $rs($l['net']) }}</td><td><span class="badge {{ $isSbi ? 'text-bg-primary' : 'text-bg-secondary' }}">{{ $isSbi ? 'SBI' : 'NEFT' }}</span></td></tr>
+        {{-- SBI accounts first, then other banks by NEFT, as in the letter (owner, 4 Dec 2026). --}}
+        @foreach(['sbi' => 'A. SBI accounts', 'neft' => 'B. Other banks by NEFT'] as $part => $heading)
+          @continue($letter[$part]->isEmpty())
+          <tr class="table-light"><td colspan="8" class="fw-semibold">{{ $heading }} ({{ $letter[$part]->count() }})</td></tr>
+          @foreach($letter[$part] as $l)
+            @php($e = $l['employee'])
+            @php($isSbi = $part === 'sbi')
+            <tr><td class="mono">{{ $e->emp_code }}</td><td>{{ $e->account_holder ?: $e->name }}</td><td class="mono small">{{ $l['project']->code }}</td>
+              <td class="small">{{ $e->bank_name }}</td><td class="mono">{{ $e->account_number }}</td><td class="mono">{{ $isSbi ? ($e->ifsc ?: '—') : $e->ifsc }}</td>
+              <td class="num">{{ $rs($l['net']) }}</td>
+              <td class="text-nowrap"><span class="badge {{ $isSbi ? 'text-bg-primary' : 'text-bg-secondary' }}">{{ $isSbi ? 'SBI' : 'NEFT' }}</span>
+                @if(! $isSbi && \App\Services\Payroll\BankLetter::isSbiSponsored($e->ifsc))<span class="small text-secondary ms-1" title="IFSC starting SBIN0RR: a Grameen (regional rural) bank sponsored by SBI">Grameen</span>@endif
+                {{-- IFSC starts with SBIN but the account is with another bank: move it to the NEFT file (or back). --}}
+                @can('manage-masters')@if(\App\Services\Payroll\BankLetter::hasSbinIfsc($e) && ! \App\Services\Payroll\BankLetter::isSbiSponsored($e->ifsc))
+                  <button type="submit" form="neft-{{ $e->id }}" class="btn btn-sm py-0 px-2 ms-1 {{ $isSbi ? 'wo-btn-blue' : 'btn-outline-secondary' }}"
+                    title="{{ $isSbi ? 'IFSC starts with SBIN but the account is with another bank: pay by NEFT' : 'Back to the SBI list' }}" onclick="return confirm('{{ $isSbi ? 'Pay '.$e->emp_code.' by NEFT (account with another bank)?' : 'Pay '.$e->emp_code.' through SBI again?' }}')">{{ $isSbi ? 'Pay by NEFT' : 'SBI' }}</button>
+                @endif @endcan</td></tr>
+          @endforeach
         @endforeach
         </tbody>
         <tfoot>
@@ -87,6 +99,14 @@
       'action' => route('bank-letters.signed'), 'hidden' => ['agency' => $agency->id, 'month' => $month->format('Y-m')]])
     <div class="mt-2"><a class="btn wo-btn-line" href="{{ route('month-documents.zip', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}"><i class="bi bi-file-zip me-1"></i>Download all {{ $month->format('M Y') }} PDFs (ZIP)</a>
       <span class="small text-secondary ms-2">Sub-bills, covering letters, tax invoices and this bank letter – sign them together with the DSC token.</span></div>
+    @can('manage-masters')
+      @foreach($letter['sbi']->concat($letter['neft'])->unique(fn ($l) => $l['employee']->id) as $l)
+        @if(\App\Services\Payroll\BankLetter::hasSbinIfsc($l['employee']))
+          <form id="neft-{{ $l['employee']->id }}" method="post" action="{{ route('employees.pay-by-neft', $l['employee']) }}" class="d-none">@csrf @method('PATCH')
+            <input type="hidden" name="pay_by_neft" value="{{ $l['employee']->pay_by_neft ? 0 : 1 }}"></form>
+        @endif
+      @endforeach
+    @endcan
     <form id="pick" method="get" action="{{ route('bank-letters.index') }}"><input type="hidden" name="agency" value="{{ $agency->id }}"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}"></form>
     @endif
   @elseif($agencies->count() > 1)

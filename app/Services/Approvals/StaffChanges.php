@@ -20,10 +20,10 @@ use RuntimeException;
  */
 final class StaffChanges
 {
-    public const WATCHED = ['post_id', 'rate_override', 'bank_name', 'account_holder', 'account_number', 'ifsc', 'pf_applicable', 'esic_applicable', 'tds_applicable'];
+    public const WATCHED = ['post_id', 'rate_override', 'bank_name', 'account_holder', 'account_number', 'ifsc', 'pf_applicable', 'esic_applicable', 'tds_applicable', 'pay_by_neft'];
 
     public const LABELS = ['post_id' => 'Post', 'rate_override' => 'Own rate', 'bank_name' => 'Bank', 'account_holder' => 'Name as per bank',
-        'account_number' => 'Account no.', 'ifsc' => 'IFSC', 'pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS', 'rate' => 'Rate', 'status' => 'Status'];
+        'account_number' => 'Account no.', 'ifsc' => 'IFSC', 'pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS', 'pay_by_neft' => 'Pay by NEFT', 'rate' => 'Rate', 'status' => 'Status'];
 
     public static function applies(): bool
     {
@@ -273,6 +273,9 @@ final class StaffChanges
     {
         $out = ['name' => $employee->name, 'emp_code' => $employee->emp_code];
         foreach (self::WATCHED as $f) {
+            if ($f === 'pay_by_neft' && ! $employee->pay_by_neft) {
+                continue;   // added 4 Dec 2026: left out while off, so requests sent before then still match
+            }
             $out[$f] = self::plain($employee->{$f});
         }
 

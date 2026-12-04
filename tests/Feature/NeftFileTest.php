@@ -119,4 +119,61 @@ class NeftFileTest extends TestCase
         $this->assertTrue($staff[0]->fresh()->bankComplete());
         $this->assertFalse($staff[1]->fresh()->bankComplete());
     }
+    public function test_sbin0rr_grameen_ifsc_goes_by_neft_and_sbi_list_comes_first(): void
+    {
+        $staff = Employee::query()->where('agency_id', $this->agency->id)->whereNotNull('account_number')->orderBy('emp_code')->get();
+        // SBIN0RR…: a Grameen bank sponsored by SBI, not SBI (owner, 4 Dec 2026).
+        $staff[1]->forceFill(['ifsc' => 'SBIN0RRVCGB', 'bank_name' => 'Utkal Grameen Bank'])->save();
+        $this->assertFalse(\App\Services\Payroll\BankLetter::isSbi($staff[1]->fresh()));
+        $this->assertTrue(\App\Services\Payroll\BankLetter::isSbi($staff[0]->fresh()));
+
+        $q = ['agency' => $this->agency->id, 'month' => '2026-10'];
+        $this->actingAs($this->owner)->get(route('bank-letters.index', $q))->assertOk()
+            ->assertSeeInOrder(['A. SBI accounts (1)', $staff[0]->emp_code, 'B. Other banks by NEFT (1)', $staff[1]->emp_code, 'Grameen']);
+        $ws = IOFactory::load($this->get(route('bank-letters.neft-excel', $q))->getFile()->getPathname())->getActiveSheet();
+        $this->assertSame('NEFT', $ws->getCell('E3')->getValue());
+        $this->assertSame('SBIN0RRVCGB', $ws->getCell('I3')->getValue());
+    }
+
+    public function test_pay_by_neft_button_moves_an_sbin_account_to_the_neft_file(): void
+    {
+        $sbi = Employee::query()->where('agency_id', $this->agency->id)->where('ifsc', 'SBIN0000001')->firstOrFail();
+        $q = ['agency' => $this->agency->id, 'month' => '2026-10'];
+        $this->actingAs($this->owner)->get(route('bank-letters.index', $q))->assertSee('Pay by NEFT</button>', false)
+            ->assertSee(route('employees.pay-by-neft', $sbi));
+
+        // Owner approval on: held like any bank change.
+        $this->from(route('bank-letters.index', $q))->patch(route('employees.pay-by-neft', $sbi), ['pay_by_neft' => '1'])
+            ->assertRedirect()->assertSessionHas('status', fn ($m) => str_contains($m, 'sent to the owner for approval'));
+        $this->assertFalse($sbi->fresh()->pay_by_neft);
+        $this->assertDatabaseHas('approvals', ['type' => 'employee_change', 'employee_id' => $sbi->id, 'status' => 'pending']);
+
+        // Without approvals it applies at once and the account moves to NEFT with its IFSC.
+        \App\Models\Approval::query()->where('employee_id', $sbi->id)->delete();
+        config(['approvals.staff' => false]);
+        $this->patch(route('employees.pay-by-neft', $sbi), ['pay_by_neft' => '1'])->assertSessionHas('status', fn ($m) => str_contains($m, 'now paid by NEFT'));
+        $this->assertTrue($sbi->fresh()->pay_by_neft);
+        $this->assertFalse(\App\Services\Payroll\BankLetter::isSbi($sbi->fresh()));
+        $this->get(route('bank-letters.index', $q))->assertSee('B. Other banks by NEFT (2)')->assertDontSee('A. SBI accounts');
+
+        $this->actingAs(User::factory()->create(['role' => 'supervisor']))->patch(route('employees.pay-by-neft', $sbi), ['pay_by_neft' => '0'])->assertForbidden();
+    }
+
+    public function test_bank_details_missing_card_counts_and_lists_the_same_staff(): void
+    {
+        $all = Employee::query()->where('agency_id', $this->agency->id)->orderBy('emp_code')->get();
+        // SBI with account number only is complete (v2.70.5); another bank without IFSC is not.
+        $all[0]->forceFill(['ifsc' => null, 'bank_name' => 'State Bank of India'])->save();
+        $all[1]->forceFill(['ifsc' => null, 'bank_name' => 'Canara Bank'])->save();
+        $missing = Employee::query()->get()->reject->bankComplete();
+        $this->assertTrue($missing->contains('id', $all[1]->id));
+        $this->assertFalse($missing->contains('id', $all[0]->id));
+
+        $page = $this->actingAs($this->owner)->get('/employees')->assertOk()
+            ->assertSee('<div class="l">Bank details missing</div><div class="v">'.$missing->count().'</div>', false)
+            ->assertSee('bank=problem');
+        $list = $this->get('/employees?bank=problem')->assertOk()
+            ->assertSee('<div class="l">Bank details missing</div><div class="v">'.$missing->count().'</div>', false)
+            ->assertSee($all[1]->name)->assertDontSee('>'.$all[0]->name.'<', false);
+    }
 }

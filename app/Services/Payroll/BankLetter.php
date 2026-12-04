@@ -38,13 +38,31 @@ final class BankLetter
      */
     public static function isSbi($employee): bool
     {
+        if ($employee->pay_by_neft ?? false) {
+            return false;   // marked "Pay by NEFT": IFSC starts with SBIN but the account is with another bank (owner, 4 Dec 2026)
+        }
         $ifsc = strtoupper(trim((string) $employee->ifsc));
         if ($ifsc !== '') {
-            return str_starts_with($ifsc, 'SBIN');
+            return str_starts_with($ifsc, 'SBIN') && ! self::isSbiSponsored($ifsc);
         }
         $bank = strtoupper(trim((string) $employee->bank_name));
 
         return $bank === '' || str_contains($bank, 'STATE BANK OF INDIA') || preg_match('/\bSBI\b/', $bank) === 1;
+    }
+
+    /**
+     * SBIN0RR…: IFSC of a regional rural (Grameen) bank sponsored by SBI, e.g. SBIN0RRVCGB. Not an SBI account, so it is
+     * paid by NEFT with its IFSC (owner, 4 Dec 2026).
+     */
+    public static function isSbiSponsored(?string $ifsc): bool
+    {
+        return str_starts_with(strtoupper(trim((string) $ifsc)), 'SBIN0RR');
+    }
+
+    /** IFSC starts with SBIN: the row where "Pay by NEFT" may be needed (another bank using an SBIN code). */
+    public static function hasSbinIfsc($employee): bool
+    {
+        return str_starts_with(strtoupper(trim((string) $employee->ifsc)), 'SBIN');
     }
 
     /** Can be paid: an account number, and an IFSC unless it is an SBI account (another bank cannot be paid without one). */
