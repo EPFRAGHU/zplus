@@ -238,4 +238,27 @@ class PaymentReceiptTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'accounts', 'agency_id' => $swh->id]))
             ->get(route('payments.create', ['contract' => $this->contract->id]))->assertNotFound();
     }
+
+    public function test_figure_boxes_open_the_matching_list(): void
+    {
+        $bills = $this->bills();
+        $this->actingAs($this->accounts);
+        $this->enter($this->lines([$bills[0]]), ['utr_no' => 'APPROVEDUTR1'])->assertSessionHasNoErrors();
+        $this->enter($this->lines([$bills[1]]), ['utr_no' => 'WAITINGUTR2', 'credit_date' => '2025-01-10', 'transfer_date' => '2025-01-09'])->assertSessionHasNoErrors();
+        $this->actingAs($this->owner)->post(route('payments.approve', PaymentReceipt::query()->where('utr_no', 'APPROVEDUTR1')->firstOrFail()))->assertSessionHasNoErrors();
+
+        $q = ['from' => '2026-11-01', 'to' => '2026-11-30'];
+        $page = $this->get(route('payments.index', $q))->assertOk();
+        foreach ([['tab' => 'receipts', 'status' => 'approved'], ['tab' => 'tds'], ['tab' => 'outstanding'], ['tab' => 'receipts', 'status' => 'pending']] as $go) {
+            $page->assertSee(e(route('payments.index', array_merge($q, $go))), false);
+        }
+
+        // Approved box: only approved payments.
+        $this->get(route('payments.index', $q + ['status' => 'approved']))->assertOk()->assertSee('APPROVEDUTR1')->assertDontSee('WAITINGUTR2')->assertSee('Approved payments only');
+        // Waiting box: every waiting payment, even one credited outside the dates shown, matching the count.
+        $this->get(route('payments.index', $q + ['status' => 'pending']))->assertOk()->assertSee('WAITINGUTR2')->assertDontSee('APPROVEDUTR1')
+            ->assertSee('Payments waiting for approval')->assertViewHas('kpi', fn ($k) => $k['waiting'] === 1);
+        // Unknown status is ignored.
+        $this->get(route('payments.index', $q + ['status' => 'bogus']))->assertOk()->assertSee('APPROVEDUTR1');
+    }
 }

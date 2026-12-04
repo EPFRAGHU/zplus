@@ -38,10 +38,12 @@ class PaymentReceiptController extends Controller
         $approvedLines = $receipts->where('status', 'approved')->flatMap->lines;
 
         return view('payments.index', $f + [
-            'receipts' => $receipts,
+            'allReceipts' => $receipts,
+            'receipts' => $this->byStatus($receipts, $f, $reports),
             'outstanding' => $reports->outstanding($f['contract']?->id),
             'tds' => $f['tab'] === 'tds' ? $reports->tds($f['from'], $f['to'], $f['contract']?->id, $request->boolean('pending')) : collect(),
-            'kpi' => PaymentReports::lineTotals($approvedLines) + ['waiting' => PaymentReceipt::query()->where('status', 'pending')->count()],
+            'kpi' => PaymentReports::lineTotals($approvedLines) + ['waiting' => PaymentReceipt::query()->where('status', 'pending')
+                ->when($f['contract'], fn ($q, $c) => $q->where('gem_contract_id', $c->id))->count()],
             'contracts' => GemContract::query()->with('client:id,name,short_code', 'agency:id,code')->orderBy('contract_no')->get(['id', 'contract_no', 'agency_id', 'client_id']),
             'tabs' => self::TABS,
         ]);
@@ -160,7 +162,7 @@ class PaymentReceiptController extends Controller
         abort_unless(isset(self::TABS[$tab]) && in_array($format, ['xlsx', 'pdf'], true), 404);
         $f = $this->filters($request);
         $data = match ($tab) {
-            'receipts' => $reports->receipts($f['from'], $f['to'], $f['contract']?->id),
+            'receipts' => $this->byStatus($reports->receipts($f['from'], $f['to'], $f['contract']?->id), $f, $reports),
             'outstanding' => $reports->outstanding($f['contract']?->id),
             'tds' => $reports->tds($f['from'], $f['to'], $f['contract']?->id, $request->boolean('pending')),
         };
@@ -299,6 +301,20 @@ class PaymentReceiptController extends Controller
         $tab = isset(self::TABS[$request->input('tab')]) ? $request->input('tab') : 'receipts';
 
         return ['tab' => $tab, 'from' => $date('from', $fyFrom), 'to' => $date('to', $fyTo),
-            'contract' => $request->integer('contract') ? GemContract::query()->findOrFail($request->integer('contract')) : null];
+            'contract' => $request->integer('contract') ? GemContract::query()->findOrFail($request->integer('contract')) : null,
+            'status' => isset(PaymentReceipt::STATUSES[$request->input('status')]) ? $request->input('status') : null];
+    }
+
+    /**
+     * Receipts tab narrowed by status (figure boxes, owner 4 Dec 2026). "Waiting for approval" lists every
+     * waiting payment whatever its credit date, so the list matches the figure box.
+     */
+    private function byStatus(\Illuminate\Support\Collection $receipts, array $f, PaymentReports $reports): \Illuminate\Support\Collection
+    {
+        if ($f['status'] === 'pending') {
+            return $reports->receipts(CarbonImmutable::create(2000), CarbonImmutable::today()->addYears(5), $f['contract']?->id)->where('status', 'pending')->values();
+        }
+
+        return $f['status'] ? $receipts->where('status', $f['status'])->values() : $receipts;
     }
 }

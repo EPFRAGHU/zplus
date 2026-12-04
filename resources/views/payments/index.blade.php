@@ -1,7 +1,9 @@
 <x-layouts.app title="Payments received" crumb="Billing / <span class='text-danger'>Payments received</span>" :quiet-title="true">
   @php
     $money = fn ($v) => inr((float) $v, true);
-    $q = fn (array $extra = []) => array_filter(array_merge(['tab' => $tab, 'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id, 'pending' => request('pending') ? 1 : null], $extra));
+    $q = fn (array $extra = []) => array_filter(array_merge(['tab' => $tab, 'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id, 'pending' => request('pending') ? 1 : null, 'status' => $tab === 'receipts' ? $status : null], $extra));
+    $box = fn (array $go) => route('payments.index', array_filter(array_merge(['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id], $go)));
+    $on = fn (string $t, ?string $st = null) => $tab === $t && $status === $st ? ' active' : '';
     $gstTds = (float) $kpi['tds_cgst'] + (float) $kpi['tds_sgst'] + (float) $kpi['tds_igst'];
   @endphp
   <div class="wo">
@@ -16,18 +18,20 @@
     @error('receipt')<div class="alert alert-danger small">{{ $message }}</div>@enderror
 
     <div class="wo-kpis">
-      <div class="wo-kpi k-green"><i class="bi bi-bank"></i><div><div class="l">Received (approved)</div><div class="v" style="font-size:1.2rem">{{ $money($kpi['received']) }}</div></div></div>
-      <div class="wo-kpi k-blue"><i class="bi bi-percent"></i><div><div class="l">TDS (income tax)</div><div class="v" style="font-size:1.2rem">{{ $money($kpi['tds_it']) }}</div></div></div>
-      <div class="wo-kpi k-violet"><i class="bi bi-receipt-cutoff"></i><div><div class="l">GST TDS</div><div class="v" style="font-size:1.2rem">{{ $money($gstTds) }}</div></div></div>
-      <div class="wo-kpi k-red"><i class="bi bi-hourglass-split"></i><div><div class="l">Outstanding now</div><div class="v" style="font-size:1.2rem">{{ $money($outstanding['total']['due']) }}</div></div></div>
-      <div class="wo-kpi k-amber"><i class="bi bi-person-check"></i><div><div class="l">Waiting for approval</div><div class="v">{{ $kpi['waiting'] }}</div></div></div>
+      {{-- Figure boxes open the matching list (owner, 4 Dec 2026). --}}
+      <a class="wo-kpi k-green kpi-link{{ $on('receipts', 'approved') }}" href="{{ $box(['tab' => 'receipts', 'status' => 'approved']) }}" title="Show the approved payments"><i class="bi bi-bank"></i><div><div class="l">Received (approved)</div><div class="v" style="font-size:1.2rem">{{ $money($kpi['received']) }}</div></div></a>
+      <a class="wo-kpi k-blue kpi-link{{ $on('tds') }}" href="{{ $box(['tab' => 'tds']) }}" title="Show the TDS deducted, bill by bill"><i class="bi bi-percent"></i><div><div class="l">TDS (income tax)</div><div class="v" style="font-size:1.2rem">{{ $money($kpi['tds_it']) }}</div></div></a>
+      <a class="wo-kpi k-violet kpi-link{{ $on('tds') }}" href="{{ $box(['tab' => 'tds']) }}" title="Show the GST TDS deducted, bill by bill"><i class="bi bi-receipt-cutoff"></i><div><div class="l">GST TDS</div><div class="v" style="font-size:1.2rem">{{ $money($gstTds) }}</div></div></a>
+      <a class="wo-kpi k-red kpi-link{{ $on('outstanding') }}" href="{{ $box(['tab' => 'outstanding']) }}" title="Show the sub-bills not yet paid in full"><i class="bi bi-hourglass-split"></i><div><div class="l">Outstanding now</div><div class="v" style="font-size:1.2rem">{{ $money($outstanding['total']['due']) }}</div></div></a>
+      <a class="wo-kpi k-amber kpi-link{{ $on('receipts', 'pending') }}" href="{{ $box(['tab' => 'receipts', 'status' => 'pending']) }}" title="Show the payments waiting for approval"><i class="bi bi-person-check"></i><div><div class="l">Waiting for approval</div><div class="v">{{ $kpi['waiting'] }}</div></div></a>
     </div>
 
     <form class="wo-bar" method="get" action="{{ route('payments.index') }}">
       <input type="hidden" name="tab" value="{{ $tab }}">
+      @if($tab === 'receipts' && $status)<input type="hidden" name="status" value="{{ $status }}">@endif
       <nav class="wo-tabs" aria-label="Payments">
         @foreach($tabs as $k => $label)
-          <a href="{{ route('payments.index', $q(['tab' => $k])) }}" @class(['on' => $tab === $k])>{{ $label }}@if($k === 'outstanding') ({{ $outstanding['rows']->count() }})@elseif($k === 'receipts') ({{ $receipts->count() }})@endif</a>
+          <a href="{{ route('payments.index', $q(['tab' => $k, 'status' => null])) }}" @class(['on' => $tab === $k])>{{ $label }}@if($k === 'outstanding') ({{ $outstanding['rows']->count() }})@elseif($k === 'receipts') ({{ $allReceipts->count() }})@endif</a>
         @endforeach
       </nav>
       @if($tab !== 'outstanding')
@@ -46,7 +50,8 @@
     </form>
     <p class="small text-secondary mb-2">
       @if($tab === 'outstanding') Sub-bills submitted to the client and not yet paid in full, as on today (by bill date).
-      @else Credited {{ $from->format('d M Y') }} – {{ $to->format('d M Y') }} (default: this financial year). Totals count approved payments only. @endif
+      @elseif($tab === 'receipts' && $status === 'pending') <b>Payments waiting for approval</b> (any credit date). <a href="{{ route('payments.index', $q(['status' => null])) }}">Show all payments</a>
+      @else @if($tab === 'receipts' && $status === 'approved')<b>Approved payments only.</b> <a href="{{ route('payments.index', $q(['status' => null])) }}">Show all payments</a> · @endif Credited {{ $from->format('d M Y') }} – {{ $to->format('d M Y') }} (default: this financial year). Totals count approved payments only. @endif
     </p>
 
     @if($tab === 'receipts')

@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.87.0', 'date' => '2026-12-04 17:43', 'title' => 'Payments received: click a figure box to see those records', 'type' => 'feature', 'notes' => [
+            'Payments received: the figure boxes are now clickable. "Received (approved)" shows the approved payments only, "TDS (income tax)" and "GST TDS" open the TDS & GST TDS tab, "Outstanding now" opens the Outstanding tab, and "Waiting for approval" lists every payment waiting for a Super Admin (any credit date, so the list matches the count). The chosen box is outlined; "Show all payments" goes back',
+            'When a work order is chosen, "Waiting for approval" now counts only that work order\'s payments (before: all). Amounts and approvals unchanged; Excel / PDF follow the list shown',
+        ]],
         ['version' => '2.86.0', 'date' => '2026-12-04 17:19', 'title' => 'Bank Letter: click a figure box to see that list', 'type' => 'feature', 'notes' => [
             'Bank Letter: the figure boxes are now clickable. "SBI accounts" shows only the SBI list, "Other banks, NEFT" only the NEFT list, "Employees in the letter" and "Total to be debited" show the whole list again; "Bank details missing" (when not 0) jumps to the staff whose bank details are missing. The chosen box is outlined and a line "Showing … only – Show all" appears above the table',
             'Display only: the bank letter PDF/Word, Excel, NEFT and DCR files still have everyone. Amounts unchanged',
