@@ -47,6 +47,12 @@ final class QuickPostCreator
                 if ((int) $project->gem_contract_id !== (int) $contract->id) {
                     throw ValidationException::withMessages(['project_id' => 'This project is under a different GeM contract.']);
                 }
+                // A project's designations come from the work order (owner, 4 Dec 2026): this window adds posts only to a
+                // newly approved project that has none yet. A designation added by a contract amendment goes on the work order page.
+                if ($project->posts()->exists()) {
+                    throw ValidationException::withMessages(['project_id' => 'Project '.$project->code.' already has its posts as per the work order, so no new post can be added here. '
+                        .'Vacant places: use Fill on the post. A new designation after a contract amendment: open the work order and use Add post there.']);
+                }
             }
 
             return $project->posts()->create([

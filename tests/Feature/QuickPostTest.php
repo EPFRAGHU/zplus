@@ -42,20 +42,40 @@ class QuickPostTest extends TestCase
         $this->assertStringContainsString('GEMC-511687702194133 · Snakebite · PTS-III', $res->json('post.label'));
     }
 
-    public function test_add_post_to_an_existing_contract_and_project(): void
+    public function test_add_post_to_an_existing_project_only_while_it_has_no_posts(): void
     {
         $this->seed(DemoSeeder::class);
         $admin = User::factory()->create(['role' => 'admin']);
         $contract = GemContract::query()->firstOrFail();
         $project = $contract->projects()->firstOrFail();
-
-        $this->actingAs($admin)->postJson('/posts/quick', [
+        $fresh = $contract->projects()->create(['name' => 'Newly Approved', 'code' => 'NEWAPP', 'pi_name' => 'Dr. New']);
+        $send = fn ($p) => $this->actingAs($admin)->postJson('/posts/quick', [
             'agency_id' => $contract->agency_id, 'client_id' => $contract->client_id,
             'contract_mode' => 'existing', 'gem_contract_id' => $contract->id,
-            'project_mode' => 'existing', 'project_id' => $project->id,
+            'project_mode' => 'existing', 'project_id' => $p->id,
             'designation' => 'Data Entry Operator', 'sanctioned_qty' => 1, 'rate' => 20000,
-        ])->assertCreated();
-        $this->assertSame(3, $project->posts()->count());
+        ]);
+
+        // The project already has its posts as per the work order (owner, 4 Dec 2026): refused, nothing saved.
+        $send($project)->assertStatus(422)->assertJsonValidationErrors(['project_id' => 'already has its posts as per the work order']);
+        $this->assertSame(2, $project->posts()->count());
+
+        // A newly approved project without posts: allowed.
+        $send($fresh)->assertCreated();
+        $this->assertSame(1, $fresh->posts()->count());
+    }
+
+    public function test_add_post_window_lists_only_projects_without_posts(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $contract = GemContract::query()->firstOrFail();
+        $contract->projects()->create(['name' => 'Newly Approved', 'code' => 'NEWAPP']);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/posts')->assertOk()
+            ->assertSee('Add post</button>', false)   // top button stays clickable
+            ->assertSee('Newly Approved (no posts yet)')
+            ->assertSee('Use this only for a <b>newly approved project</b>', false)
+            ->assertDontSee('MPH · Dr. S. Kanungo (no posts yet)');
     }
 
     public function test_mismatched_contract_and_missing_fields_are_explained(): void

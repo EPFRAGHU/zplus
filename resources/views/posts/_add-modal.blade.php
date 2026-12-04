@@ -9,6 +9,9 @@
       </div>
       <div class="modal-body">
         <div class="alert alert-danger small py-2" id="qa-errors" hidden></div>
+        {{-- Owner, 4 Dec 2026: the button stays, but posts are added here only for a newly approved project (one without posts yet). --}}
+        <div class="alert alert-info small py-2 d-flex gap-2"><i class="bi bi-info-circle"></i><span>Use this only for a <b>newly approved project</b>: its posts are entered here once, as per the work order.
+          Projects that already have their posts are not listed. To add staff to a vacant place use <b>Fill</b> on the post; a new designation after a contract amendment is added on the work order page.</span></div>
         <div class="row g-3">
           <div class="col-md-6"><label class="form-label small fw-semibold text-secondary mb-1" for="qa-agency">Agency *</label>
             <select class="form-select" id="qa-agency" name="agency_id" required><option value="">Choose agency</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencies->count() === 1)>{{ $a->name }} ({{ $a->code }})</option>@endforeach</select></div>
@@ -32,11 +35,12 @@
 
           <div class="col-12"><hr class="my-1"><div class="d-flex gap-3 align-items-center flex-wrap">
             <span class="small fw-semibold">Project</span>
-            <div class="form-check form-check-inline m-0"><input class="form-check-input" type="radio" name="project_mode" id="qa-pm-existing" value="existing" checked><label class="form-check-label small" for="qa-pm-existing">Existing project</label></div>
+            <div class="form-check form-check-inline m-0"><input class="form-check-input" type="radio" name="project_mode" id="qa-pm-existing" value="existing" checked><label class="form-check-label small" for="qa-pm-existing">Existing project without posts</label></div>
             <div class="form-check form-check-inline m-0"><input class="form-check-input" type="radio" name="project_mode" id="qa-pm-new" value="new"><label class="form-check-label small" for="qa-pm-new">New project</label></div>
           </div></div>
           <div class="col-12" id="qa-project-existing"><select class="form-select" id="qa-project" name="project_id" aria-label="Project"><option value="">Choose project</option>
-            @foreach($pickProjects as $p)<option value="{{ $p->id }}" data-contract="{{ $p->gem_contract_id }}">{{ $p->name }}{{ $p->pi_name ? ' · '.$p->pi_name : '' }}</option>@endforeach</select></div>
+            @foreach($pickProjects->where('posts_count', 0) as $p)<option value="{{ $p->id }}" data-contract="{{ $p->gem_contract_id }}">{{ $p->name }}{{ $p->pi_name ? ' · '.$p->pi_name : '' }} (no posts yet)</option>@endforeach</select></div>
+          <div class="col-12 form-text mt-0" id="qa-no-projects" hidden>All projects of this work order already have their posts as per the work order. If a new project has been approved, enter it under "New project".</div>
           <div class="col-12" id="qa-project-new" hidden><div class="row g-2">
             <div class="col-md-5"><input class="form-control" name="project_name" id="qa-pname" placeholder="Project name, e.g. MPH" aria-label="Project name"></div>
             <div class="col-md-3"><input class="form-control mono" name="project_code" maxlength="20" placeholder="Short project name, e.g. MPH" aria-label="Short project name"></div>
@@ -84,6 +88,7 @@
     $('qa-contract-existing').hidden = newContract; $('qa-contract-new').hidden = !newContract;
     const projects = newContract ? 0 : narrow(project, o => !!contract.value && o.dataset.contract === contract.value);
     $('qa-pm-existing').disabled = newContract || (!!contract.value && projects === 0);
+    $('qa-no-projects').hidden = !(contract.value && !newContract && projects === 0);
     if ($('qa-pm-existing').disabled) setMode('project_mode', 'new');
     const newProject = mode('project_mode') === 'new';
     $('qa-project-existing').hidden = newProject; $('qa-project-new').hidden = !newProject;

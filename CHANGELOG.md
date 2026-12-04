@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.80.3 (2026-12-04): Add post only for newly approved projects
+
+- Posts page: the blue Add post button still opens the window, but a post can now be added there only to a newly approved project: either a project entered in the same window ("New project") or an existing project that has no posts yet. Projects that already have their posts as per the work order are no longer listed, and the app refuses them with a clear message
+- Vacant places are still filled with Fill on the post; a new designation after a contract amendment is still added on the work order page. The same rule applies to "Add new post" on the employee form. No data changed
+
 ## 2.80.2 (2026-12-04): EPF deduction report in portrait
 
 - Statutory deductions: the EPF report PDF (and Word) is now portrait like the ESIC and TDS reports; its table uses a slightly smaller font so all 11 columns fit the page width. Figures unchanged
