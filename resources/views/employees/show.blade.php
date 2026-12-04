@@ -43,7 +43,7 @@
         <div class="col-md-6"><div class="small fw-semibold text-uppercase text-secondary mb-2" style="letter-spacing:.05em">Bank &amp; personal</div>
         <dl class="row small mb-0">
           <dt class="col-sm-4 text-secondary fw-normal">Mobile</dt><dd class="col-sm-8">{{ $employee->mobile ?? '—' }}</dd>
-          <dt class="col-sm-4 text-secondary fw-normal">Bank</dt><dd class="col-sm-8">{{ $employee->bank_name ?? '—' }} <span class="mono">{{ $employee->maskedAccount() }}</span> <span class="mono">{{ $employee->ifsc }}</span>
+          <dt class="col-sm-4 text-secondary fw-normal">Bank</dt><dd class="col-sm-8">{{ $employee->bank_name ?? '—' }} <span class="mono">{{ $employee->maskedAccount() }}</span><x-show-account :employee="$employee" /> <span class="mono">{{ $employee->ifsc }}</span>
             @if(! $employee->bankComplete())<span class="badge text-bg-danger">Incomplete</span>@endif</dd>
           <dt class="col-sm-4 text-secondary fw-normal">PAN</dt><dd class="col-sm-8 mono">{{ (auth()->user()->can('view-bank-details') ? $employee->pan : $employee->maskedPan()) ?? '—' }}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">Aadhaar</dt><dd class="col-sm-8 mono">{{ $employee->aadhaar_last4 ? 'XXXX XXXX '.$employee->aadhaar_last4 : '—' }}</dd>

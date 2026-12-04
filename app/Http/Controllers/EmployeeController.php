@@ -10,8 +10,10 @@ use App\Models\GemContract;
 use App\Models\GeneratedDocument;
 use App\Models\Post;
 use App\Models\Project;
+use App\Support\Activity\Activity;
 use App\Support\AmountInWords;
 use App\Support\Ifsc;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -168,6 +170,16 @@ class EmployeeController extends Controller
 
         return back()->with('status', "{$employee->name}: EPF ".($employee->pf_applicable ? 'on' : 'off').', ESIC '.($employee->esic_applicable ? 'on' : 'off')
             .', TDS '.($employee->tds_applicable ? 'on' : 'off').'.');
+    }
+
+    /** "Show" button: the full account number for those who may see bank details; each reveal is logged (owner, 4 Dec 2026). */
+    public function accountNumber(Employee $employee): JsonResponse
+    {
+        Gate::authorize('view-bank-details');
+        abort_unless(filled($employee->account_number), 404);
+        Activity::log('viewed', $employee, [], 'Full bank account number shown', section: 'Employee', label: $employee->emp_code);
+
+        return response()->json(['account_number' => $employee->account_number]);   // NoStoreWhenSignedIn already sends no-store
     }
 
     /**

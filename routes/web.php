@@ -105,6 +105,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::resource('employees', EmployeeController::class)->except(['destroy']);
     Route::post('employees/{employee}/send-for-approval', [EmployeeController::class, 'sendForApproval'])->name('employees.send-for-approval');
     Route::patch('employees/{employee}/statutory', [EmployeeController::class, 'statutory'])->name('employees.statutory');
+    Route::post('employees/{employee}/account-number', [EmployeeController::class, 'accountNumber'])->name('employees.account-number');
     Route::patch('employees/{employee}/pay-by-neft', [EmployeeController::class, 'payByNeft'])->name('employees.pay-by-neft');
     Route::get('employees/{employee}/appointment-letter', [EmployeeController::class, 'appointmentLetter'])->name('employees.appointment-letter');
     Route::post('employees/{employee}/documents', [EmployeeDocumentController::class, 'store'])->name('employees.documents.store');

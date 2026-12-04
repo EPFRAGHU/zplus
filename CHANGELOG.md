@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.82.0 (2026-12-04): Show the full bank account number on click
+
+- Employee edit form and employee page: a small "Show" button next to the saved account number (••••1234) shows the full number on click, and "Hide" masks it again. Only for logins allowed to see bank details (Super Admins / Accounts); other logins and the other agency cannot get it
+- The number is fetched only when clicked (never left in the page or the form box), is not kept by the browser, and every click is recorded in the Activity log (without the number). Saving the form still keeps the stored number when the box is left blank
+
 ## 2.81.0 (2026-12-04): Grameen / SBIN accounts by NEFT, bank details missing fixed
 
 - Bank Letter: an IFSC starting SBIN0RR (a Grameen bank sponsored by SBI, e.g. SBIN0RRVCGB) is no longer taken as SBI; it goes in the NEFT list and NEFT file with its IFSC, marked "Grameen"

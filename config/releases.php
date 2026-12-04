@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.82.0', 'date' => '2026-12-04 13:29', 'title' => 'Show the full bank account number on click', 'type' => 'feature', 'notes' => [
+            'Employee edit form and employee page: a small "Show" button next to the saved account number (••••1234) shows the full number on click, and "Hide" masks it again. Only for logins allowed to see bank details (Super Admins / Accounts); other logins and the other agency cannot get it',
+            'The number is fetched only when clicked (never left in the page or the form box), is not kept by the browser, and every click is recorded in the Activity log (without the number). Saving the form still keeps the stored number when the box is left blank',
+        ]],
         ['version' => '2.81.0', 'date' => '2026-12-04 13:24', 'title' => 'Grameen / SBIN accounts by NEFT, bank details missing fixed', 'type' => 'feature', 'notes' => [
             'Bank Letter: an IFSC starting SBIN0RR (a Grameen bank sponsored by SBI, e.g. SBIN0RRVCGB) is no longer taken as SBI; it goes in the NEFT list and NEFT file with its IFSC, marked "Grameen"',
             'New "Pay by NEFT" button on the Bank Letter page for any account whose IFSC starts with SBIN but is with another bank (and an "SBI" button to move it back); also a "Pay by NEFT" tick on the employee form. Like other bank changes it waits for the owner\'s approval',

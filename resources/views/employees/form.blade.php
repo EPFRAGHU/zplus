@@ -89,6 +89,7 @@
         @can('view-bank-details')
           <x-field name="account_number" label="Account number" value="" col="col-md-4" class="mono" autocomplete="off"
             :hint="$employee->account_last4 ? 'Saved: '.$employee->maskedAccount().'. Leave blank to keep it.' : 'Digits only'" />
+          @if($employee->account_last4)<div class="col-12 mt-0 small"><x-show-account :employee="$employee" /></div>@endif
         @endcan
         <x-field name="ifsc" label="IFSC" :value="$employee->ifsc" col="col-md-4" class="mono text-uppercase" hint="11 characters, e.g. CNRB0002957" />
         <div class="col-md-8"><div class="form-check mt-md-4"><input type="hidden" name="pay_by_neft" value="0">
