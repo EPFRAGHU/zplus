@@ -52,21 +52,19 @@ class NeftFileTest extends TestCase
         $data = $letter->build($this->agency, \Carbon\CarbonImmutable::parse('2026-10-01'), $letter->sheets($this->agency, \Carbon\CarbonImmutable::parse('2026-10-01'))[0]);
         $this->assertSame(2, $data['sbi']->count() + $data['neft']->count(), 'only staff with bank details');
 
-        // SBI: DCR, no IFSC, account as a number like the sample.
-        $this->assertSame([1, 123456, 'ZPSS', 10000000001, 'DCR', 'TEST PERSON ONE', 20000000001], array_slice($ws->rangeToArray('A2:L2', null, false, false)[0], 0, 7));
-        $this->assertNull($ws->getCell('I2')->getValue());
+        // NEFT accounts only (owner, 4 Dec 2026): the SBI account is not in the file, it is paid through the letter.
+        $this->assertSame([1, 123456, 'ZPSS', 10000000001, 'NEFT', 'TEST PERSON TWO'], array_slice($ws->rangeToArray('A2:L2', null, false, false)[0], 0, 6));
+        $this->assertSame('012345678901234567', $ws->getCell('G2')->getValue(), 'an 18-digit account with a leading zero stays exact as text');
+        $this->assertSame('CNRB0000002', $ws->getCell('I2')->getValue());
         $this->assertSame(['SAL OCT 2026', 'INR', 'BBSR'], [$ws->getCell('J2')->getValue(), $ws->getCell('K2')->getValue(), $ws->getCell('L2')->getValue()]);
-        $this->assertSame((int) round($data['sbi']->first()['net'] / 100), $ws->getCell('H2')->getValue(), 'whole rupees as on the payout sheet');
-        // Other bank: NEFT with IFSC; an 18-digit account with a leading zero stays exact as text.
-        $this->assertSame('NEFT', $ws->getCell('E3')->getValue());
-        $this->assertSame('012345678901234567', $ws->getCell('G3')->getValue());
-        $this->assertSame('CNRB0000002', $ws->getCell('I3')->getValue());
-        $this->assertNull($ws->getCell('A4')->getValue(), 'no total row: the bank reads every row');
+        $this->assertSame((int) round($data['neft']->first()['net'] / 100), $ws->getCell('H2')->getValue(), 'whole rupees as on the payout sheet');
+        $this->assertNull($ws->getCell('A3')->getValue(), 'no SBI (DCR) row and no total row');
+        $this->assertStringNotContainsString('TEST PERSON ONE', json_encode($ws->toArray()));
 
         $pdf = $this->get(route('bank-letters.neft-pdf', $q))->assertOk()->assertHeader('content-type', 'application/pdf')->getContent();
         $this->assertStringStartsWith('%PDF', $pdf);
         $html = view('pdf.neft-file', ['rows' => app(\App\Services\Payroll\NeftFile::class)->rows($data), 'agency' => $this->agency, 'month' => $data['month'], 'reference' => $data['reference']])->render();
-        foreach (['corp acct no', 'TEST PERSON TWO', 'CNRB0000002', 'SAL OCT 2026', '2 transfers', 'DCR 1, NEFT 1'] as $t) {
+        foreach (['corp acct no', 'TEST PERSON TWO', 'CNRB0000002', 'SAL OCT 2026', '1 transfers', 'NEFT only'] as $t) {
             $this->assertStringContainsString($t, $html);
         }
     }
@@ -106,7 +104,7 @@ class NeftFileTest extends TestCase
         $this->assertFalse($B::isSbi($e(['account_number' => '30000000001', 'ifsc' => 'CNRB0000002', 'bank_name' => 'SBI'])), 'the IFSC decides when given');
         $this->assertFalse($B::canPay($e(['account_number' => null, 'bank_name' => 'SBI'])));
 
-        // In the bank letter and the NEFT file: SBI account without IFSC = DCR; Canara without IFSC = still missing.
+        // In the bank letter: SBI account without IFSC = SBI list; Canara without IFSC = still missing. Neither is in the NEFT file.
         $staff = Employee::query()->where('agency_id', $this->agency->id)->whereNotNull('post_id')->orderBy('emp_code')->get();
         $staff[0]->forceFill(['ifsc' => null, 'bank_name' => 'STATE BANK OF INDIA'])->save();
         $staff[1]->forceFill(['ifsc' => null, 'bank_name' => 'Canara Bank'])->save();
@@ -115,7 +113,7 @@ class NeftFileTest extends TestCase
         $this->assertSame([$staff[0]->id], $data['sbi']->map(fn ($l) => $l['employee']->id)->all());
         $this->assertTrue($data['missing']->contains(fn ($l) => $l['employee']->id === $staff[1]->id));
         $rows = app(\App\Services\Payroll\NeftFile::class)->rows($data);
-        $this->assertSame(['DCR', ''], [$rows[0]['product'], $rows[0]['ifsc']]);
+        $this->assertSame([], $rows, 'SBI accounts are paid through the letter, not the NEFT file (owner, 4 Dec 2026)');
         $this->assertTrue($staff[0]->fresh()->bankComplete());
         $this->assertFalse($staff[1]->fresh()->bankComplete());
     }
@@ -131,8 +129,9 @@ class NeftFileTest extends TestCase
         $this->actingAs($this->owner)->get(route('bank-letters.index', $q))->assertOk()
             ->assertSeeInOrder(['A. SBI accounts (1)', $staff[0]->emp_code, 'B. Other banks by NEFT (1)', $staff[1]->emp_code, 'Grameen']);
         $ws = IOFactory::load($this->get(route('bank-letters.neft-excel', $q))->getFile()->getPathname())->getActiveSheet();
-        $this->assertSame('NEFT', $ws->getCell('E3')->getValue());
-        $this->assertSame('SBIN0RRVCGB', $ws->getCell('I3')->getValue());
+        $this->assertSame('NEFT', $ws->getCell('E2')->getValue());
+        $this->assertSame('SBIN0RRVCGB', $ws->getCell('I2')->getValue());
+        $this->assertNull($ws->getCell('A3')->getValue(), 'the SBI account is not in the NEFT file');
     }
 
     public function test_pay_by_neft_button_moves_an_sbin_account_to_the_neft_file(): void

@@ -4,7 +4,7 @@
   <div class="wo-head">
     <div class="wo-head-icon"><i class="bi bi-bank"></i></div>
     <div class="me-auto"><h1>Bank Letter</h1>
-      <p>One salary transfer letter for all the agency's employees of the month, on its own letterhead, plus the NEFT file for the bank's bulk upload. Net pay as on the salary payout sheet.</p></div>
+      <p>One salary transfer letter for all the agency's employees of the month, on its own letterhead, plus the NEFT file for the bank's bulk upload (other-bank accounts only; SBI accounts are in the letter's SBI list). Net pay as on the salary payout sheet.</p></div>
   </div>
 
   @if($letter && $all->isNotEmpty())
@@ -46,9 +46,9 @@
         @canany(['billing', 'manage-masters'])<button class="btn wo-btn-word" name="format" value="word" formtarget="_self" @disabled(! $payoutOk)><i class="bi bi-file-earmark-word me-1"></i>Bank letter (Word)</button>@endcanany
         <button class="btn wo-btn-excel" formaction="{{ route('bank-letters.excel') }}" formtarget="_self" @disabled(! $payoutOk)><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
         {{-- NEFT intimation file in the bank's bulk upload layout (owner, 26 Nov 2026). --}}
-        <button class="btn wo-btn-excel" formaction="{{ route('bank-letters.neft-excel') }}" formtarget="_self" @disabled(! $payoutOk) title="Bulk upload sheet for the bank: sn, corp id, corp name, corp acct no, product code, benf name, benf acct no, amount, ifsc, remarks, CURRENCY, ADDRESS"><i class="bi bi-file-earmark-excel me-1"></i>NEFT file (Excel)</button>
-        <button class="btn wo-btn-pdf" formaction="{{ route('bank-letters.neft-pdf') }}" formtarget="_blank" @disabled(! $payoutOk)><i class="bi bi-file-earmark-pdf me-1"></i>NEFT file (PDF)</button>
-        @canany(['billing', 'manage-masters'])<button class="btn wo-btn-word" formaction="{{ route('bank-letters.neft-pdf') }}" name="format" value="word" formtarget="_self" @disabled(! $payoutOk)><i class="bi bi-file-earmark-word me-1"></i>NEFT file (Word)</button>@endcanany</div>
+        <button class="btn wo-btn-excel" formaction="{{ route('bank-letters.neft-excel') }}" formtarget="_self" @disabled(! $payoutOk || $letter['neft']->isEmpty()) title="Bulk upload sheet for the bank, other-bank (NEFT) accounts only ({{ $letter['neft']->count() }}); SBI accounts are paid through the bank letter"><i class="bi bi-file-earmark-excel me-1"></i>NEFT file (Excel)</button>
+        <button class="btn wo-btn-pdf" formaction="{{ route('bank-letters.neft-pdf') }}" formtarget="_blank" @disabled(! $payoutOk || $letter['neft']->isEmpty())><i class="bi bi-file-earmark-pdf me-1"></i>NEFT file (PDF)</button>
+        @canany(['billing', 'manage-masters'])<button class="btn wo-btn-word" formaction="{{ route('bank-letters.neft-pdf') }}" name="format" value="word" formtarget="_self" @disabled(! $payoutOk || $letter['neft']->isEmpty())><i class="bi bi-file-earmark-word me-1"></i>NEFT file (Word)</button>@endcanany</div>
       <div class="px-3 pt-2 small"><b>Projects in the letter</b> (untick to leave one out, then click <b>Update</b>):
         @foreach($all as $s)
           <label class="ms-2 text-nowrap"><input type="checkbox" class="form-check-input" name="projects[]" value="{{ $s->project_id }}" form="pick" @checked(in_array($s->project_id, $chosen))> {{ $s->project->name }} <span class="mono">({{ $s->project->code }})</span></label>

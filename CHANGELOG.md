@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.84.0 (2026-12-04): NEFT file with NEFT accounts only
+
+- Bank Letter: the NEFT file (Excel, PDF and Word) now lists only the staff paid by NEFT (other banks, Grameen SBIN0RR… and accounts marked "Pay by NEFT"), each with its IFSC. SBI accounts are no longer in the NEFT file as DCR rows: they are paid through the bank letter's SBI list
+- The NEFT file buttons are greyed out when a month has no NEFT accounts. The bank letter itself and all amounts are unchanged
+
 ## 2.83.0 (2026-12-04): Bank changes waiting for approval highlighted
 
 - When an employee's IFSC, account number, bank name, name as per bank or "Pay by NEFT" is added, removed or changed and is waiting for the owner's approval, it is highlighted in amber with a note such as "IFSC: CNRB0002957 → SBIN0000001" (or "→ (removed)")

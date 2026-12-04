@@ -13,8 +13,9 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 /**
  * NEFT intimation file for the bank's bulk salary upload (owner, 26 Nov 2026), in the exact layout of the owner's
  * sheet (SBI corporate internet banking): sn, corp id, corp name, corp acct no, product code, benf name, benf acct no,
- * amount, ifsc, remarks, CURRENCY, ADDRESS. One row per employee of the bank letter (same people, same net pay in whole
- * rupees). SBI accounts go as DCR (direct credit, IFSC left blank as in the sample); other banks as NEFT with the IFSC.
+ * amount, ifsc, remarks, CURRENCY, ADDRESS. One row per employee paid by NEFT (same net pay in whole rupees as the
+ * bank letter), with the IFSC. Since v2.84.0 (owner, 4 Dec 2026) SBI accounts are NOT in this file: they are paid
+ * through the bank letter's SBI list only.
  */
 final class NeftFile
 {
@@ -24,7 +25,7 @@ final class NeftFile
     private const WIDTHS = ['A' => 3, 'B' => 9.14, 'C' => 10.29, 'D' => 12, 'E' => 12.57, 'F' => 22.14, 'G' => 13.71, 'H' => 9.14, 'I' => 9.14, 'J' => 12.86, 'K' => 10.57, 'L' => 9.14];
 
     /**
-     * Rows from a built bank letter (BankLetter::build): SBI and NEFT staff together in Emp ID order, as on the page.
+     * Rows from a built bank letter (BankLetter::build): the NEFT (other bank) staff only, in Emp ID order.
      *
      * @return list<array<string, mixed>>
      */
@@ -33,19 +34,18 @@ final class NeftFile
         $agency = $letter['agency'];
         $remarks = 'SAL '.strtoupper($letter['month']->format('M Y'));
         $rows = [];
-        foreach ($letter['sbi']->concat($letter['neft'])->sortBy(fn ($l) => $l['employee']->emp_code, SORT_NATURAL)->values() as $i => $l) {
+        foreach ($letter['neft']->sortBy(fn ($l) => $l['employee']->emp_code, SORT_NATURAL)->values() as $i => $l) {
             $e = $l['employee'];
-            $sbi = BankLetter::isSbi($e);   // SBI by IFSC, or account number only with the bank SBI / blank
             $rows[] = [
                 'sn' => $i + 1,
                 'corp_id' => (string) $agency->bank_corp_id,
                 'corp_name' => strtoupper((string) $agency->bank_corp_name),
                 'corp_acct' => (string) $agency->bank_account_no,
-                'product' => $sbi ? 'DCR' : 'NEFT',
+                'product' => 'NEFT',
                 'name' => strtoupper(trim(preg_replace('/\s+/', ' ', (string) ($e->account_holder ?: $e->name)))),
                 'account' => preg_replace('/\s+/', '', (string) $e->account_number),
                 'amount' => (int) round($l['net'] / 100),   // whole rupees, as on the payout sheet
-                'ifsc' => $sbi ? '' : strtoupper((string) $e->ifsc),
+                'ifsc' => strtoupper((string) $e->ifsc),
                 'remarks' => $remarks,
                 'currency' => 'INR',
                 'address' => strtoupper((string) $agency->bank_address_code),

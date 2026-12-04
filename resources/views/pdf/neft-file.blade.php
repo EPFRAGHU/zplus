@@ -22,5 +22,5 @@
   </tbody>
 </table>
 <div class="foot"><b>{{ $agency->name }}</b> · salary for {{ $month->format('F Y') }} · {{ count($rows) }} transfers · total Rs. {{ number_format(array_sum(array_column($rows, 'amount'))) }}
-  (DCR {{ collect($rows)->where('product', 'DCR')->count() }}, NEFT {{ collect($rows)->where('product', 'NEFT')->count() }}) · Ref: {{ $reference }}</div>
+  (NEFT only; SBI accounts are in the bank letter) · Ref: {{ $reference }}</div>
 </body></html>
