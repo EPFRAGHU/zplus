@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
@@ -200,5 +201,27 @@ class NeftFileTest extends TestCase
         // An IFSC removed shows as "(removed)".
         app(\App\Services\Approvals\StaffChanges::class)->update($e->fresh(), ['ifsc' => null], User::factory()->create(['role' => 'accounts']));
         $this->get(route('employees.show', $e))->assertSee('IFSC: UTIB0000003 → (removed)');
+    }
+    public function test_dcr_file_has_the_sbi_accounts_in_the_owners_layout(): void
+    {
+        $q = ['agency' => $this->agency->id, 'month' => '2026-10'];
+        $this->actingAs($this->owner)->get(route('bank-letters.index', $q))->assertSee('DCR file (Excel)')->assertSee(route('bank-letters.dcr-excel'));
+        $response = $this->get(route('bank-letters.dcr-excel', $q))->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $ws = IOFactory::load($response->getFile()->getPathname())->getActiveSheet();
+        $this->assertSame('DCR', $ws->getTitle());
+        $this->assertSame(['sn', 'corp acct no', 'product code', 'benf name', 'benf acct no', 'Amount', 'remarks'], $ws->rangeToArray('A1:G1')[0]);
+
+        $letter = app(\App\Services\Payroll\BankLetter::class);
+        $data = $letter->build($this->agency, \Carbon\CarbonImmutable::parse('2026-10-01'), $letter->sheets($this->agency, \Carbon\CarbonImmutable::parse('2026-10-01'))[0]);
+        $net = (int) round($data['sbi']->first()['net'] / 100);
+        // Only the SBI account (Test Person One); the Canara account is in the NEFT file.
+        $this->assertSame([1, '10000000001', 'DCR', 'Test Person One', '20000000001', $net, 'SAL OCT 2026'], $ws->rangeToArray('A2:G2', null, false, false)[0]);
+        $this->assertSame(DataType::TYPE_STRING, $ws->getCell('E2')->getDataType(), 'account number kept exact as text');
+        $this->assertSame($net, $ws->getCell('F3')->getValue(), 'total under Amount, as in the owner\'s sheet');
+        $this->assertNull($ws->getCell('A3')->getValue());
+        $this->assertStringNotContainsString('Test Person Two', json_encode($ws->toArray()));
+
+        $this->actingAs(User::factory()->create(['role' => 'supervisor']))->get(route('bank-letters.dcr-excel', $q))->assertForbidden();
     }
 }

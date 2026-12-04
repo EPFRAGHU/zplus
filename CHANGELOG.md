@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.85.0 (2026-12-04): DCR file for SBI accounts
+
+- Bank Letter: new purple "DCR file (Excel)" button. It makes the bank's bulk upload sheet for the SBI accounts in the layout of SWACHHA's own DCR sheet: sn, corp acct no (the agency's account), product code DCR, beneficiary name (as per bank), beneficiary account no. (kept exact as text), Amount (net pay in whole rupees, as in the bank letter) and remarks (SAL OCT 2026), with the total under Amount
+- Only SBI accounts are in the DCR file; NEFT accounts are in the NEFT file. Works for both agencies; same rules as the NEFT file (owner's payout approval, Super Admin / Accounts only, every download in the Activity log). Amounts unchanged
+
 ## 2.84.0 (2026-12-04): NEFT file with NEFT accounts only
 
 - Bank Letter: the NEFT file (Excel, PDF and Word) now lists only the staff paid by NEFT (other banks, Grameen SBIN0RR… and accounts marked "Pay by NEFT"), each with its IFSC. SBI accounts are no longer in the NEFT file as DCR rows: they are paid through the bank letter's SBI list

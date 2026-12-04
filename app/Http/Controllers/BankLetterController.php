@@ -93,6 +93,16 @@ class BankLetterController extends Controller
             ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->deleteFileAfterSend();
     }
 
+    /** DCR file: the SBI accounts for the bank's bulk upload, in the owner's SWACHHA sheet layout (owner, 4 Dec 2026). */
+    public function dcrExcel(Request $request, \App\Services\Payroll\DcrFile $dcr): Response
+    {
+        $data = $this->approvedLetter($request);
+        \App\Support\Activity\Activity::log('downloaded', $data['agency'], [], 'DCR file '.$data['month']->format('F Y').' (Excel)', section: 'Bank Letter', label: $data['agency']->code.' '.$data['month']->format('M Y'));
+
+        return response()->download($dcr->xlsx($dcr->rows($data)), $dcr->fileName($data['agency'], $data['month']),
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->deleteFileAfterSend();
+    }
+
     public function neftPdf(Request $request, \App\Services\Payroll\NeftFile $neft): Response
     {
         $data = $this->approvedLetter($request);
