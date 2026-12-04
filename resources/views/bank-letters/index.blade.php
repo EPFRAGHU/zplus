@@ -60,14 +60,17 @@
         <thead><tr><th>Emp ID</th><th>Employee (name as per bank)</th><th>Project</th><th>Bank</th><th>Account no.</th><th>IFSC</th><th class="num">Net salary</th><th>Paid by</th></tr></thead>
         <tbody>
         {{-- SBI accounts first, then other banks by NEFT, as in the letter (owner, 4 Dec 2026). --}}
+        @php($bankWait = \App\Services\Approvals\StaffChanges::pendingBank($letter['sbi']->concat($letter['neft'])->concat($letter['missing'])->map(fn ($l) => $l['employee']->id)))
         @foreach(['sbi' => 'A. SBI accounts', 'neft' => 'B. Other banks by NEFT'] as $part => $heading)
           @continue($letter[$part]->isEmpty())
           <tr class="table-light"><td colspan="8" class="fw-semibold">{{ $heading }} ({{ $letter[$part]->count() }})</td></tr>
           @foreach($letter[$part] as $l)
             @php($e = $l['employee'])
             @php($isSbi = $part === 'sbi')
-            <tr><td class="mono">{{ $e->emp_code }}</td><td>{{ $e->account_holder ?: $e->name }}</td><td class="mono small">{{ $l['project']->code }}</td>
-              <td class="small">{{ $e->bank_name }}</td><td class="mono">{{ $e->account_number }}</td><td class="mono">{{ $isSbi ? ($e->ifsc ?: '—') : $e->ifsc }}</td>
+            @php($w = $bankWait[$e->id] ?? [])
+            @php($hl = fn (array $fields) => array_intersect_key($w, array_flip($fields)) ? 'bank-pending' : '')
+            <tr><td class="mono">{{ $e->emp_code }}</td><td class="{{ $hl(['account_holder']) }}">{{ $e->account_holder ?: $e->name }}</td><td class="mono small">{{ $l['project']->code }}</td>
+              <td class="small {{ $hl(['bank_name']) }}">{{ $e->bank_name }}</td><td class="mono {{ $hl(['account_number']) }}">{{ $e->account_number }}</td><td class="mono {{ $hl(['ifsc', 'pay_by_neft']) }}">{{ $isSbi ? ($e->ifsc ?: '—') : $e->ifsc }}</td>
               <td class="num">{{ $rs($l['net']) }}</td>
               <td class="text-nowrap"><span class="badge {{ $isSbi ? 'text-bg-primary' : 'text-bg-secondary' }}">{{ $isSbi ? 'SBI' : 'NEFT' }}</span>
                 @if(! $isSbi && \App\Services\Payroll\BankLetter::isSbiSponsored($e->ifsc))<span class="small text-secondary ms-1" title="IFSC starting SBIN0RR: a Grameen (regional rural) bank sponsored by SBI">Grameen</span>@endif
@@ -76,6 +79,7 @@
                   <button type="submit" form="neft-{{ $e->id }}" class="btn btn-sm py-0 px-2 ms-1 {{ $isSbi ? 'wo-btn-blue' : 'btn-outline-secondary' }}"
                     title="{{ $isSbi ? 'IFSC starts with SBIN but the account is with another bank: pay by NEFT' : 'Back to the SBI list' }}" onclick="return confirm('{{ $isSbi ? 'Pay '.$e->emp_code.' by NEFT (account with another bank)?' : 'Pay '.$e->emp_code.' through SBI again?' }}')">{{ $isSbi ? 'Pay by NEFT' : 'SBI' }}</button>
                 @endif @endcan</td></tr>
+            @if($w)<tr class="bank-pending-row"><td></td><td colspan="7" class="pt-0 border-top-0"><x-bank-pending :changes="$w" class="mt-0" /></td></tr>@endif
           @endforeach
         @endforeach
         </tbody>
@@ -86,7 +90,7 @@
         </tfoot>
       </table></div>
       @if($letter['missing']->isNotEmpty())
-        <div class="alert alert-danger small m-3"><b>Bank details missing</b> – not in the letter until added on the employee: {{ $letter['missing']->map(fn ($l) => $l['employee']->emp_code.' '.$l['employee']->name.' ('.inr($l['net'] / 100, true).')')->implode('; ') }}</div>
+        <div class="alert alert-danger small m-3"><b>Bank details missing</b> – not in the letter until added on the employee: {{ $letter['missing']->map(fn ($l) => $l['employee']->emp_code.' '.$l['employee']->name.' ('.inr($l['net'] / 100, true).')'.(isset($bankWait[$l['employee']->id]) ? ' – bank details waiting for approval' : ''))->implode('; ') }}</div>
       @endif
       @unless($agency->bank_corp_id && $agency->bank_corp_name && $agency->bank_account_no && $agency->bank_address_code)
         <div class="alert alert-warning small m-3">The NEFT file needs the agency's <b>corporate ID, corporate name, account number and address code</b> (as given by the bank); missing ones stay blank in the file. Add them under <a href="{{ route('agencies.edit', $agency) }}">Agencies → Edit → Bank salary upload</a>.</div>

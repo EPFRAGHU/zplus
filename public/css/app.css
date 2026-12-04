@@ -281,3 +281,9 @@ tfoot tr.bills-grand > td{background:#0f2a5c!important;color:#fff;font-weight:70
 .st-table tfoot td,.st-grand td{font-weight:700;background:#f8fafc}
 .st-table tfoot td:first-child,.st-grand td:first-child{text-align:right}
 .st-grand td{border-bottom:0}
+
+/* Bank change waiting for approval (v2.83.0): amber highlight on the account / IFSC until the owner decides. */
+.bank-pending{background:#fff3cd!important;box-shadow:inset 0 0 0 1px #f0b429}
+input.bank-pending{border-color:#f0b429!important}
+.bank-pending-note{background:#fff3cd;border:1px solid #f0b429;color:#7a4a00;border-radius:8px;padding:6px 10px;font-size:.82rem;margin-top:4px}
+.wo-card.bank-pending-card{border-color:#f0b429!important;box-shadow:0 0 0 2px rgba(240,180,41,.25)}

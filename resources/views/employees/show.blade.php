@@ -43,8 +43,10 @@
         <div class="col-md-6"><div class="small fw-semibold text-uppercase text-secondary mb-2" style="letter-spacing:.05em">Bank &amp; personal</div>
         <dl class="row small mb-0">
           <dt class="col-sm-4 text-secondary fw-normal">Mobile</dt><dd class="col-sm-8">{{ $employee->mobile ?? '—' }}</dd>
-          <dt class="col-sm-4 text-secondary fw-normal">Bank</dt><dd class="col-sm-8">{{ $employee->bank_name ?? '—' }} <span class="mono">{{ $employee->maskedAccount() }}</span><x-show-account :employee="$employee" /> <span class="mono">{{ $employee->ifsc }}</span>
-            @if(! $employee->bankComplete())<span class="badge text-bg-danger">Incomplete</span>@endif</dd>
+          @php($bankWait = \App\Services\Approvals\StaffChanges::pendingBank([$employee->id])[$employee->id] ?? [])
+          <dt class="col-sm-4 text-secondary fw-normal">Bank</dt><dd @class(['col-sm-8', 'bank-pending rounded px-1' => $bankWait])>{{ $employee->bank_name ?? '—' }} <span class="mono">{{ $employee->maskedAccount() }}</span><x-show-account :employee="$employee" /> <span class="mono">{{ $employee->ifsc }}</span>
+            @if(! $employee->bankComplete())<span class="badge text-bg-danger">Incomplete</span>@endif
+            <x-bank-pending :changes="$bankWait" /></dd>
           <dt class="col-sm-4 text-secondary fw-normal">PAN</dt><dd class="col-sm-8 mono">{{ (auth()->user()->can('view-bank-details') ? $employee->pan : $employee->maskedPan()) ?? '—' }}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">Aadhaar</dt><dd class="col-sm-8 mono">{{ $employee->aadhaar_last4 ? 'XXXX XXXX '.$employee->aadhaar_last4 : '—' }}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">EPF / ESIC / TDS</dt><dd class="col-sm-8">@foreach(['pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS'] as $f => $n)<span class="badge rounded-pill me-1 {{ $employee->{$f} ? 'text-bg-success' : 'text-bg-light border text-secondary' }}">{{ $n }} {{ $employee->{$f} ? 'on' : 'off' }}</span>@endforeach</dd>

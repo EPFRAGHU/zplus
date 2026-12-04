@@ -245,6 +245,49 @@ final class StaffChanges
         return true;
     }
 
+    /** Bank details whose change can wait for the owner (highlighted until approved, owner 4 Dec 2026). */
+    public const BANK_FIELDS = ['bank_name', 'account_holder', 'account_number', 'ifsc', 'pay_by_neft'];
+
+    /**
+     * Waiting (pending) bank changes of these employees: [employee_id => [field => [old, new]]], bank fields only.
+     * Shown highlighted on the Bank Letter and the employee's bank section until the owner decides.
+     */
+    public static function pendingBank(iterable $employeeIds): array
+    {
+        $ids = collect($employeeIds)->filter()->unique()->values();
+        if ($ids->isEmpty()) {
+            return [];
+        }
+        $out = [];
+        foreach (Approval::query()->where('type', 'employee_change')->where('status', 'pending')->whereIn('employee_id', $ids)->get() as $a) {
+            $bank = array_intersect_key(is_array($a->changes) ? $a->changes : [], array_flip(self::BANK_FIELDS));
+            if ($bank) {
+                $out[$a->employee_id] = ($out[$a->employee_id] ?? []) + $bank;
+            }
+        }
+
+        return $out;
+    }
+
+    /** "IFSC: SBIN0000001 → (removed)" for the highlight; account numbers only as ••••last4. */
+    public static function bankChangeText(string $field, array $change): string
+    {
+        $show = function ($v) use ($field) {
+            if ($v === null || $v === '') {
+                return '(none)';
+            }
+            return match ($field) {
+                'account_number' => '••••'.substr((string) $v, -4),
+                'pay_by_neft' => $v === '1' ? 'NEFT' : 'SBI',
+                default => (string) $v,
+            };
+        };
+        $label = ['pay_by_neft' => 'Paid by'][$field] ?? self::LABELS[$field];
+        $new = ($change[1] ?? null) === null || ($change[1] ?? '') === '' ? '(removed)' : $show($change[1]);
+
+        return $label.': '.$show($change[0] ?? null).' → '.$new;
+    }
+
     public function latest(string $type, int $id, string $column = 'employee_id'): ?Approval
     {
         return Approval::query()->with('submitter', 'decider')->where('type', $type)->where($column, $id)->latest('id')->first();

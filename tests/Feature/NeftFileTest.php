@@ -176,4 +176,30 @@ class NeftFileTest extends TestCase
             ->assertSee('<div class="l">Bank details missing</div><div class="v">'.$missing->count().'</div>', false)
             ->assertSee($all[1]->name)->assertDontSee('>'.$all[0]->name.'<', false);
     }
+    public function test_bank_change_waiting_for_approval_is_highlighted_until_approved(): void
+    {
+        $e = Employee::query()->where('agency_id', $this->agency->id)->where('ifsc', 'cnrb0000002')->orWhere('ifsc', 'CNRB0000002')->firstOrFail();
+        $q = ['agency' => $this->agency->id, 'month' => '2026-10'];
+        $this->actingAs($this->owner)->get(route('bank-letters.index', $q))->assertDontSee('Bank change waiting for approval');
+
+        // IFSC changed: held for the owner, old IFSC still used, highlighted on the letter page and the employee's bank section.
+        $held = app(\App\Services\Approvals\StaffChanges::class)->update($e, ['ifsc' => 'UTIB0000003'], User::factory()->create(['role' => 'accounts']));
+        $this->assertSame(['IFSC'], $held);
+        $this->assertSame('CNRB0000002', strtoupper($e->fresh()->ifsc));
+        $this->get(route('bank-letters.index', $q))->assertSee('Bank change waiting for approval')->assertSee('IFSC: cnrb0000002 → UTIB0000003')
+            ->assertSee('class="mono bank-pending"', false);
+        $this->get(route('employees.edit', $e))->assertSee('bank-pending-card', false)->assertSee('IFSC: cnrb0000002 → UTIB0000003');
+        $this->get(route('employees.show', $e))->assertSee('Bank change waiting for approval');
+
+        // Approved: applied and back to normal.
+        $a = \App\Models\Approval::query()->where('employee_id', $e->id)->where('status', 'pending')->firstOrFail();
+        app(\App\Services\Approvals\StaffChanges::class)->apply($a);
+        $a->update(['status' => 'approved']);
+        $this->get(route('bank-letters.index', $q))->assertDontSee('Bank change waiting for approval')->assertSee('UTIB0000003');
+        $this->get(route('employees.edit', $e))->assertDontSee('bank-pending-card', false);
+
+        // An IFSC removed shows as "(removed)".
+        app(\App\Services\Approvals\StaffChanges::class)->update($e->fresh(), ['ifsc' => null], User::factory()->create(['role' => 'accounts']));
+        $this->get(route('employees.show', $e))->assertSee('IFSC: UTIB0000003 → (removed)');
+    }
 }

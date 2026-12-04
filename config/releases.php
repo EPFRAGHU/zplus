@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.83.0', 'date' => '2026-12-04 13:42', 'title' => 'Bank changes waiting for approval highlighted', 'type' => 'feature', 'notes' => [
+            'When an employee\'s IFSC, account number, bank name, name as per bank or "Pay by NEFT" is added, removed or changed and is waiting for the owner\'s approval, it is highlighted in amber with a note such as "IFSC: CNRB0002957 → SBIN0000001" (or "→ (removed)")',
+            'Shown on the Bank Letter page (the changed cells of that employee\'s row, plus a note under it; also in the "Bank details missing" list) and in the employee\'s Bank & payout section (edit form) and on the employee page',
+            'Until approved, the old bank details are still used in the bank letter and NEFT file; once approved (or returned) the highlight goes and everything looks normal again. Account numbers in the note show only the last 4 digits',
+        ]],
         ['version' => '2.82.0', 'date' => '2026-12-04 13:29', 'title' => 'Show the full bank account number on click', 'type' => 'feature', 'notes' => [
             'Employee edit form and employee page: a small "Show" button next to the saved account number (••••1234) shows the full number on click, and "Hide" masks it again. Only for logins allowed to see bank details (Super Admins / Accounts); other logins and the other agency cannot get it',
             'The number is fetched only when clicked (never left in the page or the form box), is not kept by the browser, and every click is recorded in the Activity log (without the number). Saving the form still keeps the stored number when the box is left blank',

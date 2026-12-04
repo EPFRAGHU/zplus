@@ -83,15 +83,18 @@
         <x-select name="status" label="Status" :options="\App\Models\Employee::STATUSES" :value="$employee->status" required col="col-md-3" />
         <x-field name="rate_override" label="Salary if different from post (₹)" type="number" step="0.01" :value="$employee->rate_override" col="col-md-3" />
       </div></div>
-      <div class="wo-card p-3 mb-3" id="t-bank"><h2 class="wo-sec"><span>3</span>Bank &amp; payout</h2><p class="wo-sec-note">Used for the salary payout sheet, bank letter and NEFT file. Name exactly as on the passbook.</p><div class="row g-3">
-        <x-field name="bank_name" label="Bank name" :value="$employee->bank_name" />
-        <x-field name="account_holder" label="Account holder name" :value="$employee->account_holder" hint="As printed on the passbook" />
+      @php($bankWait = $employee->exists ? (\App\Services\Approvals\StaffChanges::pendingBank([$employee->id])[$employee->id] ?? []) : [])
+      @php($hl = fn ($f) => array_key_exists($f, $bankWait) ? 'bank-pending' : '')
+      <div @class(['wo-card p-3 mb-3', 'bank-pending-card' => $bankWait]) id="t-bank"><h2 class="wo-sec"><span>3</span>Bank &amp; payout</h2><p class="wo-sec-note">Used for the salary payout sheet, bank letter and NEFT file. Name exactly as on the passbook.</p>
+        <x-bank-pending :changes="$bankWait" class="mb-2" /><div class="row g-3">
+        <x-field name="bank_name" label="Bank name" :value="$employee->bank_name" :class="$hl('bank_name')" />
+        <x-field name="account_holder" label="Account holder name" :value="$employee->account_holder" :class="$hl('account_holder')" hint="As printed on the passbook" />
         @can('view-bank-details')
-          <x-field name="account_number" label="Account number" value="" col="col-md-4" class="mono" autocomplete="off"
+          <x-field name="account_number" label="Account number" value="" col="col-md-4" :class="'mono '.$hl('account_number')" autocomplete="off"
             :hint="$employee->account_last4 ? 'Saved: '.$employee->maskedAccount().'. Leave blank to keep it.' : 'Digits only'" />
           @if($employee->account_last4)<div class="col-12 mt-0 small"><x-show-account :employee="$employee" /></div>@endif
         @endcan
-        <x-field name="ifsc" label="IFSC" :value="$employee->ifsc" col="col-md-4" class="mono text-uppercase" hint="11 characters, e.g. CNRB0002957" />
+        <x-field name="ifsc" label="IFSC" :value="$employee->ifsc" col="col-md-4" :class="'mono text-uppercase '.$hl('ifsc')" hint="11 characters, e.g. CNRB0002957" />
         <div class="col-md-8"><div class="form-check mt-md-4"><input type="hidden" name="pay_by_neft" value="0">
           <input class="form-check-input" type="checkbox" name="pay_by_neft" value="1" id="f-pay_by_neft" @checked(old('pay_by_neft', $employee->pay_by_neft))>
           <label class="form-check-label" for="f-pay_by_neft"><b>Pay by NEFT</b> – the IFSC starts with SBIN but the account is with another bank (e.g. a Grameen bank). IFSCs starting SBIN0RR are taken as NEFT automatically.</label></div></div>

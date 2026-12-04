@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.83.0 (2026-12-04): Bank changes waiting for approval highlighted
+
+- When an employee's IFSC, account number, bank name, name as per bank or "Pay by NEFT" is added, removed or changed and is waiting for the owner's approval, it is highlighted in amber with a note such as "IFSC: CNRB0002957 → SBIN0000001" (or "→ (removed)")
+- Shown on the Bank Letter page (the changed cells of that employee's row, plus a note under it; also in the "Bank details missing" list) and in the employee's Bank & payout section (edit form) and on the employee page
+- Until approved, the old bank details are still used in the bank letter and NEFT file; once approved (or returned) the highlight goes and everything looks normal again. Account numbers in the note show only the last 4 digits
+
 ## 2.82.0 (2026-12-04): Show the full bank account number on click
 
 - Employee edit form and employee page: a small "Show" button next to the saved account number (••••1234) shows the full number on click, and "Hide" masks it again. Only for logins allowed to see bank details (Super Admins / Accounts); other logins and the other agency cannot get it
