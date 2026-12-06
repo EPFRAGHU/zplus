@@ -130,6 +130,8 @@ class CrossAgencyWriteTest extends TestCase
             'change their tax invoice number' => fn () => $this->post("/tax-invoices/{$o['tax']->id}/number", ['number' => 'HACKED/T1', 'confirm_sent' => '1']),
             'change their bill number' => fn () => $this->post("/invoices/{$o['invoice']->id}/number", ['invoice_no' => 'HACKED/1', 'confirm_sent' => '1']),
             'recalculate their bill' => fn () => $this->post("/invoices/{$o['invoice']->id}/recalculate"),
+            'undo submit of their bill' => fn () => $this->post("/invoices/{$o['invoice']->id}/undo-submit", ['reason' => 'x', 'confirm' => 'UNDO']),
+            'undo submit of their tax invoice' => fn () => $this->post("/tax-invoices/{$o['tax']->id}/undo-submit", ['reason' => 'x', 'confirm' => 'UNDO']),
             'upload signed copy to their bill' => fn () => $this->post("/invoices/{$o['invoice']->id}/signed", ['signed' => $pdf()]),
             'upload signed copy to their tax invoice' => fn () => $this->post("/tax-invoices/{$o['tax']->id}/signed", ['signed' => $pdf()]),
             'e-mail their bill' => fn () => $this->post("/invoices/{$o['invoice']->id}/email", ['to' => 'x@y.in', 'subject' => 's', 'message' => 'm']),

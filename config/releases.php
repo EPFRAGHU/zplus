@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.88.0', 'date' => '2026-12-06 09:10', 'title' => 'Undo submit for sub-bills and tax invoices', 'type' => 'feature', 'notes' => [
+            'Super Admins get a red outline "Undo submit" button on a submitted sub-bill and on a submitted tax invoice. It asks for the reason and to type UNDO, then moves the bill back to Draft with the same number and amounts; undoing a tax invoice moves its submitted sub-bills back too. The bill leaves Payments received → Outstanding until it is submitted again',
+            'Refused when a payment is already entered against the bill (delete that payment first), when the bill is Paid, or for a sub-bill whose tax invoice is submitted (undo the tax invoice instead). Every undo is recorded in the Activity log with who, when and why. Nothing is deleted; amounts unchanged',
+        ]],
         ['version' => '2.87.3', 'date' => '2026-12-06 08:47', 'title' => 'Payment credited before the bill date accepted again', 'type' => 'fix', 'notes' => [
             'Payments received: a payment credited before the sub-bill\'s bill date is accepted again (e.g. SW/002/26-27(DEB), October 2026, bill dated 01.12.2026, money credited 27.11.2026). Bills are often dated, or re-dated by the submission date, after the money comes in',
             'The check now only refuses a credit date before the start of the bill month (an October 2026 bill cannot be paid before 1 October 2026), which still catches a day/month mix-up such as 01/12/2026 read as 12 January 2026',

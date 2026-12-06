@@ -120,6 +120,40 @@ class TaxInvoiceController extends Controller
         return back()->with('status', 'Tax invoice marked '.TaxInvoice::STATUSES[$data['status']].'.');
     }
 
+    /**
+     * Undo submit (owner, 6 Dec 2026): a Super Admin moves a tax invoice submitted by mistake back to Draft, with its
+     * submitted sub-bills; same numbers and amounts. Refused when a payment is entered against any of its sub-bills.
+     */
+    public function undoSubmit(Request $request, TaxInvoice $taxInvoice): RedirectResponse
+    {
+        abort_unless(\App\Services\Approvals\Approvals::canApprove($request->user()), 403);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:300'], 'confirm' => ['required', 'string']],
+            ['reason.required' => 'Write why the submit is being undone.']);
+        if (strtoupper(trim($data['confirm'])) !== 'UNDO') {
+            return back()->withErrors(['undo' => 'Type UNDO to confirm.']);
+        }
+        if ($taxInvoice->status !== 'submitted') {
+            return back()->withErrors(['undo' => 'Only a submitted tax invoice can be moved back to Draft.']);
+        }
+        $ids = $taxInvoice->subBills()->pluck('id');
+        if (\App\Models\PaymentReceiptLine::query()->withoutGlobalScopes()->whereIn('invoice_id', $ids)->exists()) {
+            return back()->withErrors(['undo' => 'A payment received is entered against a sub-bill of this tax invoice, so the submit cannot be undone. A Super Admin must delete that payment first.']);
+        }
+        $moved = \Illuminate\Support\Facades\DB::transaction(function () use ($taxInvoice) {
+            $taxInvoice->forceFill(['status' => 'draft'])->save();
+            $bills = $taxInvoice->subBills()->where('status', 'submitted')->get();
+            foreach ($bills as $b) {
+                $b->forceFill(['status' => 'draft'])->save();
+            }
+
+            return $bills->pluck('invoice_no');
+        });
+        \App\Support\Activity\Activity::log('status', $taxInvoice, ['status' => ['submitted', 'draft']],
+            'Submit undone: back to Draft'.($moved->isNotEmpty() ? ' with sub-bills '.$moved->implode(', ') : '').'. Reason: '.$data['reason'], section: 'Tax invoices', label: $taxInvoice->number);
+
+        return back()->with('status', "Tax invoice {$taxInvoice->number} is back to Draft".($moved->isNotEmpty() ? ' with its sub-bills ('.$moved->count().')' : '').'. Same numbers and amounts. Submit it again when it is due.');
+    }
+
     /** Gives an unpaid tax invoice made under the old rules its work order number (SW/001/26-27) and current figures. */
     public function recalculate(TaxInvoice $taxInvoice): RedirectResponse
     {

@@ -160,6 +160,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::post('invoices', [InvoiceController::class, 'store'])->name('invoices.store');
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     Route::post('invoices/{invoice}/status', [InvoiceController::class, 'status'])->name('invoices.status');
+    Route::post('invoices/{invoice}/undo-submit', [InvoiceController::class, 'undoSubmit'])->name('invoices.undo-submit');
     Route::post('submission-date', [InvoiceController::class, 'submissionDate'])->name('submission-date');
     Route::post('invoices/{invoice}/number', [InvoiceController::class, 'renumber'])->name('invoices.number');
     Route::post('invoices/{invoice}/recalculate', [InvoiceController::class, 'recalculate'])->name('invoices.recalculate');
@@ -204,6 +205,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::post('tax-invoices', [TaxInvoiceController::class, 'store'])->name('tax-invoices.store');
     Route::get('tax-invoices/{taxInvoice}', [TaxInvoiceController::class, 'show'])->name('tax-invoices.show');
     Route::post('tax-invoices/{taxInvoice}/status', [TaxInvoiceController::class, 'status'])->name('tax-invoices.status');
+    Route::post('tax-invoices/{taxInvoice}/undo-submit', [TaxInvoiceController::class, 'undoSubmit'])->name('tax-invoices.undo-submit');
     Route::post('tax-invoices/{taxInvoice}/number', [TaxInvoiceController::class, 'renumber'])->name('tax-invoices.number');
     Route::post('tax-invoices/{taxInvoice}/recalculate', [TaxInvoiceController::class, 'recalculate'])->name('tax-invoices.recalculate');
     Route::delete('tax-invoices/{taxInvoice}', [TaxInvoiceController::class, 'destroy'])->name('tax-invoices.destroy');

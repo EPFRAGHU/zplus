@@ -189,6 +189,33 @@ class InvoiceController extends Controller
     }
 
     /**
+     * Undo submit (owner, 6 Dec 2026): a Super Admin moves a sub-bill submitted by mistake back to Draft, with the same
+     * number and amounts. Refused when a payment is entered against it or when its tax invoice is not a draft.
+     */
+    public function undoSubmit(Request $request, Invoice $invoice): RedirectResponse
+    {
+        abort_unless(\App\Services\Approvals\Approvals::canApprove($request->user()), 403);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:300'], 'confirm' => ['required', 'string']],
+            ['reason.required' => 'Write why the submit is being undone.']);
+        if (strtoupper(trim($data['confirm'])) !== 'UNDO') {
+            return back()->withErrors(['undo' => 'Type UNDO to confirm.']);
+        }
+        if ($invoice->status !== 'submitted') {
+            return back()->withErrors(['undo' => 'Only a submitted sub-bill can be moved back to Draft.']);
+        }
+        if (\App\Models\PaymentReceiptLine::query()->withoutGlobalScopes()->where('invoice_id', $invoice->id)->exists()) {
+            return back()->withErrors(['undo' => 'A payment received is entered against this sub-bill, so the submit cannot be undone. A Super Admin must delete that payment first.']);
+        }
+        if ($invoice->taxInvoice && $invoice->taxInvoice->status !== 'draft') {
+            return back()->withErrors(['undo' => 'This sub-bill is in tax invoice '.$invoice->taxInvoice->number.', which is '.strtolower(\App\Models\TaxInvoice::STATUSES[$invoice->taxInvoice->status] ?? $invoice->taxInvoice->status).'. Undo the submit of the tax invoice instead.']);
+        }
+        $invoice->forceFill(['status' => 'draft'])->save();
+        \App\Support\Activity\Activity::log('status', $invoice, ['status' => ['submitted', 'draft']], 'Submit undone: back to Draft. Reason: '.$data['reason'], section: 'Sub-bills', label: $invoice->invoice_no);
+
+        return back()->with('status', "Sub-bill {$invoice->invoice_no} is back to Draft (same number and amounts). Submit it again when it is due.");
+    }
+
+    /**
      * Submission date of an agency's month (owner, 3 Dec 2026): the date printed on every sub-bill, covering letter, tax
      * invoice and forwarding letter of that month. Saving it sets it on all the month's bills that are not paid
      * (draft, approved and submitted); paid bills keep their date. Bills made later that month take it too.

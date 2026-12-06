@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.88.0 (2026-12-06): Undo submit for sub-bills and tax invoices
+
+- Super Admins get a red outline "Undo submit" button on a submitted sub-bill and on a submitted tax invoice. It asks for the reason and to type UNDO, then moves the bill back to Draft with the same number and amounts; undoing a tax invoice moves its submitted sub-bills back too. The bill leaves Payments received → Outstanding until it is submitted again
+- Refused when a payment is already entered against the bill (delete that payment first), when the bill is Paid, or for a sub-bill whose tax invoice is submitted (undo the tax invoice instead). Every undo is recorded in the Activity log with who, when and why. Nothing is deleted; amounts unchanged
+
 ## 2.87.3 (2026-12-06): Payment credited before the bill date accepted again
 
 - Payments received: a payment credited before the sub-bill's bill date is accepted again (e.g. SW/002/26-27(DEB), October 2026, bill dated 01.12.2026, money credited 27.11.2026). Bills are often dated, or re-dated by the submission date, after the money comes in

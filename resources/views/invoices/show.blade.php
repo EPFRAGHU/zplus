@@ -93,6 +93,9 @@
             <button class="btn btn-primary">{{ $next[1] }}</button>
           </form>
         @endif
+        @if($invoice->status === 'submitted' && \App\Services\Approvals\Approvals::canApprove(auth()->user()))
+          @include('partials.undo-submit', ['action' => route('invoices.undo-submit', $invoice), 'what' => 'sub-bill'])
+        @endif
         @if($invoice->status !== 'paid' && (! $invoice->taxInvoice || $invoice->taxInvoice->status !== 'paid'))
           @can('billing')<form method="post" action="{{ route('invoices.recalculate', $invoice) }}" class="d-grid mt-2"
             onsubmit="return confirm('Work this bill out again with the current rules (service charge incl. GST ÷ 1.18, no rounding, new bill number)? Its status stays the same and the change is recorded.{{ $invoice->status === 'submitted' ? ' This bill was already submitted: send the client the new PDF in place of the old one.' : '' }}')">@csrf
