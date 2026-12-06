@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.87.3', 'date' => '2026-12-06 08:47', 'title' => 'Payment credited before the bill date accepted again', 'type' => 'fix', 'notes' => [
+            'Payments received: a payment credited before the sub-bill\'s bill date is accepted again (e.g. SW/002/26-27(DEB), October 2026, bill dated 01.12.2026, money credited 27.11.2026). Bills are often dated, or re-dated by the submission date, after the money comes in',
+            'The check now only refuses a credit date before the start of the bill month (an October 2026 bill cannot be paid before 1 October 2026), which still catches a day/month mix-up such as 01/12/2026 read as 12 January 2026',
+        ]],
         ['version' => '2.87.2', 'date' => '2026-12-04 17:53', 'title' => 'Enter payment opens the payment already entered', 'type' => 'fix', 'notes' => [
             'Payments received → Outstanding: for a sub-bill whose payment is already entered and waiting for approval, "Enter payment" is no longer greyed out: it opens that entered payment (UTR, dates, account, TDS, GST TDS, amount received) so the details can be checked; Change is there if something is wrong. No second payment can be entered for it',
         ]],

@@ -262,14 +262,19 @@ class PaymentReceiptTest extends TestCase
         $this->get(route('payments.index', $q + ['status' => 'bogus']))->assertOk()->assertSee('APPROVEDUTR1');
     }
 
-    public function test_credit_date_before_the_bill_date_is_refused(): void
+    public function test_credit_date_before_the_bill_month_is_refused_but_before_the_bill_date_is_allowed(): void
     {
         $bills = $this->bills();
         $this->actingAs($this->accounts);
-        // 01/12/2026 read as 12 January 2026 by a US-style date box: before the bill (1 Nov 2026), so refused.
+        // 01/12/2026 read as 12 January 2026 by a US-style date box: before the bill month (October 2026), so refused.
         $this->enter($this->lines([$bills[0]]), ['credit_date' => '2026-01-12', 'transfer_date' => '2026-01-12'])
-            ->assertSessionHasErrors(['receipt' => 'The credit date (12 Jan 2026) is before the bill date of '.$bills[0]->invoice_no.' (01 Nov 2026). Check the date: day and month may be the wrong way round.']);
+            ->assertSessionHasErrors(['receipt' => 'The credit date (12 Jan 2026) is before '.$bills[0]->invoice_no."'s bill month (October 2026). Check the date: day and month may be the wrong way round."]);
         $this->assertSame(0, PaymentReceipt::query()->count());
+
+        // Money credited before the bill date (bill dated 1 Dec, paid 27 Nov) is fine.
+        $bills[0]->forceFill(['invoice_date' => '2026-12-01'])->save();
+        $this->enter($this->lines([$bills[0]]), ['credit_date' => '2026-11-27', 'transfer_date' => '2026-11-27'])->assertSessionHasNoErrors();
+        $this->assertSame(1, PaymentReceipt::query()->count());
     }
 
     public function test_outstanding_row_shows_a_payment_already_entered_and_blocks_a_second_entry(): void

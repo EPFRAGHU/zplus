@@ -112,9 +112,11 @@ class Receipts
             if (! $bill) {
                 throw new RuntimeException('A chosen sub-bill is not an open sub-bill of this work order.');
             }
-            // Money cannot be credited before the bill was made: catches a day/month mix-up such as 01/12 read as 12 January (owner, 4 Dec 2026).
-            if ($bill->invoice_date && ! empty($data['credit_date']) && \Carbon\CarbonImmutable::parse($data['credit_date'])->lt(\Carbon\CarbonImmutable::parse($bill->invoice_date)->startOfDay())) {
-                throw new RuntimeException('The credit date ('.\Carbon\CarbonImmutable::parse($data['credit_date'])->format('d M Y').") is before the bill date of {$bill->invoice_no} (".\Carbon\CarbonImmutable::parse($bill->invoice_date)->format('d M Y').'). Check the date: day and month may be the wrong way round.');
+            // Money for a month's bill cannot be credited before that month began: catches a day/month mix-up such as
+            // 01/12/2026 read as 12 January 2026 (owner, 4 Dec 2026). The bill date itself is not used: bills are often
+            // dated (or re-dated by the submission date) after the money came in (owner, 6 Dec 2026).
+            if ($bill->month && ! empty($data['credit_date']) && \Carbon\CarbonImmutable::parse($data['credit_date'])->lt(\Carbon\CarbonImmutable::parse($bill->month)->startOfMonth())) {
+                throw new RuntimeException('The credit date ('.\Carbon\CarbonImmutable::parse($data['credit_date'])->format('d M Y').") is before {$bill->invoice_no}'s bill month (".\Carbon\CarbonImmutable::parse($bill->month)->format('F Y').'). Check the date: day and month may be the wrong way round.');
             }
             $row = ['invoice_id' => $bill->id, 'other_reason' => trim((string) ($l['other_reason'] ?? '')) ?: null];
             $settles = Exact::zero();
