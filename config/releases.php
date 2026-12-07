@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.97.0', 'date' => '2026-12-08 01:50', 'title' => 'Quieter, cleaner design', 'type' => 'feature', 'notes' => [
+            'Every page: flat white panels with a thin border instead of tinted boxes and soft shadows; smaller corners (panels, buttons, tags); figure boxes with a small grey icon instead of a coloured circle (red stays for problems); headings a little lighter; the active menu item marked with a line on the left; selected tabs in navy; no jumping on hover; a clear blue outline when moving with the keyboard; animations off for anyone who has turned motion off on their computer',
+            'Sign-in page: plain navy panel naming what GuardSeva does and the month\'s order of work (Attendance → Sub-bills → Tax invoice → Payments) in place of the decorative shapes and the sample dashboard with made-up figures; solid Sign in button. The form, its checks, the lock after 5 wrong passwords and all wording on the form are unchanged',
+            'Your colours stay: navy menu, blue actions, PDF red / Word blue / Excel green / ZIP yellow buttons. Only styles changed: no page, button, form, calculation or file is different. No database change',
+        ]],
         ['version' => '2.96.0', 'date' => '2026-12-08 01:43', 'title' => 'Bank Letter filters and NEFT file total', 'type' => 'feature', 'notes' => [
             'Bank Letter page: Client, Work order and Project filters next to Month and Agency, as on the other pages (each list narrows the next). Only the chosen work order / project\'s staff are in the letter, the Excel, the NEFT file and the DCR file; "Choose projects" still works inside the filter; Clear brings everyone back',
             'NEFT file (Excel and PDF): a bold Total row under the amount column, as in the DCR file (a number, not a formula). Amounts themselves unchanged. No database change',

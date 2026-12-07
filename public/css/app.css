@@ -436,3 +436,43 @@ a.wo-kpi.kpi-link.active{box-shadow:0 0 0 2px var(--k-fg,#1d4ed8)}
 tr.mc-bad-row td{background:#fef2f2}tr.mc-warn-row td{background:#fffbeb}
 tr.mc-bad-row td:first-child{box-shadow:inset 4px 0 0 #dc2626}tr.mc-warn-row td:first-child{box-shadow:inset 4px 0 0 #d97706}
 .mc-only-pick{gap:.25rem;align-items:center}
+
+/* Design refinement (v2.97.0, 8 Dec 2026): quieter surfaces, markup unchanged. Flat white panels with a hairline border
+   instead of tinted boxes and soft shadows; smaller corner radii (8px panels, 6px controls, 4px tags); figure boxes with
+   a plain icon instead of a coloured circle; headings at weight 600; no "lift" on hover; visible keyboard focus.
+   Owner's colours kept: navy menu, blue actions, the file buttons in their programs' colours. */
+:root{--z-bg:#f4f5f7;--z-line:#e2e5ea;--wo-line:#e2e5ea;--bs-body-bg:#f4f5f7;--bs-border-color:#e2e5ea;--bs-border-radius:.375rem;--bs-body-color:#1b2333}
+h1,h2,h3,h4,h5,.h4,.h5,.wo-card h2,.z-card-h h2{font-weight:600;letter-spacing:-.005em}
+.wo-head h1{font-size:1.375rem;font-weight:600;letter-spacing:-.015em}
+.wo-head{align-items:flex-start}
+.wo-head-icon{width:auto;height:auto;border:0;background:none;box-shadow:none;font-size:1.3rem;line-height:1;color:var(--z-navy);margin-top:6px}
+.wo-head > .wo-actions,.wo-head > .ms-auto{align-self:center}
+.z-mark{background:var(--z-blue)}
+.z-nav a{border-radius:6px}
+.z-nav a.active{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 3px 0 0 #8fb3ff}
+.z-ver,.z-user{border-radius:6px}
+.z-card,.wo-card{border-radius:8px;box-shadow:none}
+.wo-card > .table-responsive{border-radius:8px}
+.wo-kpi,.z-kpi{background:#fff;border-radius:8px;padding:14px 16px;gap:12px}
+.wo-kpi{align-items:flex-start}
+.wo-kpi > i{width:auto;height:auto;background:none;font-size:1.1rem;margin-top:2px;color:#7a8699}
+.wo-kpi.k-red > i{color:#dc2626}
+.z-kpi .l i{width:auto;height:auto;background:none}
+.wo-kpi .l{color:var(--z-muted)}
+.wo-kpi .v,.z-kpi .v{font-weight:600}
+.wo-tabs{border-radius:8px}.wo-tabs a{border-radius:6px}.wo-tabs a.on{background:var(--z-navy)}
+.wo-pick,.wo-search input,.wo-views{border-radius:6px}
+.wo-views button.on{background:var(--z-navy)}
+.wo-type,.wo-fill,.wo-sw,.wo-code{border-radius:4px}
+.wo-empty{border-radius:8px}
+.alert{border-radius:6px}
+.dropdown-menu{border-radius:8px;box-shadow:0 6px 16px rgba(15,23,42,.08)}
+.wo-pop{box-shadow:0 6px 16px rgba(15,23,42,.08)}
+.wo-btn-pdf,.wo-btn-word,.wo-btn-excel,.wo-btn-zip,.wo-btn-report,.wo-btn-make,.z-nav a.active .badge{box-shadow:none}
+.mb-bar{border-radius:8px;box-shadow:none}
+.mb-month{border-radius:6px}
+.mb-month:hover,a.wo-kpi.kpi-link:hover,button.bl-filter:hover{transform:none;box-shadow:none;border-color:#aeb8c9}
+.mt-fun-bar i{background:var(--z-blue)}
+a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px;box-shadow:none}
+.z-rail a:focus-visible,.z-rail button:focus-visible{outline-color:#8fb3ff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

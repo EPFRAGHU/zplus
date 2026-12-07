@@ -3,7 +3,7 @@
 <title>Sign in · GuardSeva</title>
 <meta name="description" content="GuardSeva: manpower records, attendance, GeM billing and payroll.">
 @include('partials.favicon')
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
 <link href="{{ asset('css/login.css') }}?v={{ \App\Support\Release::version() }}" rel="stylesheet">
 </head>
@@ -11,24 +11,18 @@
      (AuthController@login: CSRF, rate limits, account lock, role redirects). No "remember me" on purpose: office PCs are shared. --}}
 <body class="gs-login">
 <div class="gs-split">
-  <aside class="gs-brand" aria-hidden="true">
-    <span class="gs-shape s1"></span><span class="gs-shape s2"></span><span class="gs-shape s3"></span><span class="gs-shape s4"></span><span class="gs-shape s5"></span>
-    <div class="gs-logo"><span class="gs-mark"><i class="bi bi-shield-check"></i></span><span><b>GuardSeva</b><small>Manpower · Attendance · GeM billing · Payroll</small></span></div>
+  {{-- Left panel (v2.97.0): plain navy, the product named and the month's real order of work; no decoration, no sample figures. --}}
+  <aside class="gs-brand">
+    <div class="gs-logo"><span class="gs-mark"><i class="bi bi-shield-check" aria-hidden="true"></i></span><span><b>GuardSeva</b><small>Manpower records and GeM billing</small></span></div>
     <div class="gs-pitch">
-      <h1>Make your work flow <span>beautifully.</span></h1>
-      <p>Staff records, monthly attendance, sub-bills and tax invoices, salary payouts and statutory reports for your agencies, in one secure workspace.</p>
-    </div>
-    <div class="gs-preview">
-      <div class="gs-window">
-        <div class="gs-window-bar"><i></i><i></i><i></i></div>
-        <div class="gs-cards">
-          <div class="gs-card"><div class="l">Attendance</div><div class="v">24 / 26</div><div class="t">approved</div></div>
-          <div class="gs-card"><div class="l">Sub-bills</div><div class="v">18</div><div class="t">made this month</div></div>
-          <div class="gs-card"><div class="l">Posts filled</div><div class="v">96%</div><div class="t">across work orders</div></div>
-        </div>
-        <div class="gs-chart"><span style="height:38%"></span><span style="height:55%"></span><span style="height:47%"></span><span style="height:68%"></span><span style="height:62%"></span><span style="height:80%"></span><span style="height:92%"></span></div>
-        <span class="gs-sample">Sample preview</span>
-      </div>
+      <h1>Attendance, billing and payroll for your agencies, month by month.</h1>
+      <p>One place for staff records, the monthly attendance certificate, sub-bills and tax invoices, salary payouts and statutory returns.</p>
+      <ol class="gs-steps">
+        <li><b>Attendance</b><span>Entered, checked and approved by the owner</span></li>
+        <li><b>Sub-bills</b><span>Made per project from the approved attendance</span></li>
+        <li><b>Tax invoice</b><span>One per work order, combining its sub-bills</span></li>
+        <li><b>Payments</b><span>Each bank credit matched to its bills, with TDS</span></li>
+      </ol>
     </div>
     <div class="gs-brand-foot">© {{ now()->year }} GuardSeva</div>
   </aside>

@@ -14,7 +14,7 @@ class LoginPageTest extends TestCase
     public function test_page_shows_the_new_design_and_keeps_the_safety_rules(): void
     {
         $this->get('/login')->assertOk()
-            ->assertSee('Sign in · GuardSeva', false)->assertSee('Make your work flow')->assertSee('Welcome back')
+            ->assertSee('Sign in · GuardSeva', false)->assertSee('Attendance, billing and payroll')->assertDontSee('Sample preview')->assertSee('Welcome back')
             ->assertSee('Enter your details to access your workspace.')->assertSee('name="_token"', false)
             ->assertSee('autocomplete="username"', false)->assertSee('autocomplete="current-password"', false)
             ->assertSee('aria-label="Show password"', false)->assertSee('Forgot password?')->assertSee('Privacy Policy')->assertSee('Help Center')
