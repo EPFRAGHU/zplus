@@ -3,6 +3,7 @@
   <div class="wo-head">
     <div class="wo-head-icon"><i class="bi bi-person-lines-fill"></i></div>
     <div class="me-auto"><h1>Employee Management – {{ \App\Support\Agency\AgencyContext::agency()?->name ?? 'Both agencies' }}</h1><p>Choose an employee to see everything about them: post, KYC, bank, statutory switches and month-wise attendance and pay.</p></div>
+    <a class="btn wo-btn-blue align-self-start" href="{{ route('staff.payments') }}"><i class="bi bi-calendar3 me-1"></i>Month-wise payments</a>
   </div>
   <div class="wo-kpis">
     <div class="wo-kpi k-blue"><i class="bi bi-people"></i><div><div class="l">Total employees</div><div class="v">{{ $employees->count() }}</div></div></div>
@@ -136,27 +137,61 @@
   @endif
 
   <div class="wo-card">
-    <div class="wo-row border-bottom"><b><i class="bi bi-people me-1 text-primary"></i>All employees</b><span class="wo-meta">{{ $employees->count() }} in total · click a name to see their details</span></div>
-    <div class="table-responsive"><table class="table table-hover align-middle wo-table m-0 wo-staff">
-      {{-- Fixed widths so every column lines up (owner, 22 Nov 2026). --}}
-      <colgroup><col style="width:8%"><col style="width:11%"><col style="width:6%"><col style="width:13%"><col style="width:15%"><col style="width:7%"><col style="width:9%"><col style="width:11%"><col style="width:13%"><col style="width:7%"></colgroup>
-      <thead><tr><th><a class="text-reset text-decoration-none text-nowrap" href="{{ $sortLinks['emp_code']['url'] }}" title="{{ $sortLinks['emp_code']['title'] }}">Emp ID <i class="bi {{ $sortLinks['emp_code']['icon'] }}"></i></a></th><th><a class="text-reset text-decoration-none text-nowrap" href="{{ $sortLinks['name']['url'] }}" title="{{ $sortLinks['name']['title'] }}">Name <i class="bi {{ $sortLinks['name']['icon'] }}"></i></a></th><th>Agency</th><th><a class="text-reset text-decoration-none text-nowrap" href="{{ $sortLinks['pi']['url'] }}" title="{{ $sortLinks['pi']['title'] }}">Project In-charge <i class="bi {{ $sortLinks['pi']['icon'] }}"></i></a></th><th><a class="text-reset text-decoration-none text-nowrap" href="{{ $sortLinks['post']['url'] }}" title="{{ $sortLinks['post']['title'] }}">Post <i class="bi {{ $sortLinks['post']['icon'] }}"></i></a></th><th><a class="text-reset text-decoration-none text-nowrap" href="{{ $sortLinks['project']['url'] }}" title="{{ $sortLinks['project']['title'] }}">Project <i class="bi {{ $sortLinks['project']['icon'] }}"></i></a></th><th>Mobile</th><th>Bank</th><th class="text-nowrap">EPF / ESIC / TDS</th><th>Status</th></tr></thead>
+    {{-- All employees with the chosen month's attendance and pay (owner, 7 Dec 2026): post / project / PI stacked and the
+         mobile under the name, so the month's figures fit beside them. Same figures as the payout sheet and bank letter. --}}
+    @php($sl = fn (string $col, string $label) => '<a class="text-reset text-decoration-none text-nowrap" href="'.e($sortLinks[$col]['url']).'" title="'.e($sortLinks[$col]['title']).'">'.e($label).' <i class="bi '.$sortLinks[$col]['icon'].'"></i></a>')
+    @php($mrows = $monthPay->flatten(1))
+    @php($mt = \App\Services\Payroll\MonthPayments::totals($mrows))
+    @php($rs = fn ($paise) => inr($paise / 100, true))
+    <form method="get" class="wo-row border-bottom flex-wrap gap-2 align-items-center">
+      <b><i class="bi bi-people me-1 text-primary"></i>All employees</b><span class="wo-meta">{{ $employees->count() }} in total · click a name to see their details</span>
+      @if($employee)<input type="hidden" name="employee" value="{{ $employee->id }}">@endif
+      @if($sort)<input type="hidden" name="sort" value="{{ $sort }}"><input type="hidden" name="dir" value="{{ $dir }}">@endif
+      <div class="ms-auto d-flex align-items-center gap-2"><span class="small text-secondary">Pay for</span><x-month-picker :value="$payMonth->format('Y-m')" /></div>
+    </form>
+    <div class="table-responsive"><table class="table table-hover align-middle wo-table m-0 wo-staff em-table">
+      <thead>
+        <tr class="em-group"><th colspan="7"></th><th colspan="7" class="text-center em-month">{{ $payMonth->format('F Y') }} · attendance and pay</th></tr>
+        <tr><th>{!! $sl('emp_code', 'Emp ID') !!}</th><th>{!! $sl('name', 'Name') !!}<div class="em-sub">Mobile</div></th><th>Agency</th>
+          <th>{!! $sl('post', 'Post') !!}<div class="em-sub">{!! $sl('project', 'Project') !!} · {!! $sl('pi', 'In-charge') !!}</div></th>
+          <th>Bank<div class="em-sub">EPF / ESIC / TDS</div></th><th>Status</th>
+          <th class="em-m">Attendance</th><th class="num em-m">Days</th><th class="num em-m">Earned</th><th class="num em-m">EPF</th><th class="num em-m">ESIC</th><th class="num em-m">TDS</th><th class="num em-m">Net paid</th><th class="em-m">Sub-bill</th></tr>
+      </thead>
       <tbody>
       @foreach($employees as $e)
+        @php($link = route('staff.index', array_filter(['employee' => $e->id, 'month' => request('month'), 'sort' => $sort, 'dir' => $sort ? $dir : null])))
+        @php($mine = $monthPay->get($e->id, collect()))
         <tr @class(['table-active' => $employee?->id === $e->id])>
-          <td class="mono"><a href="{{ route('staff.index', array_filter(['employee' => $e->id, 'sort' => $sort, 'dir' => $sort ? $dir : null])) }}">{{ $e->emp_code }}</a></td>
-          <td><a href="{{ route('staff.index', array_filter(['employee' => $e->id, 'sort' => $sort, 'dir' => $sort ? $dir : null])) }}">{{ $e->name }}</a></td>
+          <td class="mono"><a href="{{ $link }}">{{ $e->emp_code }}</a></td>
+          <td><a class="fw-semibold" href="{{ $link }}">{{ $e->name }}</a><div class="em-sub">@if($e->mobile)<i class="bi bi-telephone me-1"></i>{{ $e->mobile }}@else—@endif</div></td>
           <td><span class="wo-type off">{{ $e->agency?->code }}</span></td>
-          <td class="small">{{ \App\Http\Controllers\StaffController::inchargeName($e) ?? '—' }}</td>
-          <td class="small">{{ $e->post?->designation ?? '—' }}</td>
-          <td class="small">@if($e->post)<span class="wo-code" title="{{ $e->post->project->name }}">{{ $e->post->project->code }}</span>@else—@endif</td>
-          <td class="small">{{ $e->mobile ?? '—' }}</td>
-          <td class="small">{{ $e->bank_name ?? '—' }} <span class="mono">{{ $e->maskedAccount() }}</span></td>
-          <td class="small text-nowrap">@foreach(['pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS'] as $f => $l)<span @class(['wo-sw', 'on' => $e->{$f}]) title="{{ $l }} {{ $e->{$f} ? 'on' : 'off' }}">{{ $l }}</span>@endforeach</td>
+          <td class="small"><div class="fw-semibold">{{ $e->post?->designation ?? '—' }}</div>
+            <div class="em-sub">@if($e->post)<span class="wo-code" title="{{ $e->post->project->name }}">{{ $e->post->project->code }}</span>@endif {{ \App\Http\Controllers\StaffController::inchargeName($e) ?? '' }}</div></td>
+          <td class="small"><div class="text-truncate" title="{{ $e->bank_name }}">{{ $e->bank_name ?? '—' }} <span class="mono">{{ $e->maskedAccount() }}</span></div>
+            <div class="text-nowrap mt-1">@foreach(['pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS'] as $f => $l)<span @class(['wo-sw', 'on' => $e->{$f}]) title="{{ $l }} {{ $e->{$f} ? 'on' : 'off' }}">{{ $l }}</span>@endforeach</div></td>
           <td><x-status :value="$e->status" /></td>
+          @if($mine->isEmpty())
+            <td colspan="8" class="em-m text-secondary small">No attendance in {{ $payMonth->format('M Y') }}</td>
+          @else
+            @php($p = ['earned' => $mine->sum(fn ($r) => $r['pay']['earned'] ?? 0), 'epf' => $mine->sum(fn ($r) => $r['pay']['epf'] ?? 0), 'esic' => $mine->sum(fn ($r) => $r['pay']['esic'] ?? 0), 'tds' => $mine->sum(fn ($r) => $r['pay']['tds'] ?? 0), 'net' => $mine->sum(fn ($r) => $r['pay']['net'] ?? 0)])
+            @php($locked = $mine->contains(fn ($r) => $r['pay']))
+            <td class="em-m small">@foreach($mine as $r)<div>@foreach($r['codes'] as $code => $n)<span class="em-code">{{ $code }} {{ $n }}</span>@endforeach <x-status :value="$r['sheet']->status" /></div>@endforeach</td>
+            <td class="num em-m">{{ $mine->sum(fn ($r) => (float) $r['entry']->paid_days) + 0 }}</td>
+            @if($locked)
+              <td class="num em-m">{{ $rs($p['earned']) }}</td><td class="num em-m">{{ $rs($p['epf']) }}</td><td class="num em-m">{{ $rs($p['esic']) }}</td><td class="num em-m">{{ $rs($p['tds']) }}</td>
+              <td class="num em-m fw-bold">{{ $rs($p['net']) }}</td>
+            @else
+              <td colspan="5" class="em-m small text-secondary text-center">Month not locked yet</td>
+            @endif
+            <td class="em-m small">@foreach($mine as $r)@if($r['bill'])<div><a class="mono" href="{{ route('invoices.show', $r['bill']->invoice_id) }}">{{ $r['bill']->invoice->invoice_no }}</a></div>@endif @endforeach</td>
+          @endif
         </tr>
       @endforeach
       </tbody>
+      @if($mrows->contains(fn ($r) => $r['pay']))
+      <tfoot><tr class="fw-semibold"><td colspan="8">Total paid for {{ $payMonth->format('F Y') }} (locked months)</td>
+        <td class="num">{{ $rs($mt['earned']) }}</td><td class="num">{{ $rs($mt['epf']) }}</td><td class="num">{{ $rs($mt['esic']) }}</td><td class="num">{{ $rs($mt['tds']) }}</td><td class="num">{{ $rs($mt['net']) }}</td><td></td></tr></tfoot>
+      @endif
     </table></div>
   </div>
   </div>

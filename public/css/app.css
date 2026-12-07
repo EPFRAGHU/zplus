@@ -393,3 +393,18 @@ a.wo-kpi.kpi-link.active{box-shadow:0 0 0 2px var(--k-fg,#1d4ed8)}
 .hl-check{display:flex;align-items:center;gap:.5rem;padding:.35rem .6rem;border-radius:8px;margin-bottom:.3rem;text-decoration:none;font-size:.82rem;color:#0f172a}
 .hl-check.hl-bad{background:#fef2f2}.hl-check.hl-bad i,.hl-check.hl-bad b{color:#dc2626}.hl-check.hl-ok{background:#f0fdf4}.hl-check.hl-ok i,.hl-check.hl-ok b{color:#15803d}
 .hl-tl{font-size:.78rem;border-left:2px solid #e2e8f0;padding-left:.5rem;margin-bottom:.15rem}
+/* Employee Management list with month pay (v2.92.0, owner 7 Dec 2026) */
+.em-table{min-width:1250px;font-size:.84rem;table-layout:auto!important}
+.em-table td.num,.em-table th.num,.mwp-table td.num,.mwp-table th.num,.em-table .mono,.mwp-table .mono{white-space:nowrap}
+.em-table td,.mwp-table td{padding-left:.45rem!important;padding-right:.45rem!important}
+.em-table th,.em-table td{vertical-align:middle}
+.em-sub{font-size:.72rem;color:#64748b;font-weight:400;margin-top:1px;line-height:1.2}
+.em-table thead .em-sub a{color:#64748b!important}
+.em-group th{border-bottom:0!important;padding-top:.35rem!important;padding-bottom:0!important}
+.em-month{background:#eff6ff;color:#1d4ed8;font-size:.75rem;letter-spacing:.02em;border-radius:8px 8px 0 0}
+.em-table .em-m{background:#f8fbff}
+.em-table tr.table-active .em-m{background:transparent}
+.em-code{display:inline-block;font-size:.66rem;border:1px solid #e2e8f0;background:#fff;border-radius:10px;padding:0 .35rem;margin:0 2px 2px 0}
+.mwp-table{min-width:1200px;font-size:.84rem;table-layout:auto!important}
+.mwp-month td{background:#eef2ff;font-weight:700;color:#1e3a8a}
+.em-table td{overflow-wrap:normal}.em-table .text-truncate{max-width:175px}.em-table td:nth-child(2) a{white-space:nowrap}

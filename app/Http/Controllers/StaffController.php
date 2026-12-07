@@ -58,16 +58,54 @@ class StaffController extends Controller
             });
         }
 
+        // Month pay for every employee in the list (owner, 7 Dec 2026): chosen month, else the pinned / last month.
+        $payMonth = preg_match('/^\d{4}-\d{2}$/', (string) $request->query('month'))
+            ? \Carbon\CarbonImmutable::createFromFormat('!Y-m', $request->query('month')) : \App\Support\WorkingMonth::current();
+        $monthPay = app(\App\Services\Payroll\MonthPayments::class)->rows($payMonth, $payMonth)->groupBy(fn ($r) => $r['employee']->id);
+
         return view('staff.index', [
-            'sort' => $sort, 'dir' => $dir,
+            'sort' => $sort, 'dir' => $dir, 'payMonth' => $payMonth, 'monthPay' => $monthPay,
             'sortLinks' => collect(['emp_code', 'name', 'pi', 'post', 'project'])->mapWithKeys(fn ($col) => [$col => [
-                'url' => route('staff.index', array_filter(['employee' => $request->integer('employee') ?: null, 'sort' => $col,
+                'url' => route('staff.index', array_filter(['employee' => $request->integer('employee') ?: null, 'month' => $request->query('month'), 'sort' => $col,
                     'dir' => $sort === $col && $dir === 'asc' ? 'desc' : 'asc'])),
                 'icon' => $sort === $col ? ($dir === 'asc' ? 'bi-sort-alpha-down' : 'bi-sort-alpha-up-alt') : 'bi-arrow-down-up text-secondary',
                 'title' => $sort === $col && $dir === 'asc' ? 'Sorted A→Z. Click for Z→A' : 'Click to sort A→Z',
             ]])->all(),
             'employees' => $employees, 'employee' => $employee, 'months' => $months,
             'letters' => $employee ? GeneratedDocument::query()->where('documentable_type', Employee::class)->where('documentable_id', $employee->id)->get() : collect(),
+            'showBank' => Gate::allows('view-bank-details'),
+        ]);
+    }
+
+    /** Month-wise payments of all employees (owner, 7 Dec 2026): one row per employee per month, with the usual filters. */
+    public function payments(Request $request, \App\Services\Payroll\MonthPayments $payments): View
+    {
+        $month = fn (string $k, \Carbon\CarbonImmutable $d) => preg_match('/^\d{4}-\d{2}$/', (string) $request->query($k)) ? \Carbon\CarbonImmutable::createFromFormat('!Y-m', $request->query($k)) : $d;
+        $to = $month('to', \App\Support\WorkingMonth::current());
+        $from = $month('from', $to);
+        if ($from->gt($to)) {
+            [$from, $to] = [$to, $from];
+        }
+        if ($from->diffInMonths($to) > 24) {
+            $from = $to->subMonths(24);   // at most two years at a time
+        }
+        $agency = $request->integer('agency') ?: null;
+        $filters = ['contract' => $request->integer('contract') ?: null, 'project' => $request->integer('project') ?: null];
+        $q = trim((string) $request->query('q'));
+        $rows = $payments->rows($from, $to, $filters)
+            ->when($agency, fn ($c) => $c->filter(fn ($r) => $r['employee']->agency_id === $agency))
+            ->when($request->query('state') === 'locked', fn ($c) => $c->filter(fn ($r) => $r['pay']))
+            ->when($request->query('state') === 'open', fn ($c) => $c->reject(fn ($r) => $r['pay']))
+            ->when($q !== '', fn ($c) => $c->filter(fn ($r) => str_contains(mb_strtolower($r['employee']->emp_code.' '.$r['employee']->name.' '.$r['sheet']->project->code), mb_strtolower($q))))
+            ->values();
+
+        return view('staff.payments', [
+            'rows' => $rows, 'totals' => \App\Services\Payroll\MonthPayments::totals($rows), 'from' => $from, 'to' => $to, 'q' => $q,
+            'agency' => $agency, 'filters' => $filters, 'state' => $request->query('state'),
+            'agencies' => \App\Models\Agency::query()->orderBy('name')->get(['id', 'name']),
+            'contracts' => \App\Models\GemContract::query()->when($agency, fn ($c, $id) => $c->where('agency_id', $id))->orderBy('contract_no')->get(['id', 'contract_no']),
+            'projects' => \App\Models\Project::query()->when($filters['contract'], fn ($p, $id) => $p->where('gem_contract_id', $id))
+                ->when($agency, fn ($p, $id) => $p->whereHas('contract', fn ($c) => $c->where('agency_id', $id)))->orderBy('code')->get(['id', 'code', 'name']),
             'showBank' => Gate::allows('view-bank-details'),
         ]);
     }

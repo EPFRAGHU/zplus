@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.92.0', 'date' => '2026-12-07 20:57', 'title' => 'Month pay for all employees: Employee Management + Month-wise payments', 'type' => 'feature', 'notes' => [
+            'Employee Management list redesigned: post, project code and Project In-charge one below the other, mobile under the name, bank with the EPF / ESIC / TDS switches below it; the space saved shows the chosen month\'s attendance and pay for every employee (attendance codes, paid days, earned, EPF, ESIC, TDS, net paid, sub-bill) with a total row. "Pay for" month box; opens on the pinned / last month',
+            'New "Month-wise payments" button (top right) opens one page with every employee\'s month-wise attendance and pay, grouped by month with month totals: filters From / To month, Agency, Work order, Project, Locked / not locked and search; links to the employee, bank letter and sub-bill',
+            'Same figures as the employee page, the salary payout sheet and the bank letter (net = earned − EPF 12% − ESIC 0.75% − TDS 2%, whole rupees). Display only; no database change',
+        ]],
         ['version' => '2.91.1', 'date' => '2026-12-07 20:15', 'title' => 'Payments: Save and enter next NEFT', 'type' => 'fix', 'notes' => [
             'When the client pays the sub-bills of one work order by separate NEFTs (e.g. DBT and MSG, each with its own UTR, amount and dates), enter one payment per NEFT: the new "Save and enter next NEFT" button saves this one and opens the form again for the same work order with the sub-bills still due already ticked, ready for the next UTR, dates and amount',
             'One payment = one bank credit, as on the bank statement (owner\'s choice, 7 Dec 2026); TDS, ageing and reports unchanged. No database change',

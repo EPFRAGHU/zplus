@@ -83,6 +83,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::resource('contracts', GemContractController::class)->except(['destroy']);
     Route::resource('incharges', \App\Http\Controllers\ProjectInchargeController::class)->except(['show', 'destroy']);
     Route::get('staff', [\App\Http\Controllers\StaffController::class, 'index'])->name('staff.index');
+    Route::get('staff/payments', [\App\Http\Controllers\StaffController::class, 'payments'])->name('staff.payments');   // owner, 7 Dec 2026
     Route::post('contracts/{contract}/projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::post('delete-mode', function (\Illuminate\Http\Request $request) {
         \Illuminate\Support\Facades\Gate::authorize('delete-masters');
