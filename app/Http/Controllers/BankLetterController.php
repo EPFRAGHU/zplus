@@ -131,6 +131,6 @@ class BankLetterController extends Controller
     private function month(?string $value): CarbonImmutable
     {
         return $value && preg_match('/^\d{4}-\d{2}$/', $value) ? CarbonImmutable::createFromFormat('!Y-m', $value)
-            : CarbonImmutable::now()->subMonthNoOverflow()->startOfMonth();
+            : \App\Support\WorkingMonth::current();
     }
 }

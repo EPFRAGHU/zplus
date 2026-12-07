@@ -303,3 +303,39 @@ a.wo-kpi.kpi-link:hover{box-shadow:0 4px 12px rgba(15,23,42,.10);transform:trans
 a.wo-kpi.kpi-link.active{box-shadow:0 0 0 2px var(--k-fg,#1d4ed8)}
 .date-said{font-size:.75rem;color:#15803d;font-weight:600;margin-top:2px}
 .undo-submit > summary{list-style:none}.undo-submit > summary::-webkit-details-marker{display:none}
+
+/* Pin-month bar (v2.90.0, owner 7 Dec 2026): FY month strip on every page, status colours, month panel */
+.mb-bar{background:#fff;border:1px solid #dbe3ef;border-radius:12px;padding:.5rem .6rem .35rem;margin-bottom:1rem;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.mb-row{display:flex;align-items:center;gap:.4rem;min-width:0}
+.mb-fy{font-weight:700;color:#0f2a5a;white-space:nowrap;font-size:.85rem;min-width:84px;text-align:center}
+.mb-fy-btn{border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;width:28px;height:28px;line-height:1;font-size:1.1rem;color:#1e3a8a;flex:0 0 auto}
+.mb-fy-btn:hover{background:#e0e7ff}
+.mb-track{display:flex;gap:.35rem;overflow-x:auto;scroll-behavior:smooth;flex:1 1 auto;min-width:0;padding:.2rem .1rem;scrollbar-width:thin;cursor:grab;user-select:none;-webkit-overflow-scrolling:touch;outline:none}
+.mb-track:focus-visible{box-shadow:0 0 0 2px #93c5fd;border-radius:8px}
+.mb-msg{padding:.45rem .3rem}
+.mb-month{flex:0 0 auto;min-width:72px;border:1px solid #e2e8f0;border-left-width:4px;border-radius:9px;background:#f8fafc;padding:.25rem .5rem;text-align:left;line-height:1.15;transition:transform .12s,box-shadow .12s;color:#0f172a}
+.mb-month:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(15,23,42,.12)}
+.mb-month:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.mb-m{display:block;font-weight:700;font-size:.85rem}
+.mb-y{display:block;font-size:.68rem;color:#64748b}
+.mb-s{display:block;font-size:.66rem;font-weight:600}
+.mb-month.done{border-left-color:#15803d}.mb-month.done .mb-s{color:#15803d}
+.mb-month.pending{border-left-color:#d97706}.mb-month.pending .mb-s{color:#b45309}
+.mb-month.draft{border-left-color:#2563eb}.mb-month.draft .mb-s{color:#2563eb}
+.mb-month.none{border-left-color:#cbd5e1}.mb-month.none .mb-s{color:#94a3b8}
+.mb-month.now .mb-y::after{content:" · now"}
+.mb-month.selected{background:#0f2a5a;border-color:#0f2a5a;color:#fff}
+.mb-month.selected .mb-y,.mb-month.selected .mb-s{color:#c7d2fe}
+.mb-pin{white-space:nowrap;flex:0 0 auto;padding-left:.3rem;color:#0f2a5a}
+.mb-legend{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.7rem;margin-top:.15rem;padding-left:.2rem}
+.mb-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px}
+.mb-dot.done{background:#15803d}.mb-dot.pending{background:#d97706}.mb-dot.draft{background:#2563eb}.mb-dot.none{background:#cbd5e1}
+.mb-panel{border-top:1px solid #e2e8f0;margin-top:.45rem;padding-top:.55rem}
+.mb-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.5rem}
+.mb-step{display:block;border:1px solid #e2e8f0;border-radius:10px;padding:.45rem .6rem;text-decoration:none;color:#0f172a;font-size:.8rem;background:#f8fafc}
+.mb-step:hover{border-color:#2563eb;background:#eff6ff}
+.mb-step-h{font-weight:700;color:#0f2a5a;margin-bottom:.15rem}
+.mb-n{display:inline-block;width:18px;height:18px;border-radius:50%;background:#0f2a5a;color:#fff;font-size:.68rem;text-align:center;line-height:18px;margin-right:.35rem}
+.mb-hist{border-left:2px solid #e2e8f0;padding-left:.5rem;margin-bottom:.15rem}
+@media (max-width:640px){.mb-row{flex-wrap:wrap}.mb-track{order:5;flex-basis:100%}.mb-pin{margin-left:auto}}
+@media print{.mb-bar{display:none}}

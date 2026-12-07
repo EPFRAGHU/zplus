@@ -40,7 +40,7 @@ class ProjectInchargeController extends Controller
         // Month picker (owner, 3 Dec 2026): the latest month with a sub-bill of these projects, else last month.
         $projectIds = $incharges->flatMap->projects->pluck('id');
         $latest = $incharges->flatMap->projects->flatMap->invoices->max(fn ($b) => $b->month->format('Y-m'));
-        $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month')) ? $request->input('month') : ($latest ?: now()->subMonthNoOverflow()->format('Y-m'));
+        $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month')) ? $request->input('month') : (\App\Support\WorkingMonth::pinned()?->format('Y-m') ?: $latest ?: \App\Support\WorkingMonth::key());
         $monthStart = \Carbon\CarbonImmutable::createFromFormat('!Y-m', $month)->startOfMonth();
         $sheets = \App\Models\AttendanceSheet::query()->whereIn('project_id', $projectIds)->where('month', $monthStart->toDateString())->get()->keyBy('project_id');
         $stats = $incharges->mapWithKeys(fn ($i) => [$i->id => $this->monthStats($i, $monthStart, $sheets)]);

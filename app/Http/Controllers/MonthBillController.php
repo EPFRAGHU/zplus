@@ -65,7 +65,7 @@ class MonthBillController extends Controller
     {
         $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month'))
             ? CarbonImmutable::createFromFormat('!Y-m', $request->input('month'))
-            : CarbonImmutable::now()->subMonthNoOverflow()->startOfMonth();
+            : \App\Support\WorkingMonth::current();
         $agencyId = $request->integer('agency') ?: \App\Support\Agency\AgencyContext::id();
         $agency = $agencyId ? Agency::query()->findOrFail($agencyId) : (Agency::query()->count() === 1 ? Agency::query()->first() : null);
 

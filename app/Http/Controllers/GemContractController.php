@@ -251,7 +251,7 @@ class GemContractController extends Controller
         $contract->load(['agency', 'client', 'projects.incharge', 'projects.posts' => fn ($q) => $q->with('activeEmployees', 'waitingStaff')]);
         $month = $request->input('month') && preg_match('/^\d{4}-\d{2}$/', $request->input('month'))
             ? \Carbon\CarbonImmutable::createFromFormat('!Y-m', $request->input('month'))
-            : \Carbon\CarbonImmutable::now()->subMonthNoOverflow()->startOfMonth();
+            : \App\Support\WorkingMonth::current();
         $sheets = \App\Models\AttendanceSheet::query()->with('invoice.taxInvoice')
             ->whereIn('project_id', $contract->projects->pluck('id'))->where('month', $month->toDateString())->get()->keyBy('project_id');
         $subBills = Invoice::query()->with('project', 'taxInvoice')->where('gem_contract_id', $contract->id)

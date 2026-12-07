@@ -140,7 +140,7 @@ class StatutoryReportController extends Controller
     {
         $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month'))
             ? CarbonImmutable::createFromFormat('!Y-m', $request->input('month'))->startOfMonth()
-            : CarbonImmutable::now('Asia/Kolkata')->subMonthNoOverflow()->startOfMonth();
+            : \App\Support\WorkingMonth::current();
         $agencies = Agency::query()->orderBy('name')->get();
         $agencyId = AgencyContext::id() ?? ($request->integer('agency') ?: $agencies->first()?->id);
         $agency = $agencyId ? $agencies->firstWhere('id', $agencyId) ?? abort(404) : null;

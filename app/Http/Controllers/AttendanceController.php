@@ -230,7 +230,7 @@ class AttendanceController extends Controller
     private function month(?string $value): CarbonImmutable
     {
         return $value ? CarbonImmutable::createFromFormat('Y-m', substr($value, 0, 7))->startOfMonth()
-            : CarbonImmutable::now()->subMonthNoOverflow()->startOfMonth();
+            : \App\Support\WorkingMonth::current();
     }
 
     private function attempt(callable $action, string $done): RedirectResponse

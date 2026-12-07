@@ -38,6 +38,7 @@ class User extends Authenticatable
             'is_super_admin' => 'boolean',
             'is_developer' => 'boolean',
             'last_login_at' => 'datetime',
+            'pinned_month' => 'date',
         ];
     }
 

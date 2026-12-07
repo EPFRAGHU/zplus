@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.90.0', 'date' => '2026-12-07 19:44', 'title' => 'Pin month: month bar on every page', 'type' => 'feature', 'notes' => [
+            'A month bar at the top of every page shows the financial year April to March, each month coloured from real data: green Done (every sub-bill and tax invoice submitted or paid), amber Pending (attendance not started or waiting for approval, sub-bill or tax invoice not made yet), blue Draft (something still being entered), grey No work. No overdue colour. Arrows change the financial year; scroll, drag, swipe or use the arrow keys to move along the months',
+            'Click a month to see its panel: 1 Prepare (attendance), 2 Check (sub-bills), 3 Submit (tax invoices with numbers and date), 4 Track (payments), each a link to that page for the month, plus the latest history from the Activity log',
+            '"Pin month" (per user) makes every month page (Attendance, Sub-bills, Tax invoices, Bank Letter, Statutory, Post-wise summary, Month bill, Reports, Project In-charge, Work order papers) open on that month, also after signing out and in again. Pinning another month replaces it; Unpin goes back to last month. A month chosen on a page still works as before. Pins are recorded in the Activity log',
+            'New column users.pinned_month (empty = not pinned); no bill figures change',
+        ]],
         ['version' => '2.89.0', 'date' => '2026-12-07 19:28', 'title' => 'Work Orders: Work order and Project filters', 'type' => 'feature', 'notes' => [
             'Work Orders page: new "Work order" and "Project" drop-downs next to Agency, as on Attendance and Sub-bills. Choosing a work order shows only that card and the Project list offers only its projects; choosing a project shows its work order card with only that project. Changing the agency clears both. The Excel download follows the same filters',
             'Display only; nothing else changes',

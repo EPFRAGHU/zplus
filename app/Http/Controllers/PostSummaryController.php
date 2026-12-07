@@ -119,7 +119,7 @@ class PostSummaryController extends Controller
     {
         $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month'))
             ? CarbonImmutable::createFromFormat('!Y-m', $request->input('month'))
-            : CarbonImmutable::now('Asia/Kolkata')->subMonthNoOverflow()->startOfMonth();   // last month, like every page (owner, 2 Dec 2026)
+            : \App\Support\WorkingMonth::current();   // last month, like every page (owner, 2 Dec 2026)
         $contract = $request->integer('contract') ? GemContract::query()->with('agency', 'client')->findOrFail($request->integer('contract')) : null;
         $bill = null;
         if ($contract && $request->integer('bill')) {

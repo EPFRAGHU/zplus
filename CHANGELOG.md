@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.90.0 (2026-12-07): Pin month: month bar on every page
+
+- A month bar at the top of every page shows the financial year April to March, each month coloured from real data: green Done (every sub-bill and tax invoice submitted or paid), amber Pending (attendance not started or waiting for approval, sub-bill or tax invoice not made yet), blue Draft (something still being entered), grey No work. No overdue colour. Arrows change the financial year; scroll, drag, swipe or use the arrow keys to move along the months
+- Click a month to see its panel: 1 Prepare (attendance), 2 Check (sub-bills), 3 Submit (tax invoices with numbers and date), 4 Track (payments), each a link to that page for the month, plus the latest history from the Activity log
+- "Pin month" (per user) makes every month page (Attendance, Sub-bills, Tax invoices, Bank Letter, Statutory, Post-wise summary, Month bill, Reports, Project In-charge, Work order papers) open on that month, also after signing out and in again. Pinning another month replaces it; Unpin goes back to last month. A month chosen on a page still works as before. Pins are recorded in the Activity log
+- New column users.pinned_month (empty = not pinned); no bill figures change
+
 ## 2.89.0 (2026-12-07): Work Orders: Work order and Project filters
 
 - Work Orders page: new "Work order" and "Project" drop-downs next to Agency, as on Attendance and Sub-bills. Choosing a work order shows only that card and the Project list offers only its projects; choosing a project shows its work order card with only that project. Changing the agency clears both. The Excel download follows the same filters

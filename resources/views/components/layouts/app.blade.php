@@ -102,6 +102,7 @@
       @endunless
       <div class="ms-auto d-flex gap-2 flex-wrap">{{ $actions ?? '' }}</div>
     </div>
+    @unless(auth()->user()->isPi())<x-month-bar />@endunless
     @if (session('status'))<div class="alert alert-success py-2">{{ session('status') }}</div>@endif
     @if ($errors->any())
       <div class="alert alert-danger py-2"><ul class="mb-0 ps-3">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
@@ -110,6 +111,7 @@
   </main>
 </div>
 <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+@unless(auth()->user()->isPi())<script src="{{ asset('js/month-bar.js') }}?v={{ \App\Support\Release::version() }}"></script>@endunless
 <script>
   // Click a count (staff on a post, projects of a PI) to see the names; click anywhere else or press Esc to close (owner, 22 Nov 2026).
   (function () {

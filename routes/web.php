@@ -52,6 +52,11 @@ Route::middleware(['auth', 'active', 'role:pi'])->prefix('pi')->name('pi.')->gro
 Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http\Middleware\GuardAgencyInput::class])->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
 
+    // Pin-month bar (owner, 7 Dec 2026)
+    Route::post('pinned-month', [\App\Http\Controllers\PinnedMonthController::class, 'pin'])->name('pinned-month');
+    Route::get('month-bar/statuses', [\App\Http\Controllers\PinnedMonthController::class, 'statuses'])->name('month-bar.statuses');
+    Route::get('month-bar/panel', [\App\Http\Controllers\PinnedMonthController::class, 'panel'])->name('month-bar.panel');
+
     // Activity log (Super Admin)
     Route::get('activity', [\App\Http\Controllers\ActivityLogController::class, 'index'])->name('activity.index');
     Route::get('backups', [\App\Http\Controllers\BackupStatusController::class, 'index'])->name('backups.index');   // developer only (owner, 26 Nov 2026)

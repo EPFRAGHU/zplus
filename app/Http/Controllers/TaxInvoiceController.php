@@ -26,7 +26,7 @@ class TaxInvoiceController extends Controller
     {
         // Opens on last month, like Sub-bills (owner, 2 Dec 2026); "Any month" in the picker (empty) shows every month.
         if (! $request->has('month')) {
-            $request->merge(['month' => now('Asia/Kolkata')->subMonthNoOverflow()->format('Y-m')]);
+            $request->merge(['month' => \App\Support\WorkingMonth::key()]);
         }
         $agencyId = $request->integer('agency') ?: null;
         $clientId = $request->integer('client') ?: null;
@@ -236,6 +236,6 @@ class TaxInvoiceController extends Controller
     private function month(?string $value): CarbonImmutable
     {
         return $value ? CarbonImmutable::createFromFormat('Y-m', substr($value, 0, 7))->startOfMonth()
-            : CarbonImmutable::now()->subMonthNoOverflow()->startOfMonth();
+            : \App\Support\WorkingMonth::current();
     }
 }
