@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.93.0 (2026-12-07): Take backup now
+
+- Developer login only: "Take backup now" button on the dashboard backup card and on Setup → Backups. A job on the server checks every minute, runs the same backup script as the nightly backup and reports back; the card shows Waiting for the server → Backup running → Backed up · Ends with "-- Dump completed": safe to go ahead (it reloads itself while waiting). Failed or not picked up within 10 minutes is shown too
+- One-time server set-up needed: docs/guides/BACKUPS.md section 4 (a small script + one crontab line). Each manual backup is also kept as its own file (db-DATE-TIME-manual.sql.gz), 14 days like the rest
+- New table backup_requests (additive only). Every request is recorded in the Activity log
+
 ## 2.92.0 (2026-12-07): Month pay for all employees: Employee Management + Month-wise payments
 
 - Employee Management list redesigned: post, project code and Project In-charge one below the other, mobile under the name, bank with the EPF / ESIC / TDS switches below it; the space saved shows the chosen month's attendance and pay for every employee (attendance codes, paid days, earned, EPF, ESIC, TDS, net paid, sub-bill) with a total row. "Pay for" month box; opens on the pinned / last month

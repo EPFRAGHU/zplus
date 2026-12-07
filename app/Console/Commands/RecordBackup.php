@@ -37,6 +37,12 @@ class RecordBackup extends Command
             'finished_at' => now(),
         ]);
         Activity::log($status === 'ok' ? 'created' : 'status', null, [], "Backup {$status}: {$location} on {$run->server}".($run->file ? " ({$run->file}, {$run->sizeLabel()})" : '').($run->note ? " – {$run->note}" : ''), section: 'Backups');
+        if ($location === 'primary') {
+            // "Take backup now" (owner, 7 Dec 2026): the primary result answers every request the server job picked up.
+            \App\Models\BackupRequest::query()->where('status', 'running')->update([
+                'status' => $status === 'ok' ? 'done' : 'failed', 'finished_at' => now(), 'backup_run_id' => $run->id,
+                'note' => $status === 'ok' ? 'Dump ended with "-- Dump completed"' : ($run->note ?: 'Backup failed')]);
+        }
         $this->info("Recorded {$location} backup on {$run->server}: {$status}.");
 
         return self::SUCCESS;

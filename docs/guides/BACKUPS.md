@@ -123,3 +123,37 @@ laptop's name.
 
 Unzip the newest `db-….sql.gz` on the laptop and load it into a test database, as in the laptop copy steps: a backup is
 only proven once it has been restored.
+
+## 4. "Take backup now" button (developer login, v2.93.0)
+
+The app cannot run the server's backup script itself (it lives inside a Docker container), so a small job on the
+server asks the app every minute whether the developer pressed **Take backup now** (dashboard backup card or
+**Setup → Backups**). If so, it runs the same `/root/zplus-backup.sh` as the nightly backup. The card then shows
+*Waiting for the server → Backup running → Backed up · Ends with "-- Dump completed"* (usually 1–2 minutes).
+
+One-time set-up in the Hostinger VPS terminal (SSH as root), after sections 1 and 2 work:
+
+```sh
+cat > /root/zplus-backup-on-request.sh <<'EOF2'
+#!/bin/sh
+# Every minute: run a backup when someone pressed "Take backup now" in the app. One at a time (flock).
+exec 9>/root/.zplus-backup.lock
+flock -n 9 || exit 0
+APP=$(docker ps --format '{{.Names}}' | grep '^app-ppc5ypfm2aogcq4hfie2kwhv' | head -1)
+[ -n "$APP" ] || exit 0
+docker exec "$APP" php artisan backups:claim >/dev/null 2>&1 || exit 0
+/root/zplus-backup.sh
+# Keep this backup as its own file too, so a later backup the same day does not replace it.
+D=$(date +%F); T=$(date +%H%M)
+[ -f /root/zplus-backups/db-$D.sql.gz ] && cp /root/zplus-backups/db-$D.sql.gz /root/zplus-backups/db-$D-$T-manual.sql.gz
+EOF2
+chmod 700 /root/zplus-backup-on-request.sh
+(crontab -l 2>/dev/null; echo "* * * * * /root/zplus-backup-on-request.sh") | crontab -
+crontab -l
+```
+
+Test: press **Take backup now** in the app; within about two minutes the card turns green and says
+*Ends with "-- Dump completed": safe to go ahead*. If it says **Not picked up** after 10 minutes, the job above is
+not running (check `crontab -l`, and that the app container name in the script matches `docker ps`).
+
+The nightly line (`30 20 * * * /root/zplus-backup.sh`) stays as it is. Manual backups are kept 14 days like the rest.
