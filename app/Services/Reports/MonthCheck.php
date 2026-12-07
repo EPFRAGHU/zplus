@@ -252,4 +252,34 @@ final class MonthCheck
 
         return $all->filter(fn ($g, $k) => $refs->contains($k) && $g->count() > 1)->map->count()->all();
     }
+
+    /**
+     * One line per project in a Month Check column (owner, 8 Dec 2026): checks whose text starts with the same
+     * "CODE: " are joined, the worst colour shown, and the button of the first line that needs work (else the first).
+     *
+     * @param  array<int, array{0: string, 1: string, 2: ?string, 3: ?string, 4: ?string}>  $checks
+     * @return array<int, array{lvl: string, label: ?string, parts: array<int, array{lvl: string, text: string, sub: ?string}>, link: ?string, linkText: ?string}>
+     */
+    public static function grouped(array $checks): array
+    {
+        $rank = ['ok' => 0, 'info' => 1, 'warn' => 2, 'bad' => 3];
+        $groups = [];
+        foreach ($checks as [$lvl, $text, $sub, $link, $linkText]) {
+            $label = preg_match('/^([A-Z0-9][A-Za-z0-9\-\/&.() ]{0,30}): (.+)$/su', $text, $m) ? $m[1] : null;
+            $key = $label ?? 'line'.count($groups);
+            $g = $groups[$key] ?? ['lvl' => $lvl, 'label' => $label, 'parts' => [], 'link' => null, 'linkText' => null];
+            $g['parts'][] = ['lvl' => $lvl, 'text' => $label ? $m[2] : $text, 'sub' => $sub];
+            if ($rank[$lvl] > $rank[$g['lvl']]) {
+                $g['lvl'] = $lvl;
+            }
+            if ($link && (! $g['link'] || ($rank[$lvl] >= 2 && ! $g['needsWork']))) {
+                [$g['link'], $g['linkText']] = [$link, $linkText];
+                $g['needsWork'] = $rank[$lvl] >= 2;
+            }
+            $g['needsWork'] ??= false;
+            $groups[$key] = $g;
+        }
+
+        return array_values($groups);
+    }
 }

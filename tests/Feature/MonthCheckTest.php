@@ -83,4 +83,20 @@ class MonthCheckTest extends TestCase
         $this->actingAs($theirs)->get(route('month-check.index', ['contract' => $mine->id, 'month' => '2026-10']))->assertOk()
             ->assertDontSee($mine->contract_no)->assertDontSee($this->tax->number);
     }
+
+    /** Owner, 8 Dec 2026: one line per project in each column. */
+    public function test_checks_of_a_project_are_joined_on_one_line(): void
+    {
+        $g = \App\Services\Reports\MonthCheck::grouped([
+            ['ok', 'DUMKA: attendance locked', '1 staff', '/a', 'Open sheet'],
+            ['warn', 'DUMKA: sub-bill X is still Draft', 'submit it', '/b', 'Open sub-bill'],
+            ['ok', 'NTM: attendance locked', null, '/c', 'Open sheet'],
+            ['bad', 'No tax invoice yet', null, null, null],
+        ]);
+        $this->assertCount(3, $g);
+        $this->assertSame(['warn', 'DUMKA', '/b'], [$g[0]['lvl'], $g[0]['label'], $g[0]['link']], 'worst colour, button of the line that needs work');
+        $this->assertCount(2, $g[0]['parts']);
+        $this->assertSame('attendance locked', $g[0]['parts'][0]['text']);
+        $this->assertNull($g[2]['label']);
+    }
 }

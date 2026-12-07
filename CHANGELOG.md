@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.97.1 (2026-12-08): Month Check in four columns
+
+- Month Check: Attendance, Sub-bills, Tax invoice and Payments received now stand side by side, left to right (two by two on narrower screens, one under the other on a phone). Each project's checks are on one line (e.g. "DUMKA attendance locked · every employee on its posts is in the sheet"), coloured by the worst of them, with a small button to the page where it is fixed
+- The detail tables (employee check, sub-bill of every project, UTR of every sub-bill) are full width below the columns. Fixed: the tax invoice table was not shown. Read only, no database change
+
 ## 2.97.0 (2026-12-08): Quieter, cleaner design
 
 - Every page: flat white panels with a thin border instead of tinted boxes and soft shadows; smaller corners (panels, buttons, tags); figure boxes with a small grey icon instead of a coloured circle (red stays for problems); headings a little lighter; the active menu item marked with a line on the left; selected tabs in navy; no jumping on hover; a clear blue outline when moving with the keyboard; animations off for anyone who has turned motion off on their computer

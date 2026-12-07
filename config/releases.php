@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.97.1', 'date' => '2026-12-08 02:10', 'title' => 'Month Check in four columns', 'type' => 'fix', 'notes' => [
+            'Month Check: Attendance, Sub-bills, Tax invoice and Payments received now stand side by side, left to right (two by two on narrower screens, one under the other on a phone). Each project\'s checks are on one line (e.g. "DUMKA attendance locked · every employee on its posts is in the sheet"), coloured by the worst of them, with a small button to the page where it is fixed',
+            'The detail tables (employee check, sub-bill of every project, UTR of every sub-bill) are full width below the columns. Fixed: the tax invoice table was not shown. Read only, no database change',
+        ]],
         ['version' => '2.97.0', 'date' => '2026-12-08 01:50', 'title' => 'Quieter, cleaner design', 'type' => 'feature', 'notes' => [
             'Every page: flat white panels with a thin border instead of tinted boxes and soft shadows; smaller corners (panels, buttons, tags); figure boxes with a small grey icon instead of a coloured circle (red stays for problems); headings a little lighter; the active menu item marked with a line on the left; selected tabs in navy; no jumping on hover; a clear blue outline when moving with the keyboard; animations off for anyone who has turned motion off on their computer',
             'Sign-in page: plain navy panel naming what GuardSeva does and the month\'s order of work (Attendance → Sub-bills → Tax invoice → Payments) in place of the decorative shapes and the sample dashboard with made-up figures; solid Sign in button. The form, its checks, the lock after 5 wrong passwords and all wording on the form are unchanged',

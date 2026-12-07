@@ -476,3 +476,29 @@ h1,h2,h3,h4,h5,.h4,.h5,.wo-card h2,.z-card-h h2{font-weight:600;letter-spacing:-
 a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px;box-shadow:none}
 .z-rail a:focus-visible,.z-rail button:focus-visible{outline-color:#8fb3ff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Month Check in four columns, left to right (owner, 8 Dec 2026): Attendance | Sub-bills | Tax invoice | Payments,
+   each check on one line with its detail after a dot; detail tables full width below. */
+.mc-summary{margin:0 0 .9rem;border-radius:6px}
+.mc-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch;margin-bottom:1rem}
+.mc-cols .mc-sec{margin:0;display:flex;flex-direction:column}
+.mc-sec-h{padding:.7rem .85rem .55rem}.mc-sec-h h2{font-size:.98rem;font-weight:600}
+.mc-count{margin-left:auto;font-size:.74rem;color:var(--z-muted);white-space:nowrap}
+.mc-sec-d{flex:1 1 100%;margin:0;font-size:.76rem;color:var(--z-muted);line-height:1.35}
+.mc-cols .mc-checks{padding:.2rem .85rem .5rem;flex:1}
+.mc-cols .mc-checks li{align-items:center;gap:.5rem;padding:.38rem 0;font-size:.84rem;line-height:1.35}
+.mc-cols .mc-checks li .btn{padding:.1rem .45rem;font-size:.74rem}
+.mc-t{flex:1;min-width:0}
+.mc-t small{display:inline;color:var(--z-muted);font-size:.76rem;white-space:nowrap}
+.mc-cols .mc-ic{width:18px;height:18px;font-size:.66rem;margin-top:0}
+.mc-more{display:block;padding:.5rem .85rem;border-top:1px solid var(--z-line);font-size:.8rem;text-decoration:none}
+.mc-detail{margin-bottom:12px;overflow:hidden;scroll-margin-top:.75rem}
+.mc-detail>summary,.mc-detail-h{padding:.6rem .85rem;font-size:.88rem;font-weight:600;background:#fafbfc;border-bottom:1px solid var(--z-line)}
+.mc-detail>summary{cursor:pointer}
+@media (max-width:1199px){.mc-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1200px) and (max-width:1500px){.mc-cols{gap:8px}.mc-sec-h,.mc-cols .mc-checks{padding-left:.65rem;padding-right:.65rem}.mc-count{flex:1 1 100%;margin-left:0}}
+@media (max-width:768px){.mc-cols{grid-template-columns:1fr}}
+.mc-p{font-weight:600}
+.mc-part-warn{color:#92400e}.mc-part-bad{color:#b91c1c}
+.mc-sep{color:#c0c7d2}
+.mc-go{padding:.1rem .4rem!important;font-size:.74rem;line-height:1.3}
