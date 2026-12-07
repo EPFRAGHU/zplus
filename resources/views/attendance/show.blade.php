@@ -1,6 +1,7 @@
 @php($locked = $sheet->isLocked())
 <x-layouts.app :title="$sheet->project->name.' · '.$sheet->month->format('F Y')" :crumb="'Operations / <a href=\''.route('attendance.index', ['month' => $sheet->month->format('Y-m')]).'\'>Attendance</a>'" :quiet-title="true">
   <div class="wo">
+  <x-flow-steps :project="$sheet->project" :month="$sheet->month" current="Attendance" />
   <div class="wo-head">
     <div class="wo-head-icon"><i class="bi bi-calendar-check"></i></div>
     <div class="me-auto"><h1>{{ $sheet->project->name }} <span class="text-secondary fw-normal">· {{ $sheet->month->format('F Y') }}</span></h1>

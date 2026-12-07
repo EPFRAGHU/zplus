@@ -339,3 +339,57 @@ a.wo-kpi.kpi-link.active{box-shadow:0 0 0 2px var(--k-fg,#1d4ed8)}
 .mb-hist{border-left:2px solid #e2e8f0;padding-left:.5rem;margin-bottom:.15rem}
 @media (max-width:640px){.mb-row{flex-wrap:wrap}.mb-track{order:5;flex-basis:100%}.mb-pin{margin-left:auto}}
 @media print{.mb-bar{display:none}}
+
+/* Month Tracker (v2.91.0, owner 7 Dec 2026) */
+.mt-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.75rem;margin-bottom:1rem}
+.mt-fun{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:.5rem;font-size:.8rem;margin-bottom:.35rem}
+.mt-fun-bar{background:#eef2f7;border-radius:6px;height:14px;overflow:hidden}.mt-fun-bar i{display:block;height:100%;background:linear-gradient(90deg,#1d4ed8,#15803d);border-radius:6px}
+.mt-trend{display:flex;align-items:flex-end;gap:.5rem;height:130px;margin-bottom:.3rem}
+.mt-tcol{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;font-size:.68rem;color:#64748b}
+.mt-tbars{flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;justify-content:center}
+.mt-tbars i{display:block;width:40%;max-width:18px;border-radius:3px 3px 0 0;min-height:1px}
+.mt-tbars i.b,.mt-key.b{background:#1d4ed8}.mt-tbars i.r,.mt-key.r{background:#15803d}
+.mt-key{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:baseline}
+.mt-out{display:grid;grid-template-columns:120px 1fr 70px;align-items:center;gap:.5rem;font-size:.75rem;margin-bottom:.3rem}
+.mt-out-bar{display:flex;height:12px;background:#eef2f7;border-radius:6px;overflow:hidden}.mt-out-bar i{display:block;height:100%}
+.mt-out-bar .a0,.mt-key.a0{background:#15803d}.mt-out-bar .a1,.mt-key.a1{background:#d97706}.mt-out-bar .a2,.mt-key.a2{background:#ea580c}.mt-out-bar .a3,.mt-key.a3{background:#dc2626}
+.mt-cal{display:flex;align-items:center;gap:.6rem;font-size:.8rem;padding:.35rem .5rem;border-radius:8px;margin-bottom:.3rem;border-left:4px solid #cbd5e1;background:#f8fafc}
+.mt-cal-d{font-weight:700;min-width:48px}
+.mt-cal.mt-done{border-left-color:#15803d}.mt-cal.mt-done b{color:#15803d}.mt-cal.mt-wait{border-left-color:#d97706}.mt-cal.mt-late{border-left-color:#dc2626;background:#fef2f2}.mt-cal.mt-late b{color:#dc2626}
+.mt-row{display:grid;grid-template-columns:90px 1fr 170px;align-items:center;gap:.6rem;padding:.45rem 0;border-top:1px solid #eef2f7}
+.mt-proj{font-weight:700;color:#0f2a5a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-steps{display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+.mt-step{display:flex;align-items:flex-start;gap:.35rem;font-size:.78rem;position:relative;padding-right:.4rem}
+.mt-step:not(:last-child)::after{content:"";position:absolute;left:14px;right:4px;top:6px;height:2px;background:#e2e8f0;z-index:0;margin-left:.5rem}
+.mt-step span{position:relative;z-index:1;background:#fff;padding-right:.3rem;line-height:1.15}
+.mt-step small{display:block;font-size:.7rem;color:#64748b}
+.mt-dot{flex:0 0 auto;width:14px;height:14px;border-radius:50%;border:2px solid #cbd5e1;background:#fff;position:relative;z-index:1}
+.mt-step.mt-done .mt-dot{background:#15803d;border-color:#15803d}.mt-step.mt-done:not(:last-child)::after{background:#86efac}
+.mt-step.mt-wait .mt-dot{background:linear-gradient(90deg,#d97706 50%,#fff 50%);border-color:#d97706}.mt-step.mt-wait small{color:#b45309}
+.mt-step.mt-late .mt-dot{background:#dc2626;border-color:#dc2626}.mt-step.mt-late small{color:#dc2626;font-weight:600}
+.mt-step.mt-none b{color:#94a3b8;font-weight:600}
+.mt-next{text-align:right}
+@media (max-width:900px){.mt-row{grid-template-columns:1fr}.mt-next{text-align:left}.mt-steps{grid-template-columns:repeat(2,1fr);row-gap:.4rem}.mt-step::after{display:none}}
+/* Step bar on Attendance / Sub-bill / Tax invoice / Payment pages (v2.91.0) */
+.fs-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem;background:#fff;border:1px solid #dbe3ef;border-radius:12px;padding:.45rem .7rem;margin-bottom:.9rem}
+.fs-steps{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;flex:1 1 auto}
+.fs-step{display:flex;align-items:center;gap:.35rem;font-size:.8rem;padding:.15rem .5rem .15rem .2rem;border-radius:20px;line-height:1.1}
+.fs-step small,.fs-step em{display:block;font-size:.68rem;color:#64748b;font-style:normal}
+.fs-step em{color:#1d4ed8;font-weight:700}
+.fs-n{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;background:#e2e8f0;color:#475569;flex:0 0 auto}
+.fs-step.mt-done .fs-n{background:#15803d;color:#fff}.fs-step.mt-wait .fs-n{background:#f59e0b;color:#fff}.fs-step.mt-late .fs-n{background:#dc2626;color:#fff}
+.fs-step.mt-late small{color:#dc2626;font-weight:600}.fs-step.mt-wait small{color:#b45309}
+.fs-step.fs-here{background:#eff6ff;box-shadow:inset 0 0 0 1.5px #1d4ed8}
+.fs-sep{color:#94a3b8}
+.fs-next{white-space:nowrap}
+/* My tasks + system health (v2.91.0) */
+.mytask{display:flex;align-items:center;gap:.5rem;padding:.4rem .6rem;border-radius:8px;margin-bottom:.3rem;text-decoration:none;color:#0f172a;font-size:.85rem;border-left:4px solid #cbd5e1;background:#f8fafc}
+.mytask:hover{background:#eff6ff}.mytask b{min-width:24px}
+.mytask-red{border-left-color:#dc2626}.mytask-red b{color:#dc2626}.mytask-amber{border-left-color:#d97706}.mytask-amber b{color:#b45309}.mytask-blue{border-left-color:#1d4ed8}.mytask-blue b{color:#1d4ed8}
+.hl-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem}
+.hl-tile{display:block;border:1px solid #e2e8f0;border-radius:10px;padding:.45rem .7rem;text-decoration:none;color:#0f172a;background:#f8fafc}
+.hl-tile small{display:block;font-size:.7rem;color:#64748b}.hl-tile b{font-size:1.15rem}
+.hl-tile.hl-bad{background:#fef2f2;border-color:#fecaca}.hl-tile.hl-bad b{color:#dc2626}.hl-tile.hl-ok b{color:#15803d}
+.hl-check{display:flex;align-items:center;gap:.5rem;padding:.35rem .6rem;border-radius:8px;margin-bottom:.3rem;text-decoration:none;font-size:.82rem;color:#0f172a}
+.hl-check.hl-bad{background:#fef2f2}.hl-check.hl-bad i,.hl-check.hl-bad b{color:#dc2626}.hl-check.hl-ok{background:#f0fdf4}.hl-check.hl-ok i,.hl-check.hl-ok b{color:#15803d}
+.hl-tl{font-size:.78rem;border-left:2px solid #e2e8f0;padding-left:.5rem;margin-bottom:.15rem}

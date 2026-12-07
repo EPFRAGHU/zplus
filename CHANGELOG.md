@@ -2,6 +2,15 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.91.0 (2026-12-07): Month Tracker, step bar, My tasks and system health
+
+- New Overview → Month Tracker: every project of every work order for one month, moving through Attendance → Sub-bill → Tax invoice → Payment as a progress row (green done, amber waiting, grey not reached, red stuck too long: attendance not locked by the 5th of next month, payment not received 30 days after the tax invoice). One "Next step" button per row opens the right page. Filters Agency / Month / Client / Work order; opens on the pinned month
+- Clickable figure boxes: Attendance pending, Sub-bills to make/submit, Tax invoices to make/submit, Payment due, Fully paid work orders. Charts: where the projects are, billed vs received (last 6 months), outstanding by work order by age (0-30 / 31-60 / 61-90 / 90+), and the dates for the month (attendance by the 5th, wages by the 7th, EPF/ESIC by the 15th) ticked or red
+- Step bar at the top of the Attendance, Sub-bill, Tax invoice and Payment pages: ① Attendance › ② Sub-bill › ③ Tax invoice › ④ Payment with "you are here" and a "Next:" button; it updates after every save
+- Dashboard "My tasks" for each user: Super Admins see approvals and payments waiting for them; Accounts see sub-bills / tax invoices to submit, payments to enter and items returned to them
+- Developer only: System health card (version live, errors today in the app log, sign-ins today, changes today, today's timeline) and data checks (staff without bank details, over-filled posts, months locked without a bill, bills without a tax invoice, payments waiting over 3 days), each red or green and clickable
+- Display only: no figures, bills or records change; no database change
+
 ## 2.90.0 (2026-12-07): Pin month: month bar on every page
 
 - A month bar at the top of every page shows the financial year April to March, each month coloured from real data: green Done (every sub-bill and tax invoice submitted or paid), amber Pending (attendance not started or waiting for approval, sub-bill or tax invoice not made yet), blue Draft (something still being entered), grey No work. No overdue colour. Arrows change the financial year; scroll, drag, swipe or use the arrow keys to move along the months

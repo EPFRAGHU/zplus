@@ -4,6 +4,7 @@
     $gstTds = (float) $totals['tds_cgst'] + (float) $totals['tds_sgst'] + (float) $totals['tds_igst'];
   @endphp
   <div class="wo">
+  <x-flow-steps :project="$receipt->lines->first()?->invoice?->project" :month="$receipt->lines->first()?->invoice?->month" current="Payment" />
     <div class="wo-head">
       <div class="wo-head-icon"><i class="bi bi-cash-coin"></i></div>
       <div class="me-auto"><h1>{{ $money($receipt->amount) }} received · {{ $receipt->credit_date->format('d M Y') }} @include('payments._status', ['r' => $receipt])</h1>

@@ -1,6 +1,7 @@
 @php($next = ['draft' => ['submitted', 'Mark submitted to client'], 'approved' => ['submitted', 'Mark submitted to client'], 'submitted' => ['paid', 'Mark paid']][$invoice->status] ?? null)
 <x-layouts.app :title="'Sub-bill '.$invoice->invoice_no" :crumb="'Billing / <a href=\''.route('invoices.index').'\'>Bills</a>'" :quiet-title="true">
   <div class="wo">
+  <x-flow-steps :project="$invoice->project" :month="$invoice->month" current="Sub-bill" />
   <div class="wo-head">
     <div class="wo-head-icon"><i class="bi bi-receipt"></i></div>
     <div class="me-auto"><h1>Sub-bill <span class="mono">{{ $invoice->invoice_no }}</span> <x-status :value="$invoice->status" /></h1>
