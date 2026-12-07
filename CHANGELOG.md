@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.89.0 (2026-12-07): Work Orders: Work order and Project filters
+
+- Work Orders page: new "Work order" and "Project" drop-downs next to Agency, as on Attendance and Sub-bills. Choosing a work order shows only that card and the Project list offers only its projects; choosing a project shows its work order card with only that project. Changing the agency clears both. The Excel download follows the same filters
+- Display only; nothing else changes
+
 ## 2.88.0 (2026-12-06): Undo submit for sub-bills and tax invoices
 
 - Super Admins get a red outline "Undo submit" button on a submitted sub-bill and on a submitted tax invoice. It asks for the reason and to type UNDO, then moves the bill back to Draft with the same number and amounts; undoing a tax invoice moves its submitted sub-bills back too. The bill leaves Payments received → Outstanding until it is submitted again

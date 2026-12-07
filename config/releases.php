@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.89.0', 'date' => '2026-12-07 19:28', 'title' => 'Work Orders: Work order and Project filters', 'type' => 'feature', 'notes' => [
+            'Work Orders page: new "Work order" and "Project" drop-downs next to Agency, as on Attendance and Sub-bills. Choosing a work order shows only that card and the Project list offers only its projects; choosing a project shows its work order card with only that project. Changing the agency clears both. The Excel download follows the same filters',
+            'Display only; nothing else changes',
+        ]],
         ['version' => '2.88.0', 'date' => '2026-12-06 09:10', 'title' => 'Undo submit for sub-bills and tax invoices', 'type' => 'feature', 'notes' => [
             'Super Admins get a red outline "Undo submit" button on a submitted sub-bill and on a submitted tax invoice. It asks for the reason and to type UNDO, then moves the bill back to Draft with the same number and amounts; undoing a tax invoice moves its submitted sub-bills back too. The bill leaves Payments received → Outstanding until it is submitted again',
             'Refused when a payment is already entered against the bill (delete that payment first), when the bill is Paid, or for a sub-bill whose tax invoice is submitted (undo the tax invoice instead). Every undo is recorded in the Activity log with who, when and why. Nothing is deleted; amounts unchanged',

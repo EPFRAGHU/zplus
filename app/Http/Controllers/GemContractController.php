@@ -33,6 +33,13 @@ class GemContractController extends Controller
             'agencies' => Agency::query()->orderBy('name')->get(),
             'agencyId' => $request->integer('agency') ?: null, 'staffing' => $request->input('staffing'), 'sort' => $request->input('sort', 'agency'),
             'workingAgency' => \App\Support\Agency\AgencyContext::agency(),
+            'contractOptions' => GemContract::query()->with('client:id,name,short_code')->when($request->integer('agency'), fn ($q, $id) => $q->where('agency_id', $id))
+                ->orderBy('bid_no')->orderBy('contract_no')->get(['id', 'agency_id', 'client_id', 'bid_no', 'contract_no']),
+            'projectOptions' => \App\Models\Project::query()->with('contract:id,agency_id')
+                ->when($request->integer('agency'), fn ($q, $id) => $q->whereHas('contract', fn ($c) => $c->where('agency_id', $id)))
+                ->when($request->integer('contract'), fn ($q, $id) => $q->where('gem_contract_id', $id))
+                ->orderBy('name')->get(['id', 'gem_contract_id', 'name', 'code', 'pi_name']),
+            'contractId' => $request->integer('contract') ?: null, 'projectId' => $request->integer('project') ?: null,
         ]);
     }
 
@@ -77,8 +84,12 @@ class GemContractController extends Controller
     {
         $search = $request->string('q')->trim()->value();
         $rows = GemContract::query()
-            ->with(['agency', 'client', 'projects.incharge', 'projects.posts' => fn ($q) => $q->withCount('activeEmployees')->with(['activeEmployees' => fn ($e) => $e->orderBy('name')])])
+            // Work order / project filter (owner, 7 Dec 2026): a chosen project shows only that project on its work order card.
+            ->with(['agency', 'client', 'projects' => fn ($q) => $q->when($request->integer('project'), fn ($p, $id) => $p->whereKey($id)),
+                'projects.incharge', 'projects.posts' => fn ($q) => $q->withCount('activeEmployees')->with(['activeEmployees' => fn ($e) => $e->orderBy('name')])])
             ->when($request->integer('agency'), fn ($q, $id) => $q->where('agency_id', $id))
+            ->when($request->integer('contract'), fn ($q, $id) => $q->whereKey($id))
+            ->when($request->integer('project'), fn ($q, $id) => $q->whereHas('projects', fn ($p) => $p->whereKey($id)))
             ->when($request->integer('client'), fn ($q, $id) => $q->where('client_id', $id))
             ->when($search, fn ($q, $s) => $q->where(fn ($w) => $w
                 ->where('bid_no', 'like', "%{$s}%")->orWhere('contract_no', 'like', "%{$s}%")

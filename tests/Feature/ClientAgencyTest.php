@@ -202,10 +202,16 @@ class ClientAgencyTest extends TestCase
         $this->assertStringContainsString('class="collapse" id="wo-', $html);      // collapsed by default
         $this->assertStringContainsString('<span class="wo-code">MPH</span>', $html);
 
-        $this->get('/contracts?tab=draft')->assertSee('GEMC-1')->assertDontSee('GEM/2026/B/7972720');
-        $this->get('/contracts?q=MPH')->assertSee('GEM/2026/B/7972720')->assertDontSee('GEMC-1');
-        $this->get('/contracts?staffing=filled')->assertSee('GEM/2026/B/7972720')->assertDontSee('GEMC-1');
-        $this->get('/contracts?agency='.$swh->id)->assertSee('GEMC-1')->assertDontSee('GEM/2026/B/7972720');
+        // Cards shown (the Work order drop-down lists every contract, so check the cards, not the page text).
+        $cards = fn (string $url) => collect($this->get($url)->assertOk()->viewData('contracts')->items())->map(fn ($r) => $r['contract']->bid_no.'|'.$r['contract']->contract_no)->implode(' ');
+        $this->assertStringContainsString('GEMC-1', $cards('/contracts?tab=draft'));
+        $this->assertStringNotContainsString('GEM/2026/B/7972720', $cards('/contracts?tab=draft'));
+        $this->assertStringContainsString('GEM/2026/B/7972720', $cards('/contracts?q=MPH'));
+        $this->assertStringNotContainsString('GEMC-1', $cards('/contracts?q=MPH'));
+        $this->assertStringContainsString('GEM/2026/B/7972720', $cards('/contracts?staffing=filled'));
+        $this->assertStringNotContainsString('GEMC-1', $cards('/contracts?staffing=filled'));
+        $this->assertStringContainsString('GEMC-1', $cards('/contracts?agency='.$swh->id));
+        $this->assertStringNotContainsString('GEM/2026/B/7972720', $cards('/contracts?agency='.$swh->id));
 
         foreach (range(2, 12) as $n) {
             GemContract::query()->create(['agency_id' => $swh->id, 'client_id' => $swhClient->id, 'bid_no' => 'B'.$n, 'contract_no' => sprintf('GEMC-P%02d', $n)]);
