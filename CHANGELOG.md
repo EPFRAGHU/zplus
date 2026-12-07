@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.95.0 (2026-12-07): Month Check
+
+- New Overview → Month Check (Admin / Accounts): one work order and month checked from employee to payment. 1 Attendance: every project has its sheet and every employee on a post that month is in it. 2 Sub-bills: every employee in the approved attendance is a line in the sub-bill with the same days (employee-by-employee table: Match / Not in sub-bill / Billed, not in attendance / Days differ / Missing from attendance). 3 Tax invoice: one tax invoice holding a sub-bill for every project, its total equal to its sub-bills, Draft while money is received flagged. 4 Payments: each sub-bill's UTR, credit date, received, TDS + GST TDS and still due; UTR entered twice and credit date before the bill month in red; waiting for approval in amber; one NEFT paying several sub-bills shown as a blue note (allowed)
+- Left panel with the four steps and the number of problems; four figure boxes; "Problems only" hides the green lines; every line has a button to the page where it is fixed. Buttons "Check month" on each Month Tracker work order and "Month check" on the tax invoice page
+- Read only: it changes nothing and works no amount out again (except comparing the tax invoice total with its sub-bills). No database change
+
 ## 2.94.0 (2026-12-07): Maker can pull back, unlock, undo and delete (with remarks)
 
 - Pull back: anything sent for the owner's approval (attendance, new employee, change of post / rate / bank / EPF-ESIC-TDS, post rate) can be taken back by the maker before it is decided, with remarks. Attendance opens again as Draft; a new employee stays Inactive; a held change is dropped and the old details stay. Button on the Approvals page, the attendance page and the employee page

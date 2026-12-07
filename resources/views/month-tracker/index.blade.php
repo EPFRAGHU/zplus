@@ -88,6 +88,7 @@
       <div class="d-flex align-items-center flex-wrap gap-2 px-3 pt-3 pb-1">
         <a class="fw-bold text-decoration-none" href="{{ route('contracts.show', $c) }}">{{ $c->contract_no }}</a>
         <span class="small text-secondary">{{ $c->agency?->code }} · {{ $c->client?->short_code ?: $c->client?->name }}</span>
+        @can('billing')<a class="btn btn-sm wo-btn-blue py-0" href="{{ route('month-check.index', ['contract' => $c->id, 'month' => $month->format('Y-m')]) }}"><i class="bi bi-clipboard-check me-1"></i>Check month</a>@endcan
         <span class="ms-auto small">@foreach($g['taxes'] as $t)<a href="{{ route('tax-invoices.show', $t) }}" class="me-2">Tax invoice {{ $t->number }}</a>@endforeach
           @if($g['total'] > 0)<b>{{ $lakh($g['total']) }}</b>@endif</span>
       </div>

@@ -29,6 +29,7 @@
       <div class="z-label">Overview</div>
       <a class="{{ $is('dashboard') }}" href="{{ route('dashboard') }}"><i class="bi bi-grid"></i>Dashboard</a>
       <a class="{{ $is('month-tracker.*') }}" href="{{ route('month-tracker.index') }}"><i class="bi bi-diagram-3"></i>Month Tracker</a>
+      @can('billing')<a class="{{ $is('month-check.*') }}" href="{{ route('month-check.index') }}"><i class="bi bi-clipboard-check"></i>Month Check</a>@endcan
       @php($apCount = \App\Services\Approvals\Approvals::canApprove(auth()->user())
           ? \App\Models\Approval::query()->where('status', 'pending')->whereIn('type', \App\Services\Approvals\Approvals::activeTypes())->where('submitted_by', '<>', auth()->id())->count()
           : \App\Models\Approval::openReturnsFor(auth()->user())->count())   {{-- the same items as "Returned to you" --}}
