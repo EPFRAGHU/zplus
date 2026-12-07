@@ -63,6 +63,31 @@
       </div>
     </div>
     <div class="col-12">
+      {{-- Where this record is used (owner, 8 Dec 2026): the same rule as the Delete button. --}}
+      @php($used = $usage['attendance']->isNotEmpty() || $usage['lines']->isNotEmpty() || $letters->isNotEmpty())
+      <div class="z-card" id="usage">
+        <div class="z-card-h"><h2>Where this employee is used</h2>
+          @if($used)<span class="small text-secondary">Attendance in {{ $usage['attendance']->count() }} month(s) · {{ $usage['lines']->count() }} sub-bill line(s) · {{ $letters->count() }} letter(s). Kept for the history: to stop using it, set the status to Inactive.</span>
+          @else<span class="badge text-bg-success">Not used</span><span class="small text-secondary">No attendance, sub-bill or letter: this record can be deleted (Super Admin, "Show delete options").</span>@endif</div>
+        @if($sameName->isNotEmpty())
+          <div class="alert alert-warning m-3 mb-0 py-2 small"><b>Same name:</b> @foreach($sameName as $o)<a href="{{ route('employees.show', $o) }}" class="mono">{{ $o->emp_code }}</a> {{ $o->name }} ({{ $o->status }})@if(! $loop->last), @endif @endforeach. If one of them is a duplicate, delete the one that is not used, or set it Inactive.</div>
+        @endif
+        @if($used)
+        <div class="row g-0">
+          <div class="col-lg-6"><div class="table-responsive"><table class="table table-sm align-middle m-0">
+            <thead><tr><th>Attendance month</th><th>Project</th><th class="num">Paid days</th><th>Sheet</th></tr></thead>
+            <tbody>@forelse($usage['attendance'] as $en)<tr><td>{{ $en->sheet->month->format('M Y') }}</td><td><span class="wo-code">{{ $en->sheet->project?->code }}</span></td><td class="num">{{ $en->paid_days }}</td>
+              <td><a href="{{ route('attendance.show', $en->sheet) }}">{{ ucfirst($en->sheet->status) }}</a></td></tr>@empty<tr><td colspan="4" class="text-secondary small">No attendance.</td></tr>@endforelse</tbody>
+          </table></div></div>
+          <div class="col-lg-6 border-start"><div class="table-responsive"><table class="table table-sm align-middle m-0">
+            <thead><tr><th>Sub-bill</th><th>Month</th><th class="num">Days</th><th class="num">Amount</th></tr></thead>
+            <tbody>@forelse($usage['lines'] as $l)<tr><td><a class="mono" href="{{ route('invoices.show', $l->invoice) }}">{{ $l->invoice->invoice_no }}</a></td><td>{{ $l->invoice->month?->format('M Y') }}</td><td class="num">{{ $l->paid_days }}</td><td class="num">{{ inr($l->amount) }}</td></tr>@empty<tr><td colspan="4" class="text-secondary small">No sub-bill lines.</td></tr>@endforelse</tbody>
+          </table></div></div>
+        </div>
+        @endif
+      </div>
+    </div>
+    <div class="col-12">
       <div class="z-card">
         <div class="z-card-h"><h2>Documents</h2></div>
         <div class="table-responsive"><table class="table align-middle wo-table m-0">

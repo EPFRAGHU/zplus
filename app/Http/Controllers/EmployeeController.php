@@ -33,7 +33,11 @@ class EmployeeController extends Controller
                 ->where('name', 'like', "%{$s}%")->orWhere('emp_code', 'like', "%{$s}%")->orWhere('mobile', 'like', "%{$s}%")))
             ->when($request->integer('contract'), fn ($q, $id) => $q->whereHas('post.project', fn ($p) => $p->where('gem_contract_id', $id)))
             ->when($request->integer('project'), fn ($q, $id) => $q->whereHas('post', fn ($p) => $p->where('project_id', $id)))
-            ->when($request->string('bank')->value() === 'problem', fn ($q) => $q->whereIn('id', self::bankMissingIds(clone $q)));
+            ->when($request->string('bank')->value() === 'problem', fn ($q) => $q->whereIn('id', self::bankMissingIds(clone $q)))
+            // Where the record is used (owner, 8 Dec 2026): find duplicates and the ones that can be deleted.
+            ->when($request->string('use')->value() === 'unused', fn ($q) => \App\Services\Masters\EmployeeUsage::onlyUnused($q))
+            ->when($request->string('use')->value() === 'used', fn ($q) => \App\Services\Masters\EmployeeUsage::onlyUsed($q))
+            ->when($request->string('use')->value() === 'duplicate', fn ($q) => \App\Services\Masters\EmployeeUsage::onlyDuplicateNames($q));
         // Figures and status tabs in the Work Orders style (owner, 23 Nov 2026), counted before the status tab is applied.
         $statusCounts = (clone $filtered)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $figures = ['total' => (int) $statusCounts->sum(), 'active' => (int) ($statusCounts['active'] ?? 0), 'notice' => (int) ($statusCounts['notice'] ?? 0),
@@ -55,7 +59,9 @@ class EmployeeController extends Controller
             ->orderByRaw('agency_id is null')->orderBy($agencyName)->orderBy($clientName)->orderBy('name')
             ->skip(($employees->currentPage() - 1) * $employees->perPage() - 1)->take(1)->value('agency_id');
 
-        return view('employees.index', ['figures' => $figures, 'statusCounts' => $statusCounts, 'workingAgency' => \App\Support\Agency\AgencyContext::agency(), 'employees' => $employees, 'blockCounts' => $blockCounts, 'carriedAgency' => $carriedAgency, 'clientCounts' => $clientCounts, 'projects' => Project::query()->with('contract')->orderBy('name')->get(),
+        $usage = \App\Services\Masters\EmployeeUsage::counts($employees->pluck('id')->all());
+
+        return view('employees.index', ['usage' => $usage, 'figures' => $figures, 'statusCounts' => $statusCounts, 'workingAgency' => \App\Support\Agency\AgencyContext::agency(), 'employees' => $employees, 'blockCounts' => $blockCounts, 'carriedAgency' => $carriedAgency, 'clientCounts' => $clientCounts, 'projects' => Project::query()->with('contract')->orderBy('name')->get(),
             'contracts' => GemContract::query()->with('client:id,name,short_code')->orderBy('bid_no')->orderBy('contract_no')->get(['id', 'agency_id', 'client_id', 'bid_no', 'contract_no']),
             'agencies' => Agency::query()->orderBy('name')->get(), 'clients' => Client::query()->with('agency')->orderBy('name')->get()]);
     }
@@ -94,8 +100,11 @@ class EmployeeController extends Controller
     {
         $employee->load('post.project.contract.agency', 'documents', 'agency', 'client');
         $letters = GeneratedDocument::query()->where('documentable_type', Employee::class)->where('documentable_id', $employee->id)->latest()->get();
+        $usage = \App\Services\Masters\EmployeeUsage::detail($employee);
+        $sameName = Employee::query()->where('id', '!=', $employee->id)->where('agency_id', $employee->agency_id)
+            ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim((string) $employee->name))])->get(['id', 'emp_code', 'name', 'status']);
 
-        return view('employees.show', compact('employee', 'letters'));
+        return view('employees.show', compact('employee', 'letters', 'usage', 'sameName'));
     }
 
     public function edit(Employee $employee): View

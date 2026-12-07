@@ -41,6 +41,11 @@
         <select id="f-project" class="form-select" name="project"><option value="">All projects</option>@foreach($projects as $p)<option value="{{ $p->id }}" data-agency="{{ $p->contract->agency_id }}" data-client="{{ $p->contract->client_id }}" data-contract="{{ $p->gem_contract_id }}" @selected(request('project') == $p->id)>{{ $p->label() }}</option>@endforeach</select></label>
       <label class="wo-pick"><span>Bank details:</span>
         <select id="f-bank" class="form-select" name="bank"><option value="">Any</option><option value="problem" @selected(request('bank') === 'problem')>Bank details missing</option></select></label>
+      <label class="wo-pick" title="Used = has attendance in any month, a sub-bill line or a letter (kept for the history). Not used = can be deleted."><span>Used in bills:</span>
+        <select id="f-use" class="form-select" name="use"><option value="">Any</option>
+          <option value="used" @selected(request('use') === 'used')>Used (attendance / sub-bill)</option>
+          <option value="unused" @selected(request('use') === 'unused')>Not used (can be deleted)</option>
+          <option value="duplicate" @selected(request('use') === 'duplicate')>Same name twice</option></select></label>
       <div class="wo-search"><i class="bi bi-search"></i><input id="f-q" class="form-control" name="q" value="{{ request('q') }}" placeholder="Search by name, Emp ID or mobile" aria-label="Search"></div>
       <button class="btn wo-btn-primary">Show</button>
       @if(request()->query())<a class="btn btn-link px-1" href="{{ route('employees.index') }}">Clear</a>@endif
@@ -65,7 +70,9 @@
         @endif
         @php($proj = $e->post?->project)
         <tr>
-          <td class="text-nowrap"><a class="fw-semibold text-decoration-none" href="{{ route('employees.show', $e) }}">{{ $e->name }}</a><div class="mono small text-secondary">{{ $e->emp_code }}</div></td>
+          <td class="text-nowrap"><a class="fw-semibold text-decoration-none" href="{{ route('employees.show', $e) }}">{{ $e->name }}</a><div class="mono small text-secondary">{{ $e->emp_code }}</div>
+            @php($u = $usage[$e->id] ?? null)
+            @if($u)@if($u['months'] || $u['lines'] || $u['letters'])<div class="emp-use" title="Attendance in {{ $u['months'] }} month(s), {{ $u['lines'] }} sub-bill line(s), {{ $u['letters'] }} letter(s): kept for the history">{{ $u['months'] }} mo attendance · {{ $u['lines'] }} sub-bill{{ $u['lines'] === 1 ? '' : 's' }}</div>@else<div class="emp-use emp-unused" title="No attendance, sub-bill or letter: this record can be deleted">Not used</div>@endif @endif</td>
           {{-- Post, Project and Project In-charge in columns of their own (owner, 22 Nov 2026). --}}
           <td>@if($proj){{ $e->post->designation }}@else<span class="text-secondary small">Not placed on a post</span>@endif</td>
           <td>@if($proj)<span class="wo-code" title="{{ $proj->name }}">{{ $proj->code }}</span>@else<span class="text-secondary small">—</span>@endif</td>

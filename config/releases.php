@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.98.0', 'date' => '2026-12-08 02:27', 'title' => 'See where an employee is used (find duplicates to delete)', 'type' => 'feature', 'notes' => [
+            'Employees page: new filter "Used in bills" - Used (has attendance or a sub-bill line), Not used (can be deleted) and Same name twice (the same name more than once in an agency, e.g. two Employee IDs left over from the data migration). Under each Employee ID a small note says "3 mo attendance · 3 sub-bills" or a green "Not used"',
+            'Employee page: new card "Where this employee is used" listing every month of attendance (project, paid days, link to the sheet) and every sub-bill line (bill number, month, days, amount), with a warning and links when another Employee ID has the same name. "Not used" means the Delete button works (same rule as before: no attendance, no sub-bill line, no letter)',
+            'Display only: nothing is deleted or changed by this. No database change',
+        ]],
         ['version' => '2.97.1', 'date' => '2026-12-08 02:10', 'title' => 'Month Check in four columns', 'type' => 'fix', 'notes' => [
             'Month Check: Attendance, Sub-bills, Tax invoice and Payments received now stand side by side, left to right (two by two on narrower screens, one under the other on a phone). Each project\'s checks are on one line (e.g. "DUMKA attendance locked · every employee on its posts is in the sheet"), coloured by the worst of them, with a small button to the page where it is fixed',
             'The detail tables (employee check, sub-bill of every project, UTR of every sub-bill) are full width below the columns. Fixed: the tax invoice table was not shown. Read only, no database change',

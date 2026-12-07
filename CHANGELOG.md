@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.98.0 (2026-12-08): See where an employee is used (find duplicates to delete)
+
+- Employees page: new filter "Used in bills" - Used (has attendance or a sub-bill line), Not used (can be deleted) and Same name twice (the same name more than once in an agency, e.g. two Employee IDs left over from the data migration). Under each Employee ID a small note says "3 mo attendance · 3 sub-bills" or a green "Not used"
+- Employee page: new card "Where this employee is used" listing every month of attendance (project, paid days, link to the sheet) and every sub-bill line (bill number, month, days, amount), with a warning and links when another Employee ID has the same name. "Not used" means the Delete button works (same rule as before: no attendance, no sub-bill line, no letter)
+- Display only: nothing is deleted or changed by this. No database change
+
 ## 2.97.1 (2026-12-08): Month Check in four columns
 
 - Month Check: Attendance, Sub-bills, Tax invoice and Payments received now stand side by side, left to right (two by two on narrower screens, one under the other on a phone). Each project's checks are on one line (e.g. "DUMKA attendance locked · every employee on its posts is in the sheet"), coloured by the worst of them, with a small button to the page where it is fixed
