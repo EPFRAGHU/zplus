@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.95.1', 'date' => '2026-12-08 01:37', 'title' => 'Replacement after last month is locked', 'type' => 'fix', 'notes' => [
+            'Replace staff now also works when the last working day is in LAST month and that month\'s attendance is already locked (owner, 7 Dec 2026). Allowed only when the locked attendance pays the person leaving nothing after the last working day, so the sub-bill and tax invoice stay exactly as they are; the person leaving turns Inactive at once',
+            'The new person must join in a month that is not locked (e.g. from 1st of this month); older locked months and attendance that does not agree still need "Unlock to correct" first, with a message saying so. Recorded in the Activity log. No database change',
+        ]],
         ['version' => '2.95.0', 'date' => '2026-12-07 22:38', 'title' => 'Month Check', 'type' => 'feature', 'notes' => [
             'New Overview → Month Check (Admin / Accounts): one work order and month checked from employee to payment. 1 Attendance: every project has its sheet and every employee on a post that month is in it. 2 Sub-bills: every employee in the approved attendance is a line in the sub-bill with the same days (employee-by-employee table: Match / Not in sub-bill / Billed, not in attendance / Days differ / Missing from attendance). 3 Tax invoice: one tax invoice holding a sub-bill for every project, its total equal to its sub-bills, Draft while money is received flagged. 4 Payments: each sub-bill\'s UTR, credit date, received, TDS + GST TDS and still due; UTR entered twice and credit date before the bill month in red; waiting for approval in amber; one NEFT paying several sub-bills shown as a blue note (allowed)',
             'Left panel with the four steps and the number of problems; four figure boxes; "Problems only" hides the green lines; every line has a button to the page where it is fixed. Buttons "Check month" on each Month Tracker work order and "Month check" on the tax invoice page',

@@ -166,10 +166,47 @@ class PostReplacementTest extends TestCase
     public function test_a_locked_month_is_refused(): void
     {
         $owner = $this->makeDeveloper(User::factory()->create(['role' => 'admin']));
-        $this->artisan('demo:full-month', ['month' => '2026-11', '--force' => true])->assertSuccessful();   // November locked
-        $this->actingAs($this->maker)->post(route('posts.replace', $this->post), $this->replaceForm())->assertSessionHasErrors('last_working_day', null, 'replace');
+        $this->artisan('demo:full-month', ['month' => '2026-11', '--force' => true])->assertSuccessful();   // November locked, A present all month
+        // Last day 10 Nov, but the locked attendance pays A after it: refused, nothing saved.
+        $this->actingAs($this->maker)->post(route('posts.replace', $this->post), $this->replaceForm(['joining_date' => '2026-12-01']))
+            ->assertSessionHasErrors('last_working_day', null, 'replace');
+        $this->assertStringContainsString('Unlock to correct', session('errors')->getBag('replace')->first('last_working_day'));
+        // B joining inside locked November could not be paid: refused.
+        $this->post(route('posts.replace', $this->post), $this->replaceForm(['last_working_day' => '2026-11-30', 'joining_date' => '2026-11-30']))
+            ->assertSessionHasErrors('joining_date', null, 'replace');
         $this->assertNull($this->a->fresh()->exit_date);
         $this->assertFalse(Employee::query()->where('name', 'Bina Replacement')->exists());
+    }
+
+    /** Owner, 7 Dec 2026: replacement allowed after the attendance is locked, for last month only. */
+    public function test_last_month_locked_replacement_is_allowed_when_attendance_agrees(): void
+    {
+        $this->makeDeveloper(User::factory()->create(['role' => 'admin']));
+        $this->artisan('demo:full-month', ['month' => '2026-11', '--force' => true])->assertSuccessful();   // November locked
+        $bill = \App\Models\Invoice::query()->withoutGlobalScopes()->where('project_id', $this->post->project_id)->where('month', '2026-11-01')->firstOrFail();
+        $before = [$bill->grand_total, $bill->lines()->count(), $bill->status];
+
+        $this->actingAs($this->maker)->post(route('posts.replace', $this->post), $this->replaceForm(['last_working_day' => '2026-11-30', 'joining_date' => '2026-12-01']))
+            ->assertSessionHasNoErrors();
+        $a = $this->a->fresh();
+        $this->assertSame('2026-11-30', $a->exit_date->toDateString());
+        $this->assertSame('inactive', $a->status, 'November already locked: Inactive at once');
+        $b = Employee::query()->where('name', 'Bina Replacement')->firstOrFail();
+        $this->assertSame('2026-12-01', $b->joining_date->toDateString());
+        $this->assertSame($b->id, $a->replacedBy->new_employee_id);
+        $fresh = $bill->fresh();
+        $this->assertSame($before, [$fresh->grand_total, $fresh->lines()->count(), $fresh->status], 'Locked bill unchanged');
+        $this->assertTrue(\App\Models\ActivityLog::query()->where('note', 'like', '%after November 2026 attendance was locked%')->exists());
+    }
+
+    public function test_an_older_locked_month_is_still_refused(): void
+    {
+        $this->makeDeveloper(User::factory()->create(['role' => 'admin']));
+        $this->artisan('demo:full-month', ['month' => '2026-10', '--force' => true])->assertSuccessful();   // October locked = two months back
+        $this->actingAs($this->maker)->post(route('posts.replace', $this->post), $this->replaceForm(['last_working_day' => '2026-10-31', 'joining_date' => '2026-12-01']))
+            ->assertSessionHasErrors('last_working_day', null, 'replace');
+        $this->assertStringContainsString('last month (November 2026) only', session('errors')->getBag('replace')->first('last_working_day'));
+        $this->assertNull($this->a->fresh()->exit_date);
     }
 
     /** Owner, 3 Dec 2026: "Fill vacancy" pop-up on the work order page and the Posts page. */

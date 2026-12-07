@@ -21,7 +21,8 @@
               <select name="reason" class="form-select" required>@foreach(\App\Models\PostReplacement::REASONS as $k => $v)<option value="{{ $k }}" @selected(old('reason', 'resigned') === $k)>{{ $v }}</option>@endforeach</select></div>
             <div class="col-12"><input name="note" class="form-control form-control-sm" maxlength="255" placeholder="Note (optional), e.g. resignation letter dated …" value="{{ old('note') }}"></div>
           </div>
-          <div class="small text-secondary mt-2">Paid up to the last working day. Stays Active until that month's attendance is locked, then becomes Inactive by itself.</div>
+          <div class="small text-secondary mt-2">Paid up to the last working day. Stays Active until that month's attendance is locked, then becomes Inactive by itself.
+            Last month already locked? Allowed when its attendance pays nothing after the last working day (the bill stays as it is); the new person then joins from this month.</div>
         </div>
         <div class="border rounded-3 p-3"><div class="fw-semibold mb-2"><span class="badge text-bg-success me-2">2</span>New person (basic details)</div>
           <div class="row g-2">

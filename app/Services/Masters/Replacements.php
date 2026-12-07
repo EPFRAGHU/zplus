@@ -9,6 +9,7 @@ use App\Models\Post;
 use App\Models\PostReplacement;
 use App\Models\User;
 use App\Services\Approvals\StaffChanges;
+use App\Services\Attendance\AttendanceCodes;
 use App\Services\Attendance\AttendanceService;
 use App\Support\Activity\Activity;
 use App\Support\Ifsc;
@@ -18,7 +19,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Replace staff on a post in one step (owner, 3 Dec 2026): A's last working day and B's basic details are saved
- * together. A stays Active until the month of the last day is locked (then Inactive by itself); B is added on the same
+ * together. A stays Active until the month of the last day is locked (then Inactive by itself; entered after last month
+ * was locked: Inactive at once, bill unchanged); B is added on the same
  * post and, as any new employee, waits for the owner's approval, marked "replacement for A". The pair is recorded in
  * post_replacements and shown on the post history, both employees, the attendance sheet and the bill PDFs.
  */
@@ -90,17 +92,24 @@ final class Replacements
             throw ValidationException::withMessages(['joining_date' => 'The new person must join after the last working day ('.$last->format('d.m.Y').').']);
         }
         $sheet = AttendanceSheet::query()->where('project_id', $post->project_id)->where('month', $last->startOfMonth()->toDateString())->first();
-        if ($sheet?->isLocked()) {
-            throw ValidationException::withMessages(['last_working_day' => $last->format('F Y').' attendance of this project is already locked. Unlock it first, or choose a later last working day.']);
+        $afterLock = (bool) $sheet?->isLocked();
+        if ($afterLock) {
+            $this->assertLockedMonthAllowed($sheet, $a, $last);
+        }
+        $joinSheet = AttendanceSheet::query()->where('project_id', $post->project_id)->where('month', $join->startOfMonth()->toDateString())->first();
+        if ($joinSheet?->isLocked()) {
+            throw ValidationException::withMessages(['joining_date' => "{$join->format('F Y')} attendance of this project is already locked, so the new person's days in {$join->format('F')} can't be paid. "
+                .'Choose a joining date from '.$join->startOfMonth()->addMonth()->format('d.m.Y').", or unlock {$join->format('F')} first."]);
         }
         if (Employee::query()->where('post_id', $post->id)->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['name']))])->exists()) {
             throw ValidationException::withMessages(['name' => 'Someone with this name is already on this post. Is it the same person?']);
         }
 
-        return DB::transaction(function () use ($post, $data, $user, $a, $last, $join, $sheet) {
-            // 1. A's last working day; on an open sheet the days after it are cleared at once.
-            $a->update(['exit_date' => $last->toDateString()]);
-            if ($sheet && ($entry = $sheet->entries()->where('employee_id', $a->id)->first())) {
+        return DB::transaction(function () use ($post, $data, $user, $a, $last, $join, $sheet, $afterLock) {
+            // 1. A's last working day; on an open sheet the days after it are cleared at once. When that month is
+            //    already locked (last month only, nothing paid after the day) A turns Inactive now, as locking would have.
+            $a->update(['exit_date' => $last->toDateString()] + ($afterLock ? ['status' => 'inactive'] : []));
+            if (! $afterLock && $sheet && ($entry = $sheet->entries()->where('employee_id', $a->id)->first())) {
                 $this->attendance->save($sheet, [$entry->id => $entry->codes], $user);
             }
 
@@ -118,9 +127,37 @@ final class Replacements
                 ->each(fn (Approval $ap) => $ap->update(['label' => Approval::fit("{$ap->label} – replacement for {$a->emp_code} {$a->name} (last day {$last->format('d.m.Y')})")]));
 
             Activity::log('created', $replacement, [], "Replacement on {$post->designation} ({$post->project->code}): {$a->emp_code} {$a->name} last working day {$last->format('d.m.Y')} ("
-                .$replacement->reasonLabel()."), replaced by {$b->emp_code} {$b->name} from {$join->format('d.m.Y')}", $user, section: 'Employees', label: $a->emp_code.' → '.$b->emp_code);
+                .$replacement->reasonLabel()."), replaced by {$b->emp_code} {$b->name} from {$join->format('d.m.Y')}"
+                .($afterLock ? " (entered after {$last->format('F Y')} attendance was locked; bill unchanged)" : ''), $user, section: 'Employees', label: $a->emp_code.' → '.$b->emp_code);
 
             return $replacement;
         });
+    }
+
+    /**
+     * Replacement after the month is locked (owner, 7 Dec 2026): allowed only for LAST month, and only when the locked
+     * attendance already pays A nothing after the last working day, so the sub-bill and tax invoice stay as they are.
+     * Anything else needs "Unlock to correct" first.
+     */
+    private function assertLockedMonthAllowed(AttendanceSheet $sheet, Employee $a, CarbonImmutable $last): void
+    {
+        $month = $last->format('F Y');
+        $previous = CarbonImmutable::now()->startOfMonth()->subMonth();
+        if (! $last->startOfMonth()->equalTo($previous)) {
+            throw ValidationException::withMessages(['last_working_day' => "{$month} attendance of this project is already locked. A replacement after locking is allowed for last month ("
+                .$previous->format('F Y').') only. Unlock it first, or choose a later last working day.']);
+        }
+        $entry = $sheet->entries()->where('employee_id', $a->id)->first();
+        $paidAfter = [];
+        foreach ((array) ($entry?->codes ?? []) as $day => $code) {
+            if ((int) $day > $last->day && filled($code) && (float) AttendanceCodes::paidDays([$code]) > 0) {
+                $paidAfter[] = (int) $day;
+            }
+        }
+        if ($paidAfter) {
+            sort($paidAfter);
+            throw ValidationException::withMessages(['last_working_day' => "{$a->name} is paid for ".count($paidAfter).' day(s) after '.$last->format('d.m.Y')
+                ." in the locked {$month} attendance (from day {$paidAfter[0]}). Choose the last working day as per that attendance, or use \"Unlock to correct\" on {$month} first."]);
+        }
     }
 }
