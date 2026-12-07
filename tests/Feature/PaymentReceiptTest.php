@@ -117,6 +117,26 @@ class PaymentReceiptTest extends TestCase
         $this->get(route('payments.edit', $receipt))->assertRedirect(route('payments.show', $receipt));
     }
 
+    /** Two NEFTs for one work order (owner, 7 Dec 2026): save the first and the form opens again with the rest ticked. */
+    public function test_save_and_enter_next_neft_keeps_one_utr_per_payment(): void
+    {
+        $bills = $this->bills();
+        $this->actingAs($this->accounts)->get(route('payments.create', ['contract' => $this->contract->id, 'bills' => [$bills[1]->id]]))
+            ->assertOk()->assertSee('Save and enter next NEFT');
+        $this->enter($this->lines([$bills[1]]), ['next' => 1, 'utr_no' => 'UTRMSG001'])->assertSessionHasNoErrors()
+            ->assertRedirect(route('payments.create', ['contract' => $this->contract->id, 'bills' => [$bills[0]->id]]))
+            ->assertSessionHas('status', fn ($m) => str_contains($m, 'UTR UTRMSG001') && str_contains($m, 'next NEFT'));
+        $this->enter($this->lines([$bills[0]]), ['utr_no' => 'UTRDBT002', 'transfer_date' => '2026-11-25', 'credit_date' => '2026-11-26'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $receipts = PaymentReceipt::query()->with('lines')->orderBy('id')->get();
+        $this->assertCount(2, $receipts);
+        $this->assertSame(['UTRMSG001', 'UTRDBT002'], $receipts->pluck('utr_no')->all());
+        $this->assertSame([$bills[1]->id], $receipts[0]->lines->pluck('invoice_id')->all());
+        $this->assertSame([$bills[0]->id], $receipts[1]->lines->pluck('invoice_id')->all());
+        $this->assertSame('2026-11-26', $receipts[1]->credit_date->toDateString());
+    }
+
     public function test_part_payment_leaves_the_rest_due_until_a_second_payment(): void
     {
         $bill = $this->bills()->first();

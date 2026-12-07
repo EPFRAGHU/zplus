@@ -76,6 +76,8 @@
         <p class="small text-secondary mt-2">The deductions are filled in as expected (TDS 2% and GST TDS 2% of the value before GST, rounded to the rupee). <b>Change them to what the client actually deducted</b> (see the payment advice). Received + deductions must not be more than what is still due; within ₹1 the sub-bill counts as paid in full. The amount credited must equal the total received.</p>
         <div class="d-flex gap-2 mt-2">
           <button class="btn wo-btn-primary"><i class="bi bi-check-lg me-1"></i>{{ $receipt->exists ? 'Save changes' : 'Save payment' }}</button>
+          {{-- Two NEFTs for one work order (owner, 7 Dec 2026): one payment = one bank credit; save this one and open the form again for the next. --}}
+          @unless($receipt->exists)<button class="btn wo-btn-blue" name="next" value="1" title="Save this NEFT and open the form again for the same work order, to enter the next NEFT (its own UTR, dates and amount)"><i class="bi bi-plus-lg me-1"></i>Save and enter next NEFT</button>@endunless
           <a class="btn btn-link" href="{{ $receipt->exists ? route('payments.show', $receipt) : route('payments.index') }}">Cancel</a>
         </div>
       </form>

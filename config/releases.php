@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.91.1', 'date' => '2026-12-07 20:15', 'title' => 'Payments: Save and enter next NEFT', 'type' => 'fix', 'notes' => [
+            'When the client pays the sub-bills of one work order by separate NEFTs (e.g. DBT and MSG, each with its own UTR, amount and dates), enter one payment per NEFT: the new "Save and enter next NEFT" button saves this one and opens the form again for the same work order with the sub-bills still due already ticked, ready for the next UTR, dates and amount',
+            'One payment = one bank credit, as on the bank statement (owner\'s choice, 7 Dec 2026); TDS, ageing and reports unchanged. No database change',
+        ]],
         ['version' => '2.91.0', 'date' => '2026-12-07 19:54', 'title' => 'Month Tracker, step bar, My tasks and system health', 'type' => 'feature', 'notes' => [
             'New Overview → Month Tracker: every project of every work order for one month, moving through Attendance → Sub-bill → Tax invoice → Payment as a progress row (green done, amber waiting, grey not reached, red stuck too long: attendance not locked by the 5th of next month, payment not received 30 days after the tax invoice). One "Next step" button per row opens the right page. Filters Agency / Month / Client / Work order; opens on the pinned month',
             'Clickable figure boxes: Attendance pending, Sub-bills to make/submit, Tax invoices to make/submit, Payment due, Fully paid work orders. Charts: where the projects are, billed vs received (last 6 months), outstanding by work order by age (0-30 / 31-60 / 61-90 / 90+), and the dates for the month (attendance by the 5th, wages by the 7th, EPF/ESIC by the 15th) ticked or red',

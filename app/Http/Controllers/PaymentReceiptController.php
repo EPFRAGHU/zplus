@@ -67,6 +67,15 @@ class PaymentReceiptController extends Controller
             return back()->withInput()->withErrors(['receipt' => $e->getMessage()]);
         }
 
+        if ($request->boolean('next')) {
+            // Next NEFT: tick the sub-bills of this work order that still have something due (pending entries counted).
+            $still = $receipts->openBills($contract)->filter(fn (Invoice $b) => $receipts->outstanding($b, true)->isGreaterThan(\App\Support\Exact::of(Receipts::TOLERANCE)))
+                ->pluck('id')->values()->all();
+
+            return redirect()->route('payments.create', ['contract' => $contract->id, 'bills' => $still])
+                ->with('status', 'Payment saved'.($receipt->utr_no ? ' (UTR '.$receipt->utr_no.')' : '').'. Now enter the next NEFT: its own UTR, dates and amount.');
+        }
+
         return redirect()->route('payments.show', $receipt)->with('status', 'Payment saved. A Super Admin (not you) approves it; then the sub-bills it settles in full turn Paid.');
     }
 

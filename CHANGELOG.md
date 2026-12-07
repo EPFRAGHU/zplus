@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.91.1 (2026-12-07): Payments: Save and enter next NEFT
+
+- When the client pays the sub-bills of one work order by separate NEFTs (e.g. DBT and MSG, each with its own UTR, amount and dates), enter one payment per NEFT: the new "Save and enter next NEFT" button saves this one and opens the form again for the same work order with the sub-bills still due already ticked, ready for the next UTR, dates and amount
+- One payment = one bank credit, as on the bank statement (owner's choice, 7 Dec 2026); TDS, ageing and reports unchanged. No database change
+
 ## 2.91.0 (2026-12-07): Month Tracker, step bar, My tasks and system health
 
 - New Overview → Month Tracker: every project of every work order for one month, moving through Attendance → Sub-bill → Tax invoice → Payment as a progress row (green done, amber waiting, grey not reached, red stuck too long: attendance not locked by the 5th of next month, payment not received 30 days after the tax invoice). One "Next step" button per row opens the right page. Filters Agency / Month / Client / Work order; opens on the pinned month
