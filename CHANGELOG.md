@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.98.1 (2026-12-08): Replacement after lock: month before the pinned month too
+
+- Replace pop-up: a leaver whose month is already locked can now be entered for last month AND for the month before your pinned month (e.g. pinned November → October allowed). Same safety as before: the locked attendance must pay nothing after the last working day, the bill stays as it is, the leaver turns Inactive at once and the new person must join in a month that is not locked
+- The message now names the allowed months. No database change
+
 ## 2.98.0 (2026-12-08): See where an employee is used (find duplicates to delete)
 
 - Employees page: new filter "Used in bills" - Used (has attendance or a sub-bill line), Not used (can be deleted) and Same name twice (the same name more than once in an agency, e.g. two Employee IDs left over from the data migration). Under each Employee ID a small note says "3 mo attendance · 3 sub-bills" or a green "Not used"

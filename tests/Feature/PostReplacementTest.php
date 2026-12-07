@@ -205,8 +205,25 @@ class PostReplacementTest extends TestCase
         $this->artisan('demo:full-month', ['month' => '2026-10', '--force' => true])->assertSuccessful();   // October locked = two months back
         $this->actingAs($this->maker)->post(route('posts.replace', $this->post), $this->replaceForm(['last_working_day' => '2026-10-31', 'joining_date' => '2026-12-01']))
             ->assertSessionHasErrors('last_working_day', null, 'replace');
-        $this->assertStringContainsString('last month (November 2026) only', session('errors')->getBag('replace')->first('last_working_day'));
+        $this->assertStringContainsString('allowed for November 2026 only', session('errors')->getBag('replace')->first('last_working_day'));
         $this->assertNull($this->a->fresh()->exit_date);
+    }
+
+    /** Owner, 8 Dec 2026: "last month" also means the month before the pinned month. */
+    public function test_the_month_before_the_pinned_month_is_allowed_after_locking(): void
+    {
+        $this->makeDeveloper(User::factory()->create(['role' => 'admin']));
+        $this->artisan('demo:full-month', ['month' => '2026-10', '--force' => true])->assertSuccessful();   // October locked, full month paid
+        $form = $this->replaceForm(['last_working_day' => '2026-10-31', 'joining_date' => '2026-12-01']);
+
+        $this->maker->forceFill(['pinned_month' => '2026-12-01'])->save();   // pinned December: the month before is November, October still refused
+        $this->actingAs($this->maker->fresh())->post(route('posts.replace', $this->post), $form)->assertSessionHasErrors('last_working_day', null, 'replace');
+        $this->assertStringContainsString('October 2026 attendance of this project is already locked', session('errors')->getBag('replace')->first('last_working_day'));
+
+        $this->maker->forceFill(['pinned_month' => '2026-11-01'])->save();   // pinned November: October allowed
+        $this->actingAs($this->maker->fresh())->post(route('posts.replace', $this->post), $form)->assertSessionHasNoErrors();
+        $this->assertSame('2026-10-31', $this->a->fresh()->exit_date->toDateString());
+        $this->assertSame('inactive', $this->a->fresh()->status);
     }
 
     /** Owner, 3 Dec 2026: "Fill vacancy" pop-up on the work order page and the Posts page. */

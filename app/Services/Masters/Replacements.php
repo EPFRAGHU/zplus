@@ -94,7 +94,7 @@ final class Replacements
         $sheet = AttendanceSheet::query()->where('project_id', $post->project_id)->where('month', $last->startOfMonth()->toDateString())->first();
         $afterLock = (bool) $sheet?->isLocked();
         if ($afterLock) {
-            $this->assertLockedMonthAllowed($sheet, $a, $last);
+            $this->assertLockedMonthAllowed($sheet, $a, $last, $user);
         }
         $joinSheet = AttendanceSheet::query()->where('project_id', $post->project_id)->where('month', $join->startOfMonth()->toDateString())->first();
         if ($joinSheet?->isLocked()) {
@@ -139,13 +139,35 @@ final class Replacements
      * attendance already pays A nothing after the last working day, so the sub-bill and tax invoice stay as they are.
      * Anything else needs "Unlock to correct" first.
      */
-    private function assertLockedMonthAllowed(AttendanceSheet $sheet, Employee $a, CarbonImmutable $last): void
+    /**
+     * Months a replacement may still go into after locking (owner, 7–8 Dec 2026): last calendar month, and the month
+     * before the user's pinned month (so a user working on November can still enter an October leaver).
+     *
+     * @return array<string, CarbonImmutable> keyed Y-m
+     */
+    public static function lockedMonthsAllowed(?User $user): array
+    {
+        $months = [];
+        $previous = CarbonImmutable::now('Asia/Kolkata')->startOfMonth()->subMonthNoOverflow();
+        $months[$previous->format('Y-m')] = $previous;
+        if ($user?->pinned_month) {
+            $beforePin = CarbonImmutable::parse($user->pinned_month)->startOfMonth()->subMonthNoOverflow();
+            $months[$beforePin->format('Y-m')] = $beforePin;
+        }
+        ksort($months);
+
+        return $months;
+    }
+
+    private function assertLockedMonthAllowed(AttendanceSheet $sheet, Employee $a, CarbonImmutable $last, User $user): void
     {
         $month = $last->format('F Y');
-        $previous = CarbonImmutable::now()->startOfMonth()->subMonth();
-        if (! $last->startOfMonth()->equalTo($previous)) {
-            throw ValidationException::withMessages(['last_working_day' => "{$month} attendance of this project is already locked. A replacement after locking is allowed for last month ("
-                .$previous->format('F Y').') only. Unlock it first, or choose a later last working day.']);
+        $allowed = self::lockedMonthsAllowed($user);
+        if (! isset($allowed[$last->format('Y-m')])) {
+            $names = implode(' or ', array_map(fn (CarbonImmutable $m) => $m->format('F Y'), array_values($allowed)));
+            $hint = $user->pinned_month ? '' : ' (pin a month on the month bar to allow the month before it)';
+            throw ValidationException::withMessages(['last_working_day' => "{$month} attendance of this project is already locked. A replacement after locking is allowed for {$names} only{$hint}. "
+                .'Unlock it first, or choose a later last working day.']);
         }
         $entry = $sheet->entries()->where('employee_id', $a->id)->first();
         $paidAfter = [];

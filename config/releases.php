@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.98.1', 'date' => '2026-12-08 02:38', 'title' => 'Replacement after lock: month before the pinned month too', 'type' => 'fix', 'notes' => [
+            'Replace pop-up: a leaver whose month is already locked can now be entered for last month AND for the month before your pinned month (e.g. pinned November → October allowed). Same safety as before: the locked attendance must pay nothing after the last working day, the bill stays as it is, the leaver turns Inactive at once and the new person must join in a month that is not locked',
+            'The message now names the allowed months. No database change',
+        ]],
         ['version' => '2.98.0', 'date' => '2026-12-08 02:27', 'title' => 'See where an employee is used (find duplicates to delete)', 'type' => 'feature', 'notes' => [
             'Employees page: new filter "Used in bills" - Used (has attendance or a sub-bill line), Not used (can be deleted) and Same name twice (the same name more than once in an agency, e.g. two Employee IDs left over from the data migration). Under each Employee ID a small note says "3 mo attendance · 3 sub-bills" or a green "Not used"',
             'Employee page: new card "Where this employee is used" listing every month of attendance (project, paid days, link to the sheet) and every sub-bill line (bill number, month, days, amount), with a warning and links when another Employee ID has the same name. "Not used" means the Delete button works (same rule as before: no attendance, no sub-bill line, no letter)',
