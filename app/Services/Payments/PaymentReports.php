@@ -17,11 +17,13 @@ class PaymentReports
     public function __construct(private Receipts $receipts) {}
 
     /** Receipts credited in the period (all statuses), newest first. */
-    public function receipts(CarbonImmutable $from, CarbonImmutable $to, ?int $contractId): Collection
+    public function receipts(CarbonImmutable $from, CarbonImmutable $to, ?int $contractId, ?int $clientId = null, ?string $month = null): Collection
     {
         return PaymentReceipt::query()->with(['lines.invoice:id,invoice_no', 'contract:id,contract_no', 'agency:id,code,name', 'client:id,name,short_code', 'enteredBy:id,name'])
             ->whereBetween('credit_date', [$from->toDateString(), $to->toDateString()])
             ->when($contractId, fn ($q, $id) => $q->where('gem_contract_id', $id))
+            ->when($clientId, fn ($q, $id) => $q->where('client_id', $id))
+            ->when($month, fn ($q, $m) => $q->whereHas('lines.invoice', fn ($i) => $i->where('month', $m.'-01')))
             ->orderByDesc('credit_date')->orderByDesc('id')->get();
     }
 
@@ -30,12 +32,14 @@ class PaymentReports
      *
      * @return array{rows: Collection, total: array<string, string>, ages: array<string, string>}
      */
-    public function outstanding(?int $contractId): array
+    public function outstanding(?int $contractId, ?int $clientId = null, ?string $month = null): array
     {
         $today = CarbonImmutable::today();
         $rows = Invoice::query()->with(['contract:id,contract_no,agency_id,client_id', 'contract.agency:id,code', 'contract.client:id,name,short_code', 'project:id,code'])
             ->whereIn('status', ['approved', 'submitted'])
             ->when($contractId, fn ($q, $id) => $q->where('gem_contract_id', $id))
+            ->when($clientId, fn ($q, $id) => $q->whereHas('contract', fn ($c) => $c->where('client_id', $id)))
+            ->when($month, fn ($q, $m) => $q->where('month', $m.'-01'))
             ->orderBy('gem_contract_id')->orderBy('month')->orderBy('invoice_no')->get();
         // What approved receipts settled per sub-bill, in one query (received + every deduction).
         $paid = PaymentReceiptLine::query()->whereIn('invoice_id', $rows->pluck('id'))->whereHas('receipt', fn ($q) => $q->where('status', 'approved'))
@@ -68,6 +72,55 @@ class PaymentReports
     }
 
     /** Deductions on approved receipts credited in the period, one row per sub-bill paid. */
+    /**
+     * Paid / pending by month (owner, 8 Dec 2026): every sub-bill sent to the client (not drafts) of the month, client by
+     * client, with what approved payments settled, what is entered and waiting, and what is still due.
+     *
+     * @return array{rows: Collection, clients: Collection, total: array{billed: string, settled: string, due: string}, counts: array<string, int>}
+     */
+    public function monthStatus(?string $month, ?int $clientId = null, ?int $contractId = null): array
+    {
+        $bills = Invoice::query()->with(['contract:id,contract_no,agency_id,client_id', 'contract.agency:id,code', 'contract.client:id,name,short_code', 'project:id,code', 'taxInvoice:id,number,status'])
+            ->whereIn('status', ['approved', 'submitted', 'paid'])
+            ->when($month, fn ($q, $m) => $q->where('month', $m.'-01'))
+            ->when($contractId, fn ($q, $id) => $q->where('gem_contract_id', $id))
+            ->when($clientId, fn ($q, $id) => $q->whereHas('contract', fn ($c) => $c->where('client_id', $id)))
+            ->orderBy('month')->orderBy('invoice_no')->get();
+        $lines = PaymentReceiptLine::query()->with('receipt:id,status,credit_date')->whereIn('invoice_id', $bills->pluck('id'))
+            ->whereHas('receipt', fn ($q) => $q->whereIn('status', ['approved', 'pending']))->get()->groupBy('invoice_id');
+        $sumOf = fn (Collection $ls) => $ls->reduce(fn ($c, $l) => $c->plus(Exact::of($l->settled())), Exact::zero());
+
+        $rows = $bills->map(function (Invoice $b) use ($lines, $sumOf) {
+            $mine = $lines->get($b->id) ?? collect();
+            $approved = $mine->filter(fn ($l) => $l->receipt->status === 'approved');
+            $settled = $sumOf($approved);
+            $due = $b->status === 'paid' ? Exact::zero() : Exact::of((string) $b->rounded_total)->minus($settled);
+            $dueOpen = $due->isGreaterThan(Exact::of(Receipts::TOLERANCE));
+            $waiting = $sumOf($mine->filter(fn ($l) => $l->receipt->status === 'pending'));
+            $state = match (true) {
+                ! $dueOpen => 'paid',
+                $waiting->isGreaterThan(Exact::zero()) => 'waiting',
+                $settled->isGreaterThan(Exact::zero()) => 'part',
+                default => 'pending',
+            };
+
+            return ['bill' => $b, 'client_id' => $b->contract?->client_id, 'billed' => (string) $b->rounded_total, 'settled' => Exact::money($settled),
+                'due' => Exact::money($dueOpen ? $due : Exact::zero()), 'waiting' => Exact::money($waiting), 'state' => $state,
+                'last_credit' => $approved->map(fn ($l) => $l->receipt->credit_date)->filter()->max()];
+        })->values();
+
+        $sum = fn (Collection $c, string $k) => Exact::money($c->reduce(fn ($t, $r) => $t->plus(Exact::of($r[$k])), Exact::zero()));
+        $clients = $rows->groupBy('client_id')->map(fn (Collection $c) => ['client' => $c->first()['bill']->contract?->client, 'rows' => $c,
+            'billed' => $sum($c, 'billed'), 'settled' => $sum($c, 'settled'), 'due' => $sum($c, 'due'),
+            'paid' => $c->where('state', 'paid')->count(), 'open' => $c->where('state', '!=', 'paid')->count()])
+            ->sortBy(fn ($g) => $g['client']?->name)->values();
+
+        return ['rows' => $rows, 'clients' => $clients, 'total' => ['billed' => $sum($rows, 'billed'), 'settled' => $sum($rows, 'settled'), 'due' => $sum($rows, 'due')],
+            'counts' => collect(self::STATES)->map(fn ($l, $k) => $rows->where('state', $k)->count())->all()];
+    }
+
+    public const STATES = ['paid' => 'Paid', 'part' => 'Part paid', 'waiting' => 'Entered, waiting for approval', 'pending' => 'Pending'];
+
     public function tds(CarbonImmutable $from, CarbonImmutable $to, ?int $contractId, bool $pendingOnly = false): Collection
     {
         return PaymentReceiptLine::query()->with(['receipt:id,agency_id,gem_contract_id,mode,utr_no,cheque_no,credit_date', 'receipt.contract:id,contract_no', 'receipt.agency:id,code', 'invoice:id,invoice_no,month'])

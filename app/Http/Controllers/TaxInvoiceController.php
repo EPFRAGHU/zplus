@@ -34,7 +34,7 @@ class TaxInvoiceController extends Controller
             ->when($agencyId, fn ($q) => $q->where('agency_id', $agencyId))
             ->when($clientId, fn ($q) => $q->where('client_id', $clientId))
             ->when($request->input('month'), fn ($q, $m) => $q->where('month', $m.'-01'))
-            ->when($request->string('status')->value(), fn ($q, $s) => $q->where('status', $s))
+            ->when($request->string('status')->value(), fn ($q, $s) => $s === 'unpaid' ? $q->whereNotIn('status', ['draft', 'paid']) : $q->where('status', $s))
             ->get()
             // Serial order within each agency and client (owner, 22 Nov 2026): SW/001/26-27, SW/002/26-27, …
             ->sortBy([fn ($a, $b) => strcmp($a->agency->name, $b->agency->name), fn ($a, $b) => strcmp($a->client->name, $b->client->name),

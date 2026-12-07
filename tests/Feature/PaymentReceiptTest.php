@@ -137,6 +137,44 @@ class PaymentReceiptTest extends TestCase
         $this->assertSame('2026-11-26', $receipts[1]->credit_date->toDateString());
     }
 
+    /** Owner, 8 Dec 2026: which sub-bills are paid and which pending, client by client, month in a drop-down. */
+    public function test_paid_and_pending_by_client_and_month(): void
+    {
+        [$paid, $open] = $this->bills()->all();
+        $this->actingAs($this->accounts);
+        $this->enter($this->lines([$paid]), ['utr_no' => 'PAIDUTR1'])->assertSessionHasNoErrors();
+        $this->actingAs($this->owner)->post(route('payments.approve', PaymentReceipt::query()->where('utr_no', 'PAIDUTR1')->firstOrFail()))->assertSessionHasNoErrors();
+        $this->actingAs($this->accounts);
+        $this->enter($this->lines([$open]), ['utr_no' => 'WAITUTR2'])->assertSessionHasNoErrors();   // entered, not yet approved
+
+        $page = $this->get(route('payments.index', ['tab' => 'month', 'month' => '2026-10', 'client' => $this->contract->client_id]))->assertOk()
+            ->assertSee('Paid / pending')->assertSee('Bill month:')->assertSee('Oct 2026')->assertSee($paid->invoice_no)->assertSee($open->invoice_no)
+            ->assertSee('Entered, waiting for approval');
+        $this->assertSame(1, substr_count($page->getContent(), 'badge text-bg-success">Paid<'));
+
+        $report = app(\App\Services\Payments\PaymentReports::class)->monthStatus('2026-10', $this->contract->client_id, $this->contract->id);
+        $this->assertSame(['paid', 'waiting'], $report['rows']->pluck('state')->all());
+        $this->assertSame('0.00', $report['rows'][0]['due']);
+        $this->assertSame(number_format((float) $open->rounded_total, 2, '.', ''), $report['total']['due']);
+
+        // Another month: nothing. Outstanding and Receipts follow the month and client too.
+        $this->get(route('payments.index', ['tab' => 'month', 'month' => '2026-09']))->assertOk()->assertDontSee($paid->invoice_no)->assertSee('No sub-bills sent to the client');
+        $this->get(route('payments.index', ['tab' => 'outstanding', 'month' => '2026-09']))->assertOk()->assertDontSee($open->invoice_no);
+        $this->get(route('payments.index', ['tab' => 'outstanding', 'month' => '2026-10']))->assertOk()->assertSee($open->invoice_no);
+        $this->get(route('payments.export', ['tab' => 'month', 'format' => 'xlsx', 'month' => '2026-10']))->assertOk();
+        $this->get(route('payments.export', ['tab' => 'month', 'format' => 'pdf', 'month' => '2026-10']))->assertOk();
+
+        // Sub-bills and Tax invoices: "Not paid" tab.
+        $this->get(route('invoices.index', ['month' => '2026-10', 'status' => 'unpaid']))->assertOk()->assertSee('Not paid (')->assertSee($open->invoice_no)->assertDontSee($paid->invoice_no);
+        $this->get(route('tax-invoices.index', ['month' => '2026-10', 'status' => 'unpaid']))->assertOk()->assertSee('Not paid (')->assertSee('Paid / pending by client');
+
+        // The other agency sees none of it.
+        $other = Agency::query()->withoutGlobalScopes()->where('id', '!=', $this->contract->agency_id)->firstOrFail();
+        $this->actingAs(User::factory()->create(['role' => 'accounts', 'agency_id' => $other->id]))
+            ->get(route('payments.index', ['tab' => 'month', 'month' => '2026-10']))->assertOk()->assertDontSee($paid->invoice_no)->assertDontSee($open->invoice_no);
+        $this->get(route('payments.index', ['tab' => 'month', 'client' => $this->contract->client_id]))->assertNotFound();
+    }
+
     public function test_part_payment_leaves_the_rest_due_until_a_second_payment(): void
     {
         $bill = $this->bills()->first();

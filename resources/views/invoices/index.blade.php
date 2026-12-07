@@ -30,6 +30,8 @@
       @foreach(\App\Models\Invoice::STATUSES as $k => $v)
         @if($k !== 'approved' || ($statusCounts[$k] ?? 0))<a href="{{ $tabUrl($k) }}" @class(['on' => request('status') === $k])>{{ $v }} ({{ $statusCounts[$k] ?? 0 }})</a>@endif
       @endforeach
+      <a href="{{ $tabUrl('unpaid') }}" @class(['on' => request('status') === 'unpaid']) title="Sent to the client and not yet paid">Not paid ({{ ($statusCounts['approved'] ?? 0) + ($statusCounts['submitted'] ?? 0) }})</a>
+      <a href="{{ route('payments.index', array_filter(['tab' => 'month', 'client' => request('client'), 'month' => request('month')])) }}" title="Paid / pending sub-bills client by client on the Payments page">Paid / pending by client <i class="bi bi-box-arrow-up-right small"></i></a>
     </nav>
     @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
     <div class="wo-pick"><span>Month:</span><x-month-picker :value="request('month')" clearable /></div>

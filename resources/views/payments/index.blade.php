@@ -1,8 +1,8 @@
 <x-layouts.app title="Payments received" crumb="Billing / <span class='text-danger'>Payments received</span>" :quiet-title="true">
   @php
     $money = fn ($v) => inr((float) $v, true);
-    $q = fn (array $extra = []) => array_filter(array_merge(['tab' => $tab, 'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id, 'pending' => request('pending') ? 1 : null, 'status' => $tab === 'receipts' ? $status : null], $extra));
-    $box = fn (array $go) => route('payments.index', array_filter(array_merge(['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id], $go)));
+    $q = fn (array $extra = []) => array_filter(array_merge(['tab' => $tab, 'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id, 'client' => $client?->id, 'month' => $month, 'pending' => request('pending') ? 1 : null, 'status' => $tab === 'receipts' ? $status : null], $extra));
+    $box = fn (array $go) => route('payments.index', array_filter(array_merge(['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id, 'client' => $client?->id, 'month' => $month], $go)));
     $on = fn (string $t, ?string $st = null) => $tab === $t && $status === $st ? ' active' : '';
     $gstTds = (float) $kpi['tds_cgst'] + (float) $kpi['tds_sgst'] + (float) $kpi['tds_igst'];
   @endphp
@@ -34,9 +34,17 @@
           <a href="{{ route('payments.index', $q(['tab' => $k, 'status' => null])) }}" @class(['on' => $tab === $k])>{{ $label }}@if($k === 'outstanding') ({{ $outstanding['rows']->count() }})@elseif($k === 'receipts') ({{ $allReceipts->count() }})@endif</a>
         @endforeach
       </nav>
-      @if($tab !== 'outstanding')
+      @if(! in_array($tab, ['outstanding', 'month'], true))
         <label class="wo-pick"><span>From:</span><input type="date" class="form-control" name="from" value="{{ $from->format('Y-m-d') }}"></label>
         <label class="wo-pick"><span>To:</span><input type="date" class="form-control" name="to" value="{{ $to->format('Y-m-d') }}"></label>
+      @endif
+      @if($tab !== 'tds')
+        <label class="wo-pick"><span>Client:</span>
+          <select name="client" class="form-select"><option value="">All clients</option>
+            @foreach($clients as $c)<option value="{{ $c->id }}" @selected($client?->id === $c->id)>{{ $c->name }} ({{ $c->agency?->code }})</option>@endforeach</select></label>
+        <label class="wo-pick"><span>Bill month:</span>
+          <select name="month" class="form-select"><option value="">All months</option>
+            @foreach($months as $mm)<option value="{{ $mm }}" @selected($month === $mm)>{{ \Carbon\CarbonImmutable::parse($mm.'-01')->format('M Y') }}</option>@endforeach</select></label>
       @endif
       <label class="wo-pick"><span>Work order:</span>
         <select name="contract" class="form-select"><option value="">All</option>
@@ -49,7 +57,8 @@
       </span>
     </form>
     <p class="small text-secondary mb-2">
-      @if($tab === 'outstanding') Sub-bills submitted to the client and not yet paid in full, as on today (by bill date).
+      @if($tab === 'month') Every sub-bill sent to the client{{ $month ? ' for '.\Carbon\CarbonImmutable::parse($month.'-01')->format('F Y') : ' (all months)' }}{{ $client ? ' – '.$client->name : '' }}, client by client: paid, part paid, entered and waiting for approval, or pending. Only approved payments count as received.
+      @elseif($tab === 'outstanding') Sub-bills submitted to the client and not yet paid in full, as on today (by bill date).
       @elseif($tab === 'receipts' && $status === 'pending') <b>Payments waiting for approval</b> (any credit date). <a href="{{ route('payments.index', $q(['status' => null])) }}">Show all payments</a>
       @else @if($tab === 'receipts' && $status === 'approved')<b>Approved payments only.</b> <a href="{{ route('payments.index', $q(['status' => null])) }}">Show all payments</a> · @endif Credited {{ $from->format('d M Y') }} – {{ $to->format('d M Y') }} (default: this financial year). Totals count approved payments only. @endif
     </p>
@@ -79,6 +88,46 @@
             <td class="num">{{ $money($kpi['bill_amount']) }}</td><td class="num">{{ $money($kpi['tds_it']) }}</td><td class="num">{{ $money($gstTds) }}</td><td class="num">{{ $money($kpi['other_deduction']) }}</td><td class="num">{{ $money($kpi['received']) }}</td><td></td></tr></tfoot>
         @endif
       </table></div></div>
+
+    @elseif($tab === 'month')
+      @php($ms = $monthStatus)
+      @php($stateCls = ['paid' => 'text-bg-success', 'part' => 'text-bg-warning', 'waiting' => 'text-bg-info', 'pending' => 'text-bg-danger'])
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge rounded-pill text-bg-light border fs-6 fw-normal">Billed: <b>{{ $money($ms['total']['billed']) }}</b></span>
+        <span class="badge rounded-pill text-bg-light border fs-6 fw-normal">Received + deducted: <b>{{ $money($ms['total']['settled']) }}</b></span>
+        <span class="badge rounded-pill text-bg-light border fs-6 fw-normal">Still due: <b class="text-danger">{{ $money($ms['total']['due']) }}</b></span>
+        @foreach(\App\Services\Payments\PaymentReports::STATES as $k => $label)
+          <span class="badge rounded-pill {{ $stateCls[$k] }} fs-6 fw-normal">{{ $label }}: {{ $ms['counts'][$k] }}</span>
+        @endforeach
+      </div>
+      @forelse($ms['clients'] as $g)
+        <div class="wo-card mb-3">
+          <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom">
+            <b class="me-auto">{{ $g['client']?->name ?? 'Client' }}</b>
+            <span class="small text-secondary">{{ $g['paid'] }} paid · {{ $g['open'] }} not paid · billed {{ $money($g['billed']) }} · due <b class="text-danger">{{ $money($g['due']) }}</b></span>
+          </div>
+          <div class="table-responsive"><table class="table align-middle wo-table m-0 bills-table">
+            <thead><tr><th>Sub-bill no.</th><th>Work order</th><th>Month</th><th>Bill date</th><th>Tax invoice</th><th class="num">Bill amount</th><th class="num">Received + deducted</th><th class="num">Still due</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @foreach($g['rows'] as $r)
+              <tr>
+                <td><a class="mono fw-semibold text-decoration-none" href="{{ route('invoices.show', $r['bill']) }}">{{ $r['bill']->invoice_no }}</a></td>
+                <td><span class="wo-code">{{ $r['bill']->contract?->agency?->code }}</span> <span class="mono small">{{ $r['bill']->contract?->contract_no }}</span></td>
+                <td>{{ $r['bill']->month->format('M Y') }}</td><td>{{ $r['bill']->invoice_date?->format('d M Y') }}</td>
+                <td class="mono small">@if($r['bill']->taxInvoice)<a class="text-decoration-none" href="{{ route('tax-invoices.show', $r['bill']->taxInvoice) }}">{{ $r['bill']->taxInvoice->number }}</a>@else – @endif</td>
+                <td class="num">{{ $money($r['billed']) }}</td><td class="num">{{ $money($r['settled']) }}</td><td class="num fw-semibold">{{ (float) $r['due'] > 0 ? $money($r['due']) : '–' }}</td>
+                <td><span class="badge {{ $stateCls[$r['state']] }}">{{ \App\Services\Payments\PaymentReports::STATES[$r['state']] }}</span>
+                  @if($r['last_credit'])<div class="small text-secondary">credited {{ \Carbon\CarbonImmutable::parse($r['last_credit'])->format('d M Y') }}</div>@endif</td>
+                <td>@if($r['state'] !== 'paid' && $r['state'] !== 'waiting')<a class="btn btn-sm wo-btn-line py-0" href="{{ route('payments.create', ['contract' => $r['bill']->gem_contract_id, 'bills' => [$r['bill']->id]]) }}">Enter payment</a>@endif</td>
+              </tr>
+            @endforeach
+            </tbody>
+            <tfoot><tr class="bills-grand"><td colspan="5">Total · {{ $g['rows']->count() }} sub-bills</td><td class="num">{{ $money($g['billed']) }}</td><td class="num">{{ $money($g['settled']) }}</td><td class="num">{{ $money($g['due']) }}</td><td colspan="2"></td></tr></tfoot>
+          </table></div>
+        </div>
+      @empty
+        <div class="wo-card"><p class="text-center text-secondary py-4 m-0">No sub-bills sent to the client for this month{{ $client ? ' and client' : '' }}. Choose another month or client.</p></div>
+      @endforelse
 
     @elseif($tab === 'outstanding')
       <div class="d-flex flex-wrap gap-2 mb-2">

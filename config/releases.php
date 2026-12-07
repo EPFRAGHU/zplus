@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.99.0', 'date' => '2026-12-08 02:44', 'title' => 'Paid / pending client by client, month in a drop-down', 'type' => 'feature', 'notes' => [
+            'Payments received: new tab "Paid / pending". Choose the Bill month (drop-down of months that have bills; opens on your working month) and a Client (or all): every sub-bill sent to the client for that month, one block per client, with bill amount, received + deducted, still due, tax invoice number and a status - Paid, Part paid, Entered (waiting for approval) or Pending - plus totals per client and overall, and Enter payment on unpaid rows. Excel / PDF / Word of the same list',
+            'The Client and Bill month drop-downs also narrow the Receipts and Outstanding tabs',
+            'Sub-bills and Tax invoices: new "Not paid" tab (sent to the client, not yet paid) next to Paid, and a "Paid / pending by client" link to the new tab with the same client and month. Fixed: Sub-bills page error when filtering by status together with a client',
+            'Display only: no amount, bill or payment changes. No database change',
+        ]],
         ['version' => '2.98.1', 'date' => '2026-12-08 02:38', 'title' => 'Replacement after lock: month before the pinned month too', 'type' => 'fix', 'notes' => [
             'Replace pop-up: a leaver whose month is already locked can now be entered for last month AND for the month before your pinned month (e.g. pinned November → October allowed). Same safety as before: the locked attendance must pay nothing after the last working day, the bill stays as it is, the leaver turns Inactive at once and the new person must join in a month that is not locked',
             'The message now names the allowed months. No database change',

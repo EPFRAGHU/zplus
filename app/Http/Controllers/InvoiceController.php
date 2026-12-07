@@ -39,8 +39,9 @@ class InvoiceController extends Controller
             ->when($clientId, fn ($q) => $q->whereHas('contract', fn ($c) => $c->where('client_id', $clientId)))
             ->when($request->integer('contract'), fn ($q, $id) => $q->where('gem_contract_id', $id))
             ->when($request->integer('project'), fn ($q, $id) => $q->where('project_id', $id))
-            ->when($request->string('status')->value(), fn ($q, $s) => $q->where('status', $s))
-            ->when($request->input('month'), fn ($q, $m) => $q->where('month', $m.'-01'));
+            // "Not paid" (owner, 8 Dec 2026) = sent to the client and not yet paid.
+            ->when($request->string('status')->value(), fn ($q, $s) => $s === 'unpaid' ? $q->whereIn('invoices.status', ['approved', 'submitted']) : $q->where('invoices.status', $s))
+            ->when($request->input('month'), fn ($q, $m) => $q->where('invoices.month', $m.'-01'));
 
         // Counts for the status tabs: the same filters, any status (owner, 26 Nov 2026).
         $statusCounts = Invoice::query()

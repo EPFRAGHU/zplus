@@ -28,19 +28,23 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class PaymentReceiptController extends Controller
 {
-    public const TABS = ['receipts' => 'Receipts', 'outstanding' => 'Outstanding', 'tds' => 'TDS & GST TDS'];
+    public const TABS = ['receipts' => 'Receipts', 'month' => 'Paid / pending', 'outstanding' => 'Outstanding', 'tds' => 'TDS & GST TDS'];
 
     public function index(Request $request, PaymentReports $reports): View
     {
         Gate::authorize('billing');
         $f = $this->filters($request);
-        $receipts = $reports->receipts($f['from'], $f['to'], $f['contract']?->id);
+        $receipts = $reports->receipts($f['from'], $f['to'], $f['contract']?->id, $f['client']?->id, $f['month']);
         $approvedLines = $receipts->where('status', 'approved')->flatMap->lines;
 
         return view('payments.index', $f + [
             'allReceipts' => $receipts,
             'receipts' => $this->byStatus($receipts, $f, $reports),
-            'outstanding' => $reports->outstanding($f['contract']?->id),
+            'outstanding' => $reports->outstanding($f['contract']?->id, $f['client']?->id, $f['month']),
+            'monthStatus' => $f['tab'] === 'month' ? $reports->monthStatus($f['month'], $f['client']?->id, $f['contract']?->id) : null,
+            'clients' => \App\Models\Client::query()->with('agency:id,code')->orderBy('name')->get(['id', 'name', 'agency_id']),
+            'months' => \App\Models\Invoice::query()->whereIn('status', ['approved', 'submitted', 'paid'])->distinct()->orderByDesc('month')->pluck('month')
+                ->map(fn ($m) => \Carbon\CarbonImmutable::parse($m)->format('Y-m'))->unique()->values(),
             'tds' => $f['tab'] === 'tds' ? $reports->tds($f['from'], $f['to'], $f['contract']?->id, $request->boolean('pending')) : collect(),
             'kpi' => PaymentReports::lineTotals($approvedLines) + ['waiting' => PaymentReceipt::query()->where('status', 'pending')
                 ->when($f['contract'], fn ($q, $c) => $q->where('gem_contract_id', $c->id))->count()],
@@ -198,13 +202,15 @@ class PaymentReceiptController extends Controller
         abort_unless(isset(self::TABS[$tab]) && in_array($format, ['xlsx', 'pdf'], true), 404);
         $f = $this->filters($request);
         $data = match ($tab) {
-            'receipts' => $this->byStatus($reports->receipts($f['from'], $f['to'], $f['contract']?->id), $f, $reports),
-            'outstanding' => $reports->outstanding($f['contract']?->id),
+            'receipts' => $this->byStatus($reports->receipts($f['from'], $f['to'], $f['contract']?->id, $f['client']?->id, $f['month']), $f, $reports),
+            'month' => $reports->monthStatus($f['month'], $f['client']?->id, $f['contract']?->id),
+            'outstanding' => $reports->outstanding($f['contract']?->id, $f['client']?->id, $f['month']),
             'tds' => $reports->tds($f['from'], $f['to'], $f['contract']?->id, $request->boolean('pending')),
         };
-        $period = $tab === 'outstanding' ? 'as on '.now()->timezone('Asia/Kolkata')->format('d.m.Y') : $f['from']->format('d.m.Y').' to '.$f['to']->format('d.m.Y');
-        $title = ['receipts' => 'Payments received', 'outstanding' => 'Outstanding sub-bills', 'tds' => 'TDS and GST TDS deducted'][$tab];
-        $file = \Illuminate\Support\Str::slug($title).'-'.($tab === 'outstanding' ? now()->format('Y-m-d') : $f['from']->format('Y-m-d').'-to-'.$f['to']->format('Y-m-d'));
+        $period = $tab === 'month' ? ($f['month'] ? 'bills of '.CarbonImmutable::parse($f['month'].'-01')->format('F Y') : 'all months').($f['client'] ? ' – '.$f['client']->name : '')
+            : ($tab === 'outstanding' ? 'as on '.now()->timezone('Asia/Kolkata')->format('d.m.Y') : $f['from']->format('d.m.Y').' to '.$f['to']->format('d.m.Y'));
+        $title = ['receipts' => 'Payments received', 'month' => 'Paid and pending sub-bills', 'outstanding' => 'Outstanding sub-bills', 'tds' => 'TDS and GST TDS deducted'][$tab];
+        $file = \Illuminate\Support\Str::slug($title).'-'.($tab === 'month' ? ($f['month'] ?? 'all-months') : ($tab === 'outstanding' ? now()->format('Y-m-d') : $f['from']->format('Y-m-d').'-to-'.$f['to']->format('Y-m-d')));
         Activity::log('downloaded', null, [], "{$title} {$period} (".strtoupper($format).')', section: 'Payments received');
         [$head, $rows, $foot] = $this->table($tab, $data);
 
@@ -264,6 +270,15 @@ class PaymentReceiptController extends Controller
             $foot = ['Total of approved ('.$ok->count().')', '', '', '', '', '', '', '', $t['bill_amount'], $t['tds_it'], $m((float) $t['tds_cgst'] + (float) $t['tds_sgst'] + (float) $t['tds_igst']), $t['other_deduction'], $t['received'], ''];
 
             return [$head, $rows, $foot];
+        }
+        if ($tab === 'month') {
+            $head = ['Client' => 'text', 'Agency' => 'text', 'Work order' => 'text', 'Sub-bill no.' => 'text', 'Month' => 'text', 'Bill date' => 'text', 'Tax invoice' => 'text',
+                'Bill amount' => 'money', 'Received + deducted' => 'money', 'Still due' => 'money', 'Status' => 'text', 'Last credit' => 'text'];
+            $rows = $data['rows']->map(fn ($r) => [$r['bill']->contract?->client?->name, $r['bill']->contract?->agency?->code, $r['bill']->contract?->contract_no, $r['bill']->invoice_no,
+                $r['bill']->month->format('M Y'), $r['bill']->invoice_date?->format('d.m.Y') ?? '', (string) $r['bill']->taxInvoice?->number, $r['billed'], $r['settled'], $r['due'],
+                PaymentReports::STATES[$r['state']], $r['last_credit'] ? CarbonImmutable::parse($r['last_credit'])->format('d.m.Y') : ''])->all();
+
+            return [$head, $rows, ['Total ('.count($rows).' sub-bills)', '', '', '', '', '', '', $data['total']['billed'], $data['total']['settled'], $data['total']['due'], '', '']];
         }
         if ($tab === 'outstanding') {
             $head = ['Agency' => 'text', 'Work order' => 'text', 'Sub-bill no.' => 'text', 'Month' => 'text', 'Bill date' => 'text', 'Days' => 'text', 'Age' => 'text',
@@ -338,7 +353,11 @@ class PaymentReceiptController extends Controller
 
         return ['tab' => $tab, 'from' => $date('from', $fyFrom), 'to' => $date('to', $fyTo),
             'contract' => $request->integer('contract') ? GemContract::query()->findOrFail($request->integer('contract')) : null,
-            'status' => isset(PaymentReceipt::STATUSES[$request->input('status')]) ? $request->input('status') : null];
+            'status' => isset(PaymentReceipt::STATUSES[$request->input('status')]) ? $request->input('status') : null,
+            // Client and bill month (owner, 8 Dec 2026). The Paid / pending tab opens on the working month; "All months" sends month=all.
+            'client' => $request->integer('client') ? \App\Models\Client::query()->findOrFail($request->integer('client')) : null,
+            'month' => preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month')) ? $request->input('month')
+                : ($tab === 'month' && ! $request->has('month') ? \App\Support\WorkingMonth::key() : null)];
     }
 
     /**
@@ -348,7 +367,7 @@ class PaymentReceiptController extends Controller
     private function byStatus(\Illuminate\Support\Collection $receipts, array $f, PaymentReports $reports): \Illuminate\Support\Collection
     {
         if ($f['status'] === 'pending') {
-            return $reports->receipts(CarbonImmutable::create(2000), CarbonImmutable::today()->addYears(5), $f['contract']?->id)->where('status', 'pending')->values();
+            return $reports->receipts(CarbonImmutable::create(2000), CarbonImmutable::today()->addYears(5), $f['contract']?->id, $f['client']?->id, $f['month'])->where('status', 'pending')->values();
         }
 
         return $f['status'] ? $receipts->where('status', $f['status'])->values() : $receipts;
