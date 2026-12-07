@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.96.0', 'date' => '2026-12-08 01:43', 'title' => 'Bank Letter filters and NEFT file total', 'type' => 'feature', 'notes' => [
+            'Bank Letter page: Client, Work order and Project filters next to Month and Agency, as on the other pages (each list narrows the next). Only the chosen work order / project\'s staff are in the letter, the Excel, the NEFT file and the DCR file; "Choose projects" still works inside the filter; Clear brings everyone back',
+            'NEFT file (Excel and PDF): a bold Total row under the amount column, as in the DCR file (a number, not a formula). Amounts themselves unchanged. No database change',
+        ]],
         ['version' => '2.95.1', 'date' => '2026-12-08 01:37', 'title' => 'Replacement after last month is locked', 'type' => 'fix', 'notes' => [
             'Replace staff now also works when the last working day is in LAST month and that month\'s attendance is already locked (owner, 7 Dec 2026). Allowed only when the locked attendance pays the person leaving nothing after the last working day, so the sub-bill and tax invoice stay exactly as they are; the person leaving turns Inactive at once',
             'The new person must join in a month that is not locked (e.g. from 1st of this month); older locked months and attendance that does not agree still need "Unlock to correct" first, with a message saying so. Recorded in the Activity log. No database change',

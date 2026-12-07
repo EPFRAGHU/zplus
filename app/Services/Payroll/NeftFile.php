@@ -102,6 +102,14 @@ final class NeftFile
             $ws->getStyle("L2:L{$last}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             $ws->getStyle("L2:L{$last}")->getNumberFormat()->setFormatCode('0');
         }
+        // Total under the amount column (owner, 7 Dec 2026), a number as in the DCR file; outside the bordered table.
+        if ($rows) {
+            $ws->setCellValueExplicit([7, $r], 'Total', DataType::TYPE_STRING);
+            $ws->setCellValue([8, $r], array_sum(array_column($rows, 'amount')));
+            $ws->getStyle("G{$r}:H{$r}")->getFont()->setBold(true);
+            $ws->getStyle("G{$r}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+            $ws->getStyle("G{$r}:H{$r}")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+        }
         $file = tempnam(sys_get_temp_dir(), 'neft');
         (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save($file);
 

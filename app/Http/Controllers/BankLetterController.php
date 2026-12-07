@@ -24,9 +24,20 @@ class BankLetterController extends Controller
         $agencies = Agency::query()->orderBy('name')->get();
         $agency = $agencies->firstWhere('id', $request->integer('agency')) ?? ($agencies->count() === 1 ? $agencies->first() : null);
         $month = $this->month($request->input('month'));
-        $data = ['agencies' => $agencies, 'agency' => $agency, 'month' => $month, 'letter' => null, 'pending' => collect(), 'all' => collect()];
+        // Client / work order / project filters like the other pages (owner, 7 Dec 2026): they narrow the projects in the
+        // letter; the files follow, as they take the chosen projects.
+        $clients = \App\Models\Client::query()->orderBy('name')->get(['id', 'agency_id', 'name']);
+        $contracts = \App\Models\GemContract::query()->orderBy('contract_no')->get();
+        $projects = \App\Models\Project::query()->with('contract:id,agency_id,client_id')->orderBy('name')->get(['id', 'gem_contract_id', 'code', 'name', 'pi_name']);
+        $filters = ['client' => $request->integer('client') ?: null, 'contract' => $request->integer('contract') ?: null, 'project' => $request->integer('project') ?: null];
+        $data = ['agencies' => $agencies, 'agency' => $agency, 'month' => $month, 'letter' => null, 'pending' => collect(), 'all' => collect(),
+            'clients' => $clients, 'contracts' => $contracts, 'projects' => $projects, 'filters' => $filters];
         if ($agency) {
             [$locked, $pending] = $this->letters->sheets($agency, $month);
+            $fits = fn ($s) => (! $filters['client'] || (int) $s->project->contract->client_id === $filters['client'])
+                && (! $filters['contract'] || (int) $s->project->gem_contract_id === $filters['contract'])
+                && (! $filters['project'] || (int) $s->project_id === $filters['project']);
+            [$locked, $pending] = [$locked->filter($fits)->values(), $pending->filter($fits)->values()];
             $chosen = $request->has('projects') ? $locked->whereIn('project_id', array_map('intval', (array) $request->input('projects')))->values() : $locked;
             $data = ['letter' => $this->letters->build($agency, $month, $chosen), 'pending' => $pending, 'all' => $locked, 'chosen' => $chosen->pluck('project_id')->all()] + $data;
         }

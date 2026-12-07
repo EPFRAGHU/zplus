@@ -59,13 +59,15 @@ class NeftFileTest extends TestCase
         $this->assertSame('CNRB0000002', $ws->getCell('I2')->getValue());
         $this->assertSame(['SAL OCT 2026', 'INR', 'BBSR'], [$ws->getCell('J2')->getValue(), $ws->getCell('K2')->getValue(), $ws->getCell('L2')->getValue()]);
         $this->assertSame((int) round($data['neft']->first()['net'] / 100), $ws->getCell('H2')->getValue(), 'whole rupees as on the payout sheet');
-        $this->assertNull($ws->getCell('A3')->getValue(), 'no SBI (DCR) row and no total row');
+        $this->assertNull($ws->getCell('A3')->getValue(), 'no SBI (DCR) row');
+        $this->assertSame(['Total', (int) round($data['neft']->first()['net'] / 100)], [$ws->getCell('G3')->getValue(), $ws->getCell('H3')->getValue()], 'total under amount (owner, 7 Dec 2026)');
+        $this->assertTrue($ws->getStyle('H3')->getFont()->getBold());
         $this->assertStringNotContainsString('TEST PERSON ONE', json_encode($ws->toArray()));
 
         $pdf = $this->get(route('bank-letters.neft-pdf', $q))->assertOk()->assertHeader('content-type', 'application/pdf')->getContent();
         $this->assertStringStartsWith('%PDF', $pdf);
         $html = view('pdf.neft-file', ['rows' => app(\App\Services\Payroll\NeftFile::class)->rows($data), 'agency' => $this->agency, 'month' => $data['month'], 'reference' => $data['reference']])->render();
-        foreach (['corp acct no', 'TEST PERSON TWO', 'CNRB0000002', 'SAL OCT 2026', '1 transfers', 'NEFT only'] as $t) {
+        foreach (['corp acct no', 'TEST PERSON TWO', 'CNRB0000002', 'SAL OCT 2026', '1 transfers', 'NEFT only', '<b>Total</b>'] as $t) {
             $this->assertStringContainsString($t, $html);
         }
     }
@@ -240,6 +242,28 @@ class NeftFileTest extends TestCase
             ->assertSee(count($keep).' of '.$all->count().' projects included')
             ->assertSee('left out: '.$all->first()->project->code)
             ->assertViewHas('chosen', $keep);
+    }
+
+    /** Owner, 7 Dec 2026: work order / project / client filters like the other pages. */
+    public function test_work_order_and_project_filters_narrow_the_letter_and_its_files(): void
+    {
+        $q = ['agency' => $this->agency->id, 'month' => '2026-10'];
+        $page = $this->actingAs($this->owner)->get(route('bank-letters.index', $q))->assertOk()
+            ->assertSee('id="f-contract"', false)->assertSee('id="f-project"', false)->assertSee('id="f-client"', false);
+        $all = $page->viewData('all');
+        $sheet = $all->first();
+        $byProject = $this->get(route('bank-letters.index', $q + ['project' => $sheet->project_id]))->assertOk()
+            ->assertSee('are in the letter and the files below')
+            ->assertSee('name="projects[]" value="'.$sheet->project_id.'"', false);
+        $this->assertSame([$sheet->project_id], $byProject->viewData('all')->pluck('project_id')->all());
+        $this->assertSame([$sheet->project_id], $byProject->viewData('chosen'));
+        $this->assertSame($sheet->entries->count(), $byProject->viewData('letter')['sbi']->count() + $byProject->viewData('letter')['neft']->count());
+
+        $byContract = $this->get(route('bank-letters.index', $q + ['contract' => $sheet->project->gem_contract_id]))->assertOk();
+        $this->assertTrue($byContract->viewData('all')->every(fn ($s) => $s->project->gem_contract_id === $sheet->project->gem_contract_id));
+
+        // A work order not of this agency gives an empty list, never other staff.
+        $this->get(route('bank-letters.index', $q + ['contract' => 999999]))->assertOk()->assertSee('for the chosen filter');
     }
 
     public function test_figure_boxes_filter_the_list_on_the_page(): void

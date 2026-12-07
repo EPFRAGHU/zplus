@@ -23,11 +23,41 @@
   @endif
 
   <form method="get" class="wo-bar" action="{{ route('bank-letters.index') }}">
-    <label class="wo-pick" for="ag"><span>Agency:</span>
-      <select id="ag" name="agency" class="form-select" required><option value="">Choose agency</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agency?->id === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
     <div class="wo-pick"><span>Month:</span><x-month-picker :value="$month->format('Y-m')" required /></div>
+    <label class="wo-pick" for="f-agency"><span>Agency:</span>
+      <select id="f-agency" name="agency" class="form-select" required><option value="">Choose agency</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agency?->id === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
+    <label class="wo-pick" for="f-client"><span>Client:</span>
+      <select id="f-client" name="client" class="form-select"><option value="">All clients</option>@foreach($clients as $c)<option value="{{ $c->id }}" data-agency="{{ $c->agency_id }}" @selected($filters['client'] === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
+    <label class="wo-pick" for="f-contract"><span>Work order:</span>
+      <select id="f-contract" name="contract" class="form-select"><option value="">All work orders</option>@foreach($contracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected($filters['contract'] === $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
+    <label class="wo-pick" for="f-project"><span>Project:</span>
+      <select id="f-project" name="project" class="form-select"><option value="">All projects</option>@foreach($projects as $pp)<option value="{{ $pp->id }}" data-agency="{{ $pp->contract->agency_id }}" data-client="{{ $pp->contract->client_id }}" data-contract="{{ $pp->gem_contract_id }}" @selected($filters['project'] === $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
     <button class="btn wo-btn-primary">Show employees</button>
+    @if(array_filter($filters))<a class="btn btn-link px-1" href="{{ route('bank-letters.index', ['agency' => $agency?->id, 'month' => $month->format('Y-m')]) }}">Clear</a>@endif
   </form>
+  @if($agency && array_filter($filters))
+    <div class="small text-secondary mb-2"><i class="bi bi-funnel me-1"></i>Only the projects of the chosen
+      {{ collect(['client' => 'client', 'contract' => 'work order', 'project' => 'project'])->filter(fn ($l, $k) => $filters[$k])->implode(' / ') }}
+      are in the letter and the files below.</div>
+  @endif
+  <script>
+    (function () {
+      // Agency narrows clients; agency and client narrow work orders; work order narrows projects (as on the Sub-bills page).
+      const agency = document.getElementById('f-agency'), client = document.getElementById('f-client'),
+            contract = document.getElementById('f-contract'), project = document.getElementById('f-project');
+      function narrow(select, test) {
+        [...select.options].forEach(o => { if (o.value) { o.hidden = o.disabled = !test(o); } });
+        if (select.selectedOptions[0] && select.selectedOptions[0].disabled) select.value = '';
+      }
+      function update() {
+        narrow(client, o => !agency.value || o.dataset.agency === agency.value);
+        const fits = o => (!agency.value || o.dataset.agency === agency.value) && (!client.value || o.dataset.client === client.value);
+        narrow(contract, fits);
+        narrow(project, o => fits(o) && (!contract.value || o.dataset.contract === contract.value));
+      }
+      [agency, client, contract].forEach(el => el.addEventListener('change', update)); update();
+    })();
+  </script>
 
   @if($agency && $all->isNotEmpty())
   @include('partials.approval-box', ['type' => 'payout', 'subject' => ['agency' => $agency, 'month' => $month], 'sendAction' => route('approvals.send.payout'),
@@ -39,7 +69,7 @@
       <div class="alert alert-warning small"><b>Not included – attendance not locked yet:</b> {{ $pending->map(fn ($s) => $s->project->name.' ('.$s->project->code.')')->implode(', ') }}. Lock those months on the Attendance page to include their staff.</div>
     @endif
     @if($all->isEmpty())
-      <div class="wo-empty">No locked attendance for {{ $agency->name }} in {{ $month->format('F Y') }}.</div>
+      <div class="wo-empty">No locked attendance for {{ $agency->name }} in {{ $month->format('F Y') }}@if(array_filter($filters)) for the chosen filter @endif.</div>
     @else
     <form method="get" action="{{ route('bank-letters.pdf') }}" target="_blank" class="wo-card mb-3">
       <input type="hidden" name="agency" value="{{ $agency->id }}"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
@@ -165,7 +195,7 @@
       </div></div>
     </div>
     <script>document.querySelectorAll('[data-bl-tick]').forEach(b => b.addEventListener('click', () => document.querySelectorAll('#projectsModal input[type=checkbox]').forEach(c => c.checked = b.dataset.blTick === '1')));</script>
-    <form id="pick" method="get" action="{{ route('bank-letters.index') }}"><input type="hidden" name="agency" value="{{ $agency->id }}"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}"></form>
+    <form id="pick" method="get" action="{{ route('bank-letters.index') }}"><input type="hidden" name="agency" value="{{ $agency->id }}"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}">@foreach(array_filter($filters) as $fk => $fv)<input type="hidden" name="{{ $fk }}" value="{{ $fv }}">@endforeach</form>
     @endif
   @elseif($agencies->count() > 1)
     <div class="wo-empty">Choose the agency and month, then click <b>Show employees</b>.</div>

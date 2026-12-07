@@ -19,6 +19,10 @@
     <tr><td>{{ $r['sn'] }}</td><td class="nw">{{ $r['corp_id'] }}</td><td class="nw">{{ $r['corp_name'] }}</td><td class="nw">{{ $r['corp_acct'] }}</td><td>{{ $r['product'] }}</td>
       <td>{{ $r['name'] }}</td><td class="r">{{ $r['account'] }}</td><td>{{ $r['amount'] }}</td><td class="nw">{{ $r['ifsc'] }}</td><td class="nw">{{ $r['remarks'] }}</td><td>{{ $r['currency'] }}</td><td class="r">{{ $r['address'] }}</td></tr>
   @endforeach
+  @if(count($rows))
+    {{-- Total under the amount column (owner, 7 Dec 2026). --}}
+    <tr><td colspan="7" class="r"><b>Total</b></td><td class="nw"><b>{{ array_sum(array_column($rows, 'amount')) }}</b></td><td colspan="4" style="border:0"></td></tr>
+  @endif
   </tbody>
 </table>
 <div class="foot"><b>{{ $agency->name }}</b> · salary for {{ $month->format('F Y') }} · {{ count($rows) }} transfers · total Rs. {{ number_format(array_sum(array_column($rows, 'amount'))) }}
