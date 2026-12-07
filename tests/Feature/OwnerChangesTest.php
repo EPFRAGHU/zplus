@@ -477,7 +477,7 @@ class OwnerChangesTest extends TestCase
 
         $this->get("/attendance/{$sheet->id}")->assertSee('Reset this month')->assertSee('already submitted');
         $this->post("/attendance/{$sheet->id}/reset", ['confirm' => 'reset'])->assertSessionHasErrors('confirm');   // must type RESET
-        $this->post("/attendance/{$sheet->id}/reset", ['confirm' => 'RESET'])->assertSessionHasNoErrors();
+        $this->post("/attendance/{$sheet->id}/reset", ['confirm' => 'RESET', 'reason' => 'example month'])->assertSessionHasNoErrors();
 
         $this->assertNull(\App\Models\AttendanceSheet::query()->find($sheet->id));
         $this->assertSame(0, \App\Models\AttendanceEntry::query()->where('attendance_sheet_id', $sheet->id)->count());
@@ -492,13 +492,15 @@ class OwnerChangesTest extends TestCase
 
         // The last sub-bill of a tax invoice: the tax invoice goes too. Paid: refused.
         $ccrhSheet = $bills['CCRH']->sheet;
-        $this->post("/attendance/{$ccrhSheet->id}/reset", ['confirm' => 'RESET'])->assertSessionHasNoErrors();
+        $this->post("/attendance/{$ccrhSheet->id}/reset", ['confirm' => 'RESET', 'reason' => 'example month'])->assertSessionHasNoErrors();
         $this->assertNull(\App\Models\TaxInvoice::query()->find($tax->id));
         $again['HTA']->forceFill(['status' => 'paid'])->save();
-        $this->post("/attendance/{$again['HTA']->attendance_sheet_id}/reset", ['confirm' => 'RESET'])->assertSessionHasErrors('reset');
+        $this->post("/attendance/{$again['HTA']->attendance_sheet_id}/reset", ['confirm' => 'RESET', 'reason' => 'example month'])->assertSessionHasErrors('reset');
 
-        // Admin only.
-        foreach (['accounts', 'supervisor'] as $role) {
+        // Admin and the Accounts maker (owner, 7 Dec 2026; the maker must give a reason); never the Operator.
+        $maker = User::factory()->create(['role' => 'accounts']);
+        $this->actingAs($maker)->post("/attendance/{$again['HTA']->attendance_sheet_id}/reset", ['confirm' => 'RESET'])->assertSessionHasErrors('reason');
+        foreach (['supervisor'] as $role) {
             $this->actingAs(User::factory()->create(['role' => $role]));
             $this->post("/attendance/{$again['HTA']->attendance_sheet_id}/reset", ['confirm' => 'RESET'])->assertForbidden();
         }

@@ -135,13 +135,40 @@ class PaymentReceiptController extends Controller
         return back()->with('status', 'Payment returned to Accounts to correct.');
     }
 
-    public function destroy(PaymentReceipt $receipt, Receipts $receipts): RedirectResponse
+    /**
+     * Super Admin: any receipt. Accounts makers (owner, 7 Dec 2026): a receipt not yet approved (waiting or returned),
+     * with remarks; an approved one stays with the Super Admins.
+     */
+    public function destroy(Request $request, PaymentReceipt $receipt, Receipts $receipts): RedirectResponse
     {
-        Gate::authorize('delete-records');   // Super Admin
+        $superAdmin = Gate::allows('delete-records');
+        abort_unless($superAdmin || (Gate::allows('maker-change') && $receipt->status !== 'approved'), 403);
+        $reason = trim((string) $request->input('reason'));
+        if (! $superAdmin && mb_strlen($reason) < 5) {
+            return back()->withErrors(['receipt' => 'Write why the payment entry is deleted (at least 5 letters).']);
+        }
         $label = $receipt->label();
         $notes = $receipts->delete($receipt);
+        if ($reason !== '') {
+            \App\Support\Activity\Activity::log('deleted', null, [], "Payment deleted: {$label}. Reason: ".mb_substr($reason, 0, 300), section: 'Payments received', label: $label);
+        }
 
         return redirect()->route('payments.index')->with('status', "Payment deleted: {$label}.".($notes ? ' '.ucfirst(implode('; ', $notes)).'.' : ''));
+    }
+
+    /** Maker: takes back a payment waiting for approval, with remarks, to correct it (owner, 7 Dec 2026). */
+    public function pullBack(Request $request, PaymentReceipt $receipt, Receipts $receipts): RedirectResponse
+    {
+        Gate::authorize('billing');
+        $data = $request->validate(['remarks' => ['required', 'string', 'min:5', 'max:450']],
+            ['remarks.required' => 'Write why it is pulled back.', 'remarks.min' => 'Write why it is pulled back.']);
+        try {
+            $receipts->pullBack($receipt, $request->user(), trim($data['remarks']));
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['receipt' => $e->getMessage()]);
+        }
+
+        return back()->with('status', 'Payment pulled back. Correct it with Edit and save: it then waits for a Super Admin\'s approval again.');
     }
 
     public function advice(PaymentReceipt $receipt): Response

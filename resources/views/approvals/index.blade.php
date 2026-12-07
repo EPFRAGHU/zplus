@@ -96,7 +96,7 @@
         <div class="wo-card mb-3">
           <div class="wo-card-h px-3 pt-3 pb-2 d-flex align-items-center gap-2"><i class="bi bi-receipt text-primary"></i><b>Attendance, sub-bills, tax invoices & salary payouts</b><span class="badge text-bg-light border">{{ $billItems->count() }}</span></div>
           <div class="table-responsive"><table class="table align-middle wo-table m-0 ap-table">
-            <thead><tr><th>#</th><th>Agency</th><th>Type</th><th>Item</th><th>Month</th><th class="num">Amount</th><th>Documents</th><th>Sent by</th><th>Sent on</th><th class="text-center">Waiting</th>@if($canApprove)<th class="text-end">Actions</th>@endif</tr></thead>
+            <thead><tr><th>#</th><th>Agency</th><th>Type</th><th>Item</th><th>Month</th><th class="num">Amount</th><th>Documents</th><th>Sent by</th><th>Sent on</th><th class="text-center">Waiting</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
             @foreach($billItems as $i => $a)
               <tr>
@@ -108,7 +108,7 @@
                 <td class="small text-nowrap">{!! $docs($a) !!}</td>
                 <td>{{ $a->submitter?->name ?? '—' }}</td><td class="small text-nowrap">{{ $when($a->submitted_at) }}</td>
                 <td class="text-center">{!! $ageBadge($days($a)) !!}</td>
-                @if($canApprove)<td class="text-end text-nowrap" style="min-width:200px">@include('approvals._row-actions', ['a' => $a])</td>@endif
+                <td class="text-end text-nowrap" style="min-width:{{ $canApprove ? 200 : 110 }}px">@if($canApprove)@include('approvals._row-actions', ['a' => $a])@else @include('approvals._pull-back', ['a' => $a])@endif</td>
               </tr>
             @endforeach
             </tbody>
@@ -122,7 +122,7 @@
           <div class="wo-card-h px-3 pt-3 pb-2 d-flex align-items-center gap-2"><i class="bi bi-arrow-left-right text-primary"></i><b>Staff, pay & post rate changes</b><span class="badge text-bg-light border">{{ $changeItems->count() }}</span>
             <span class="small text-secondary ms-2">The old value stays in force until approved.</span></div>
           <div class="table-responsive"><table class="table align-middle wo-table m-0 ap-table">
-            <thead><tr><th>#</th><th>Agency</th><th>Type</th><th>Employee / post</th><th style="min-width:320px">Change (now → changed to)</th><th>Sent by</th><th>Sent on</th><th class="text-center">Waiting</th>@if($canApprove)<th class="text-end">Actions</th>@endif</tr></thead>
+            <thead><tr><th>#</th><th>Agency</th><th>Type</th><th>Employee / post</th><th style="min-width:320px">Change (now → changed to)</th><th>Sent by</th><th>Sent on</th><th class="text-center">Waiting</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
             @foreach($changeItems as $i => $a)
               <tr>
@@ -132,7 +132,7 @@
                 <td>@include('approvals._changes', ['a' => $a])</td>
                 <td>{{ $a->submitter?->name ?? '—' }}</td><td class="small text-nowrap">{{ $when($a->submitted_at) }}</td>
                 <td class="text-center">{!! $ageBadge($days($a)) !!}</td>
-                @if($canApprove)<td class="text-end text-nowrap" style="min-width:200px">@include('approvals._row-actions', ['a' => $a])</td>@endif
+                <td class="text-end text-nowrap" style="min-width:{{ $canApprove ? 200 : 110 }}px">@if($canApprove)@include('approvals._row-actions', ['a' => $a])@else @include('approvals._pull-back', ['a' => $a])@endif</td>
               </tr>
             @endforeach
             </tbody>

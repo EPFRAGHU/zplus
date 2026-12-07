@@ -173,12 +173,68 @@ final class AttendanceService
         return $changed;
     }
 
-    public function unlock(AttendanceSheet $sheet): void
+    /**
+     * Opens a locked month again for correction (owner, 7 Dec 2026: makers too, with remarks). If its sub-bill was made,
+     * the sub-bill is removed first (refused when it or its tax invoice is paid, or a payment is entered) and its tax
+     * invoice worked out again; the owner's earlier approval of the month no longer counts, so after correcting, the
+     * month is locked and sent for approval again, and the sub-bill is made on approval. Returns a summary.
+     */
+    public function unlock(AttendanceSheet $sheet): string
     {
-        if ($sheet->invoice()->exists()) {
-            throw new RuntimeException('A bill was made from this sheet. Delete the draft bill before unlocking.');
+        $invoice = $sheet->invoice()->with('taxInvoice')->first();
+        $this->assertBillRemovable($invoice, 'unlocked');
+        $summary = [];
+        DB::transaction(function () use ($sheet, $invoice, &$summary) {
+            if ($invoice) {
+                $summary = $this->removeBill($invoice);
+            }
+            $sheet->forceFill(['status' => 'draft', 'locked_at' => null, 'locked_by' => null])->save();
+            $approved = \App\Models\Approval::query()->where('type', 'attendance')->where('attendance_sheet_id', $sheet->id)->whereIn('status', ['approved', 'pending'])->get();
+            if ($approved->isNotEmpty()) {
+                $approved->each(fn ($a) => $a->update(['status' => 'superseded']));
+                $summary[] = 'the owner\'s approval no longer counts: lock and send it again after correcting';
+            }
+        });
+
+        return $summary ? ucfirst(implode('; ', $summary)).'.' : '';
+    }
+
+    private function assertBillRemovable(?\App\Models\Invoice $invoice, string $what): void
+    {
+        if ($invoice && $invoice->status === 'paid') {
+            throw new RuntimeException("Sub-bill {$invoice->invoice_no} is paid, so this month cannot be {$what}.");
         }
-        $sheet->forceFill(['status' => 'draft', 'locked_at' => null, 'locked_by' => null])->save();
+        if ($invoice?->taxInvoice && $invoice->taxInvoice->status === 'paid') {
+            throw new RuntimeException("Tax invoice {$invoice->taxInvoice->number} is paid, so this month cannot be {$what}.");
+        }
+        if ($invoice && \App\Models\PaymentReceiptLine::query()->withoutGlobalScopes()->where('invoice_id', $invoice->id)->exists()) {
+            throw new RuntimeException("A payment received is entered against sub-bill {$invoice->invoice_no}. Delete that payment first (it must not be approved).");
+        }
+    }
+
+    /** Deletes a sub-bill and takes it out of its tax invoice (worked out again, or deleted when empty). @return list<string> */
+    private function removeBill(\App\Models\Invoice $invoice): array
+    {
+        $summary = [];
+        $tax = $invoice->taxInvoice;
+        $invoice->forceFill(['tax_invoice_id' => null])->save();
+        $invoice->lines()->delete();
+        $invoice->delete();
+        $summary[] = "sub-bill {$invoice->invoice_no} (₹{$invoice->rounded_total}, {$invoice->status}) deleted";
+        if ($tax) {
+            $left = $tax->subBills()->get();
+            if ($left->isEmpty()) {
+                $tax->delete();
+                $summary[] = "tax invoice {$tax->number} deleted (no sub-bills left)";
+            } else {
+                $t = \App\Services\Billing\TaxInvoiceBuilder::totals($left, $tax->contract ?? $left->first()->contract);
+                $tax->update(['taxable' => $t->taxable, 'cgst' => $t->cgst, 'sgst' => $t->sgst, 'igst' => $t->igst,
+                    'total' => $t->total, 'rounded_total' => $t->roundedTotal]);
+                $summary[] = "tax invoice {$tax->number} worked out again without it (now ₹{$t->roundedTotal})";
+            }
+        }
+
+        return $summary;
     }
 
     /**
@@ -191,37 +247,13 @@ final class AttendanceService
     public function reset(AttendanceSheet $sheet): string
     {
         $invoice = $sheet->invoice()->with('taxInvoice')->first();
-        if ($invoice && $invoice->status === 'paid') {
-            throw new RuntimeException("Sub-bill {$invoice->invoice_no} is paid, so this month cannot be reset.");
-        }
-        if ($invoice?->taxInvoice && $invoice->taxInvoice->status === 'paid') {
-            throw new RuntimeException("Tax invoice {$invoice->taxInvoice->number} is paid, so this month cannot be reset.");
-        }
-        if ($invoice && \App\Models\PaymentReceiptLine::query()->withoutGlobalScopes()->where('invoice_id', $invoice->id)->exists()) {
-            throw new RuntimeException("A payment received is entered against sub-bill {$invoice->invoice_no}. A Super Admin must delete that payment first.");
-        }
+        $this->assertBillRemovable($invoice, 'reset');
         $files = array_filter([$sheet->certificate_path, $sheet->submitted_pdf_path]);
         $summary = [];
 
         DB::transaction(function () use ($sheet, $invoice, &$summary) {
             if ($invoice) {
-                $tax = $invoice->taxInvoice;
-                $invoice->forceFill(['tax_invoice_id' => null])->save();
-                $invoice->lines()->delete();
-                $invoice->delete();
-                $summary[] = "sub-bill {$invoice->invoice_no} (₹{$invoice->rounded_total}, {$invoice->status}) deleted";
-                if ($tax) {
-                    $left = $tax->subBills()->get();
-                    if ($left->isEmpty()) {
-                        $tax->delete();
-                        $summary[] = "tax invoice {$tax->number} deleted (no sub-bills left)";
-                    } else {
-                        $t = \App\Services\Billing\TaxInvoiceBuilder::totals($left, $tax->contract ?? $left->first()->contract);
-                        $tax->update(['taxable' => $t->taxable, 'cgst' => $t->cgst, 'sgst' => $t->sgst, 'igst' => $t->igst,
-                            'total' => $t->total, 'rounded_total' => $t->roundedTotal]);
-                        $summary[] = "tax invoice {$tax->number} worked out again without it (now ₹{$t->roundedTotal})";
-                    }
-                }
+                $summary = $this->removeBill($invoice);
             }
             $people = $sheet->entries()->count();
             \App\Models\AttendanceChange::query()->where('attendance_sheet_id', $sheet->id)->delete();

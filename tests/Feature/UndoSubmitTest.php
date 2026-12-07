@@ -37,8 +37,9 @@ class UndoSubmitTest extends TestCase
         $bill = Invoice::query()->firstOrFail();   // its tax invoice (if any) is still a draft
         $before = [$bill->invoice_no, (string) $bill->rounded_total];
 
-        // Accounts sees no button and is refused.
-        $this->actingAs($this->accounts)->get(route('invoices.show', $bill))->assertOk()->assertDontSee('Undo submit');
+        // The Accounts maker sees it too (owner, 7 Dec 2026); the Operator never.
+        $this->actingAs($this->accounts)->get(route('invoices.show', $bill))->assertOk()->assertSee('Undo submit');
+        $this->actingAs(User::factory()->create(['role' => 'supervisor', 'agency_id' => $this->accounts->agency_id]));
         $this->post(route('invoices.undo-submit', $bill), ['reason' => 'wrong month', 'confirm' => 'UNDO'])->assertForbidden();
 
         $this->actingAs($this->owner)->get(route('invoices.show', $bill))->assertOk()->assertSee('Undo submit');

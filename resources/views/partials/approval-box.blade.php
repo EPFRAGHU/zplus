@@ -13,7 +13,9 @@
       @case('pending')<span class="badge text-bg-info">Waiting for the owner</span><span class="small text-secondary">sent by {{ $latest->submitter?->name }}, {{ $latest->submitted_at->timezone('Asia/Kolkata')->format('d M Y, h:i A') }}</span>@break
       @case('returned')<span class="badge text-bg-danger">Returned</span><span class="small">by {{ $latest->decider?->name }}: <b>{{ $latest->reason }}</b></span>@break
       @case('changed')<span class="badge text-bg-warning">Changed after approval – send again</span>@break
-      @default<span class="badge text-bg-warning">Not sent yet</span>
+      @default
+        @if($latest?->status === 'pulled_back')<span class="badge text-bg-warning">Pulled back</span><span class="small">by {{ $latest->decider?->name }}: <b>{{ $latest->reason }}</b>. Correct it, then send again.</span>
+        @else<span class="badge text-bg-warning">Not sent yet</span>@endif
     @endswitch
     @if($canSend && in_array($state, ['not_sent', 'returned', 'changed'], true))
       <form method="post" action="{{ $sendAction }}" class="ms-auto">@csrf
@@ -30,6 +32,9 @@
   @error('approval')<div class="alert alert-danger small mt-2 mb-0">{{ $message }}</div>@enderror
   @if($isOwner && $state === 'pending')
     @include('approvals._decide', ['a' => $latest])
+  @endif
+  @if($state === 'pending' && \App\Services\Approvals\Approvals::canPullBack(auth()->user(), $latest))
+    <div class="d-flex flex-wrap gap-2 align-items-center mt-2"><span class="small text-secondary">Sent by mistake or need to correct it? Pull it back with remarks before the owner decides.</span>@include('approvals._pull-back', ['a' => $latest])</div>
   @endif
   @if($history->count() > 1 || ($latest && $latest->status !== 'pending'))
     <details class="small mt-2"><summary class="text-secondary">History</summary>

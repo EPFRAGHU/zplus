@@ -19,7 +19,8 @@ class Approval extends Model
 
     public const STAFF_TYPES = ['new_employee', 'employee_change', 'post_rate'];
 
-    public const STATUSES = ['pending' => 'Waiting for approval', 'approved' => 'Approved', 'returned' => 'Returned', 'superseded' => 'Sent again', 'withdrawn' => 'Withdrawn (record deleted)'];
+    public const STATUSES = ['pending' => 'Waiting for approval', 'approved' => 'Approved', 'returned' => 'Returned', 'superseded' => 'Sent again', 'withdrawn' => 'Withdrawn (record deleted)',
+        'pulled_back' => 'Pulled back by the maker'];
 
     protected function casts(): array
     {

@@ -11,7 +11,7 @@
     <div class="wo-actions d-flex gap-2 flex-wrap align-items-center">
     <a class="btn wo-btn-pdf" href="{{ route('tax-invoices.forwarding-letter', $tax) }}" target="_blank"><i class="bi bi-envelope-paper me-1"></i>Forwarding letter</a> <x-word-button :href="route('tax-invoices.forwarding-letter', $tax)" label="Forwarding letter (Word)" />
     <a class="btn wo-btn-pdf" href="{{ route('tax-invoices.pdf', $tax) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Tax invoice PDF</a> <x-word-button :href="route('tax-invoices.pdf', $tax)" label="Tax invoice (Word)" />
-    @can('show-delete-bills')@if($tax->status === 'submitted')<x-delete-button :action="route('tax-invoices.destroy', $tax)" :small="false" label="Delete tax invoice" :confirm="'Delete submitted tax invoice '.$tax->number.'? Its sub-bills are released and can be invoiced again.'" />@endif @endcan
+    @can('show-delete-unpaid')@if($tax->status === 'submitted')<x-delete-button :action="route('tax-invoices.destroy', $tax)" :small="false" label="Delete tax invoice" :reason="true" :confirm="'Delete submitted tax invoice '.$tax->number.'? Its sub-bills are released and can be invoiced again.'" />@endif @endcan
     </div>
   </div>
   @can('edit-bill-number')
@@ -103,7 +103,7 @@
           <button class="btn btn-primary">{{ $next[1] }}</button>
         </form>
       @endif
-      @if($tax->status === 'submitted' && \App\Services\Approvals\Approvals::canApprove(auth()->user()))
+      @if($tax->status === 'submitted' && \Illuminate\Support\Facades\Gate::allows('maker-change'))
         @include('partials.undo-submit', ['action' => route('tax-invoices.undo-submit', $tax), 'what' => 'tax invoice', 'note' => ', together with its submitted sub-bills'])
       @endif
       @if($tax->status !== 'paid' && (! $tax->contract || ! \App\Services\Billing\TaxInvoiceBuilder::isNewStyle($tax->number, $tax->contract)))

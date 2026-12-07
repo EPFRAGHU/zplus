@@ -56,7 +56,7 @@ class MonthlyPaperController extends Controller
     /** Admin only: removes a paper uploaded by mistake. */
     public function destroy(MonthlyPaper $paper): RedirectResponse
     {
-        Gate::authorize('reset-month');
+        Gate::authorize('remove-papers');
         $paper->load('contract');
         $what = "{$paper->label()}, {$paper->month->format('M Y')}, work order {$paper->contract->contract_no} ({$paper->original_name})";
         $paper->delete();

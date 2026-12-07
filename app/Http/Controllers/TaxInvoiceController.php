@@ -126,7 +126,7 @@ class TaxInvoiceController extends Controller
      */
     public function undoSubmit(Request $request, TaxInvoice $taxInvoice): RedirectResponse
     {
-        abort_unless(\App\Services\Approvals\Approvals::canApprove($request->user()), 403);
+        Gate::authorize('maker-change');   // Accounts makers and Super Admins (owner, 7 Dec 2026)
         $data = $request->validate(['reason' => ['required', 'string', 'max:300'], 'confirm' => ['required', 'string']],
             ['reason.required' => 'Write why the submit is being undone.']);
         if (strtoupper(trim($data['confirm'])) !== 'UNDO') {
@@ -193,13 +193,31 @@ class TaxInvoiceController extends Controller
         return back()->with('status', "Tax invoice number changed from {$old} to {$new}.".($sent ? ' Send the client the corrected PDF.' : ''));
     }
 
-    public function destroy(TaxInvoice $taxInvoice): RedirectResponse
+    public function destroy(Request $request, TaxInvoice $taxInvoice): RedirectResponse
     {
         Gate::authorize('billing');
+        // Draft: any billing login. Submitted (not paid): Accounts makers and Super Admins with remarks (owner, 7 Dec 2026).
+        $any = Gate::allows('maker-change');
+        $reason = trim((string) $request->input('reason'));
+        if ($taxInvoice->status !== 'draft') {
+            if (! $any) {
+                return back()->withErrors(['tax' => 'Only draft tax invoices can be deleted.']);
+            }
+            if (mb_strlen($reason) < 5 && ! $request->user()->isSuperAdmin()) {
+                return back()->withErrors(['tax' => 'Write why the tax invoice is deleted (at least 5 letters).']);
+            }
+            if (\App\Models\PaymentReceiptLine::query()->withoutGlobalScopes()->whereIn('invoice_id', $taxInvoice->subBills()->pluck('id'))->exists()) {
+                return back()->withErrors(['tax' => 'A payment received is entered against a sub-bill of this tax invoice. Delete that payment first (it must not be approved).']);
+            }
+        }
         try {
-            $this->builder->delete($taxInvoice, Gate::allows('delete-records'));
+            $label = "{$taxInvoice->number} (₹{$taxInvoice->rounded_total}, {$taxInvoice->status})";
+            $this->builder->delete($taxInvoice, $any);
         } catch (RuntimeException $e) {
             return back()->withErrors(['tax' => $e->getMessage()]);
+        }
+        if ($reason !== '') {
+            \App\Support\Activity\Activity::log('deleted', null, [], "Tax invoice deleted: {$label}. Reason: ".mb_substr($reason, 0, 300), section: 'Tax invoices', label: $taxInvoice->number);
         }
 
         return redirect()->route('tax-invoices.index')->with('status', 'Tax invoice deleted. Its sub-bills can be invoiced again.');

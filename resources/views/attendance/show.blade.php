@@ -31,12 +31,15 @@
     <div class="wo-kpi k-red"><i class="bi bi-receipt"></i><div><div class="l">Sub-bill</div><div class="v"><span style="font-size:1rem">@if($sheet->invoice)<a class="mono" href="{{ route('invoices.show', $sheet->invoice) }}">{{ $sheet->invoice->invoice_no }}</a>@else Not made yet @endif</span></div></div></div>
   </div>
 
+  @if(! $locked && ($backAp = \App\Models\Approval::query()->with('decider')->where('type', 'attendance')->where('attendance_sheet_id', $sheet->id)->latest('id')->first()) && in_array($backAp->status, ['returned', 'pulled_back'], true))
+  <div class="alert alert-warning small"><i class="bi bi-arrow-counterclockwise me-1"></i><b>{{ $backAp->status === 'pulled_back' ? 'Pulled back' : 'Returned by the owner' }}</b> by {{ $backAp->decider?->name }} on {{ $backAp->decided_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A') }}: “{{ $backAp->reason }}”. Correct the month, lock it and send it for approval again.</div>
+  @endif
   @if($locked)
   @include('partials.approval-box', ['type' => 'attendance', 'subject' => $sheet, 'sendAction' => route('approvals.send.attendance', $sheet), 'canSend' => ! auth()->user()->isPi()])
   @endif
   @can('reset-month')
   @php($resetBill = $sheet->invoice)
-  <div class="collapse mb-3 @if($errors->has('confirm') || $errors->has('reset')) show @endif" id="reset-month"><div class="alert alert-danger">
+  <div class="collapse mb-3 @if($errors->has('confirm') || $errors->has('reset') || $errors->has('reason')) show @endif" id="reset-month"><div class="alert alert-danger">
     <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle me-1"></i>Reset {{ $sheet->project->name }} for {{ $sheet->month->format('F Y') }}</div>
     <div class="small">This deletes, for this project and month only:
       <ul class="mb-1"><li>the attendance of all {{ $sheet->entries->count() }} employees, the corrections and the uploaded PDFs</li>
@@ -45,10 +48,12 @@
       Paid bills are never reset. The month's bill number is kept for the next sub-bill. The reset is recorded in the Activity log and cannot be undone.</div>
     @error('reset')<div class="small fw-semibold mt-1">{{ $message }}</div>@enderror
     <form method="post" action="{{ route('attendance.reset', $sheet) }}" class="d-flex gap-2 align-items-center mt-2 flex-wrap">@csrf
+      <input name="reason" class="form-control form-control-sm @error('reason') is-invalid @enderror" style="max-width:300px" maxlength="300" @unless(auth()->user()->isSuperAdmin()) required minlength="5" @endunless placeholder="Reason for resetting" value="{{ old('reason') }}">
       <label class="small" for="reset-confirm">Type <b>RESET</b> to confirm</label>
       <input id="reset-confirm" name="confirm" class="form-control form-control-sm @error('confirm') is-invalid @enderror" style="max-width:140px" autocomplete="off" required>
       <button class="btn btn-sm btn-danger">Reset this month</button>
       @error('confirm')<div class="small text-danger w-100">{{ $message }}</div>@enderror
+      @error('reason')<div class="small text-danger w-100">{{ $message }}</div>@enderror
     </form>
   </div></div>
   @endcan
@@ -87,8 +92,20 @@
     <span><i class="bi bi-lock-fill text-success me-1"></i>Locked {{ $sheet->locked_at?->format('d M Y, H:i') }}</span>
     @if(! $sheet->invoice)
       @can('billing')<form method="post" action="{{ route('invoices.store') }}" class="ms-auto">@csrf<input type="hidden" name="attendance_sheet_id" value="{{ $sheet->id }}"><button class="btn wo-btn-make"><i class="bi bi-receipt me-1"></i>Make bill</button></form>@endcan
-      @can('unlock-attendance')<form method="post" action="{{ route('attendance.unlock', $sheet) }}">@csrf<button class="btn btn-outline-secondary">Unlock</button></form>@endcan
     @endif
+    @can('unlock-attendance')
+      @php($bill = $sheet->invoice)
+      @php($blocked = $bill && ($bill->status === 'paid' || $bill->taxInvoice?->status === 'paid') ? 'The sub-bill is paid, so this month cannot be unlocked.' : null)
+      <details class="{{ $sheet->invoice ? 'ms-auto' : '' }}" @if($errors->has('remarks')) open @endif><summary class="btn btn-outline-secondary" @if($blocked) title="{{ $blocked }}" @endif><i class="bi bi-unlock me-1"></i>Unlock to correct</summary>
+        @if($blocked)<div class="small text-danger mt-2">{{ $blocked }}</div>@else
+        <form method="post" action="{{ route('attendance.unlock', $sheet) }}" class="mt-2 small" style="max-width:460px" onsubmit="return confirm('Unlock this month for correction?')">@csrf
+          @if($bill)<div class="alert alert-warning py-2 px-2 mb-2">Sub-bill <b class="mono">{{ $bill->invoice_no }}</b> ({{ inr($bill->rounded_total) }}, {{ $bill->status }}) will be removed @if($bill->taxInvoice) and taken out of tax invoice <b class="mono">{{ $bill->taxInvoice->number }}</b>@endif. After correcting, lock the month and send it to the owner again; the sub-bill is made on approval with the same number.@if($bill->status === 'submitted') <b>It was already submitted to the client: tell them it is withdrawn.</b>@endif</div>@endif
+          <input name="remarks" class="form-control form-control-sm mb-2 @error('remarks') is-invalid @enderror" required minlength="5" maxlength="500" placeholder="Remarks: why unlock (e.g. two days wrong for SW-1001)" value="{{ old('remarks') }}">
+          @error('remarks')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
+          <button class="btn btn-sm btn-outline-danger">Unlock month</button>
+        </form>@endif
+      </details>
+    @endcan
   </div>
   @endif
   </div>

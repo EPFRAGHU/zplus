@@ -154,6 +154,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::get('approvals', [\App\Http\Controllers\ApprovalController::class, 'index'])->name('approvals.index');
     Route::post('approvals/{approval}/approve', [\App\Http\Controllers\ApprovalController::class, 'approve'])->name('approvals.approve');
     Route::post('approvals/{approval}/return', [\App\Http\Controllers\ApprovalController::class, 'returnBack'])->name('approvals.return');
+    Route::post('approvals/{approval}/pull-back', [\App\Http\Controllers\ApprovalController::class, 'pullBack'])->name('approvals.pull-back');
     Route::post('attendance/{sheet}/send-for-approval', [\App\Http\Controllers\ApprovalController::class, 'sendAttendance'])->name('approvals.send.attendance');
     Route::post('invoices/{invoice}/send-for-approval', [\App\Http\Controllers\ApprovalController::class, 'sendInvoice'])->name('approvals.send.invoice');
     Route::post('tax-invoices/{taxInvoice}/send-for-approval', [\App\Http\Controllers\ApprovalController::class, 'sendTaxInvoice'])->name('approvals.send.tax-invoice');
@@ -193,6 +194,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::put('payments/{receipt}', [\App\Http\Controllers\PaymentReceiptController::class, 'update'])->name('payments.update');
     Route::post('payments/{receipt}/approve', [\App\Http\Controllers\PaymentReceiptController::class, 'approve'])->name('payments.approve');
     Route::post('payments/{receipt}/return', [\App\Http\Controllers\PaymentReceiptController::class, 'sendBack'])->name('payments.return');
+    Route::post('payments/{receipt}/pull-back', [\App\Http\Controllers\PaymentReceiptController::class, 'pullBack'])->name('payments.pull-back');
     Route::post('payments/{receipt}/checks', [\App\Http\Controllers\PaymentReceiptController::class, 'checks'])->name('payments.checks');
     Route::delete('payments/{receipt}', [\App\Http\Controllers\PaymentReceiptController::class, 'destroy'])->name('payments.destroy');
     Route::get('payments/{receipt}/advice', [\App\Http\Controllers\PaymentReceiptController::class, 'advice'])->name('payments.advice');

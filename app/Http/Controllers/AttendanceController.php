@@ -145,18 +145,30 @@ class AttendanceController extends Controller
         return redirect()->route('invoices.show', $invoice)->with('status', "Month locked. Sub-bill {$invoice->invoice_no} made as a draft.");
     }
 
-    public function unlock(AttendanceSheet $sheet): RedirectResponse
+    /** Admin / Accounts (owner, 7 Dec 2026): opens a locked month for correction, with remarks; an unpaid sub-bill is removed. */
+    public function unlock(Request $request, AttendanceSheet $sheet): RedirectResponse
     {
         Gate::authorize('unlock-attendance');
+        $data = $request->validate(['remarks' => ['required', 'string', 'min:5', 'max:500']],
+            ['remarks.required' => 'Write why the month is unlocked.', 'remarks.min' => 'Write why the month is unlocked.']);
+        $sheet->load('project');
+        $label = $sheet->project->name.' ('.$sheet->project->code.') '.$sheet->month->format('F Y');
+        try {
+            $summary = $this->attendance->unlock($sheet);
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['attendance' => $e->getMessage()]);
+        }
+        \App\Support\Activity\Activity::log('status', $sheet, ['status' => ['locked', 'draft']], "Month unlocked: {$label}. Remarks: ".trim($data['remarks']).($summary ? " {$summary}" : ''), section: 'Attendance', label: $label);
 
-        return $this->attempt(fn () => $this->attendance->unlock($sheet), 'Month unlocked.');
+        return back()->with('status', 'Month unlocked for correction.'.($summary ? " {$summary}" : ''));
     }
 
     /** Admin: deletes this project's month (sub-bill unless paid, attendance, corrections, scans) so it can be started afresh. */
     public function reset(Request $request, AttendanceSheet $sheet): RedirectResponse
     {
         Gate::authorize('reset-month');
-        $request->validate(['confirm' => ['required', 'in:RESET']], ['confirm.required' => 'Type RESET to confirm.', 'confirm.in' => 'Type RESET (in capitals) to confirm.']);
+        $request->validate(['confirm' => ['required', 'in:RESET'], 'reason' => [$request->user()->isSuperAdmin() ? 'nullable' : 'required', 'string', 'min:5', 'max:300']],
+            ['confirm.required' => 'Type RESET to confirm.', 'confirm.in' => 'Type RESET (in capitals) to confirm.', 'reason.required' => 'Write why the month is reset.', 'reason.min' => 'Write why the month is reset.']);
         $sheet->load('project');
         $label = $sheet->project->name.' ('.$sheet->project->code.') '.$sheet->month->format('F Y');
         $month = $sheet->month->format('Y-m');
@@ -165,7 +177,8 @@ class AttendanceController extends Controller
         } catch (\RuntimeException $e) {
             return back()->withErrors(['reset' => $e->getMessage()]);
         }
-        \App\Support\Activity\Activity::log('deleted', null, [], "Month reset: {$label}. {$summary}", section: 'Attendance', label: $label);
+        $why = trim((string) $request->input('reason'));
+        \App\Support\Activity\Activity::log('deleted', null, [], "Month reset: {$label}. {$summary}".($why !== '' ? " Reason: {$why}" : ''), section: 'Attendance', label: $label);
 
         return redirect()->route('attendance.index', ['month' => $month])->with('status', "{$label} reset. {$summary} You can start the month again.");
     }

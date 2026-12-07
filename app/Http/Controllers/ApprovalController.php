@@ -94,6 +94,21 @@ class ApprovalController extends Controller
         return back()->with('status', $message);
     }
 
+    /** Maker: takes back something sent for approval, before it is decided, with remarks (owner, 7 Dec 2026). */
+    public function pullBack(Request $request, Approval $approval): RedirectResponse
+    {
+        abort_unless(Approvals::canPullBack($request->user(), $approval) || $approval->status !== 'pending', 403);
+        $data = $request->validate(['remarks' => ['required', 'string', 'min:5', 'max:1000']],
+            ['remarks.required' => 'Write why it is pulled back.', 'remarks.min' => 'Write why it is pulled back.']);
+        try {
+            $message = $this->approvals->pullBack($approval, $request->user(), trim($data['remarks']));
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['approval' => $e->getMessage()]);
+        }
+
+        return back()->with('status', $message);
+    }
+
     private function send(string $type, $subject, Request $request): RedirectResponse
     {
         abort_if($request->user()->isPi(), 403);

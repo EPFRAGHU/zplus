@@ -63,6 +63,7 @@ class CrossAgencyWriteTest extends TestCase
         $tax = app(TaxInvoiceBuilder::class)->create($contract, CarbonImmutable::parse('2026-08-01'), [$invoice2->id], $this->owner);
         $admin = User::factory()->create(['role' => 'admin', 'name' => "{$code} Admin", 'agency_id' => $agency->id]);
         $pi = User::factory()->create(['role' => 'pi', 'name' => "{$code} PI", 'agency_id' => $agency->id]);
+        $accounts = User::factory()->create(['role' => 'accounts', 'name' => "{$code} Accounts", 'agency_id' => $agency->id]);   // the maker (owner, 7 Dec 2026)
         $pi->projects()->attach($project->id);
         $incharge = \App\Models\ProjectIncharge::query()->create(['agency_id' => $agency->id, 'name' => "Dr. {$code}", 'user_id' => $pi->id]);
         $project->update(['project_incharge_id' => $incharge->id]);
@@ -77,7 +78,7 @@ class CrossAgencyWriteTest extends TestCase
             'utr_no' => "UTR{$code}", 'credit_date' => '2026-10-20', 'amount' => '100.00', 'status' => 'pending', 'entered_by' => $admin->id]);
         $payment->lines()->create(['agency_id' => $agency->id, 'invoice_id' => $invoice->id, 'bill_amount' => $invoice->rounded_total, 'taxable' => $invoice->taxable, 'received' => '100.00']);
 
-        return compact('agency', 'client', 'contract', 'project', 'post', 'employee', 'document', 'open', 'locked', 'invoice', 'tax', 'admin', 'pi', 'incharge', 'paper', 'approval', 'payment');
+        return compact('agency', 'client', 'contract', 'project', 'post', 'employee', 'document', 'open', 'locked', 'invoice', 'tax', 'admin', 'accounts', 'pi', 'incharge', 'paper', 'approval', 'payment');
     }
 
     private function fingerprint(): string
@@ -123,7 +124,7 @@ class CrossAgencyWriteTest extends TestCase
             'change their attendance' => fn () => $this->put("/attendance/{$o['open']->id}", ['codes' => $codes]),
             'lock their month' => fn () => $this->post("/attendance/{$o['open']->id}/lock", ['certificate' => $pdf()]),
             'reset their month' => fn () => $this->post("/attendance/{$o['locked']->id}/reset", ['confirm' => 'RESET']),
-            'unlock their month' => fn () => $this->post("/attendance/{$o['locked']->id}/unlock"),
+            'unlock their month' => fn () => $this->post("/attendance/{$o['locked']->id}/unlock", ['remarks' => 'not mine to unlock']),
             'make a bill from their month' => fn () => $this->post('/invoices', ['attendance_sheet_id' => $o['open']->id]),
             'approve their bill' => fn () => $this->post("/invoices/{$o['invoice']->id}/status", ['status' => 'approved']),
             'set their submission date' => fn () => $this->post('/submission-date', ['agency' => $o['invoice']->agency_id, 'month' => '2026-10', 'date' => '2026-12-08']),
@@ -147,6 +148,7 @@ class CrossAgencyWriteTest extends TestCase
             'send their employee for approval' => fn () => $this->post("/employees/{$o['employee']->id}/send-for-approval"),
             'approve their pending item' => fn () => $this->post("/approvals/{$o['approval']->id}/approve"),
             'return their pending item' => fn () => $this->post("/approvals/{$o['approval']->id}/return", ['reason' => 'not mine to return']),
+            'pull back their pending item' => fn () => $this->post("/approvals/{$o['approval']->id}/pull-back", ['remarks' => 'not mine to pull back']),
             'upload signed bank letter for their agency' => fn () => $this->post('/bank-letters/signed', ['agency' => $o['agency']->id, 'month' => '2026-09', 'signed' => $pdf()]),
             'delete their bill' => fn () => $this->delete("/invoices/{$o['invoice']->id}"),
             'make a tax invoice from their bill' => fn () => $this->post('/tax-invoices', ['gem_contract_id' => $o['contract']->id, 'month' => '2026-09', 'sub_bills' => [$o['invoice']->id], 'invoice_date' => '2026-10-05']),
@@ -166,6 +168,7 @@ class CrossAgencyWriteTest extends TestCase
             'switch to their company' => fn () => $this->post('/choose-company', ['agency' => (string) $o['agency']->id]),
             'enter a payment for their work order' => fn () => $this->post('/payments', ['gem_contract_id' => $o['contract']->id, 'mode' => 'neft', 'utr_no' => 'X1', 'credit_date' => '2026-10-21', 'amount' => '10', 'lines' => [$o['invoice']->id => ['pick' => 1, 'received' => '10']]]),
             'pay their bill under my work order' => fn () => $this->post('/payments', ['gem_contract_id' => $this->mine['contract']->id, 'mode' => 'neft', 'utr_no' => 'X2', 'credit_date' => '2026-10-21', 'amount' => '10', 'lines' => [$o['invoice']->id => ['pick' => 1, 'received' => '10']]]),
+            'pull back their payment' => fn () => $this->post("/payments/{$o['payment']->id}/pull-back", ['remarks' => 'not mine to pull back']),
             'change their payment' => fn () => $this->put("/payments/{$o['payment']->id}", ['mode' => 'neft', 'utr_no' => 'HACK', 'credit_date' => '2026-10-21', 'amount' => '100', 'lines' => [$o['invoice']->id => ['pick' => 1, 'received' => '100']]]),
             'approve their payment' => fn () => $this->post("/payments/{$o['payment']->id}/approve"),
             'return their payment' => fn () => $this->post("/payments/{$o['payment']->id}/return", ['note' => 'not mine']),
@@ -183,8 +186,9 @@ class CrossAgencyWriteTest extends TestCase
 
         foreach ([[$zps, $swh, 'Z Plus → SWACHHA'], [$swh, $zps, 'SWACHHA → Z Plus']] as [$me, $other, $direction]) {
             $this->mine = $me;
-            foreach ($this->attacks($other) as $what => $attack) {
-                $this->actingAs($me['admin']);
+            foreach (['admin', 'accounts'] as $login) foreach ($this->attacks($other) as $what => $attack) {
+                $this->actingAs($me[$login]);
+                $what = $login === 'admin' ? $what : "{$what} (maker)";
                 $before = $this->fingerprint();
                 $status = $attack()->getStatusCode();
                 $changed = $before !== $this->fingerprint();

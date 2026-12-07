@@ -30,7 +30,7 @@
               @if(in_array($kind, \App\Models\MonthlyPaper::BANK_KINDS, true) && ! auth()->user()->can('view-bank-details'))<i class="bi bi-lock"></i> {{ $f->original_name }}
               @else<a href="{{ route('papers.show', $f) }}" target="_blank">{{ $f->original_name }}</a>@endif
               <span class="text-secondary">({{ $f->created_at->timezone('Asia/Kolkata')->format('d M') }}{{ $f->uploader ? ', '.$f->uploader->name : '' }})</span>
-              @can('reset-month')<form method="post" action="{{ route('papers.destroy', $f) }}" class="d-inline" data-confirm="Remove {{ $f->original_name }}?" onsubmit="return confirm(this.dataset.confirm)">@csrf @method('delete')<button class="btn btn-link btn-sm p-0 text-danger" title="Remove" aria-label="Remove {{ $f->original_name }}"><i class="bi bi-x-circle"></i></button></form>@endcan
+              @can('remove-papers')<form method="post" action="{{ route('papers.destroy', $f) }}" class="d-inline" data-confirm="Remove {{ $f->original_name }}?" onsubmit="return confirm(this.dataset.confirm)">@csrf @method('delete')<button class="btn btn-link btn-sm p-0 text-danger" title="Remove" aria-label="Remove {{ $f->original_name }}"><i class="bi bi-x-circle"></i></button></form>@endcan
             </span>
           @endforeach
         </td>

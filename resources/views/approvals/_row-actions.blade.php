@@ -8,6 +8,7 @@
   </div>
 @elseif((int) $a->submitted_by === (int) auth()->id())
   <span class="small text-secondary" title="You sent this yourself, so another Super Admin must approve it (four-eyes rule)"><i class="bi bi-person-lock"></i> Another Super Admin approves</span>
+  @include('approvals._pull-back', ['a' => $a])
 @else
   <div class="d-flex gap-1 justify-content-end">
     <form method="post" action="{{ route('approvals.approve', $a) }}">@csrf

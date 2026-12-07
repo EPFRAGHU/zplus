@@ -194,7 +194,7 @@ class InvoiceController extends Controller
      */
     public function undoSubmit(Request $request, Invoice $invoice): RedirectResponse
     {
-        abort_unless(\App\Services\Approvals\Approvals::canApprove($request->user()), 403);
+        Gate::authorize('maker-change');   // Accounts makers and Super Admins (owner, 7 Dec 2026)
         $data = $request->validate(['reason' => ['required', 'string', 'max:300'], 'confirm' => ['required', 'string']],
             ['reason.required' => 'Write why the submit is being undone.']);
         if (strtoupper(trim($data['confirm'])) !== 'UNDO') {
@@ -265,23 +265,28 @@ class InvoiceController extends Controller
         return back()->with('status', "Sub-bill number changed from {$old} to {$new}.".($sent ? ' Send the client the corrected PDF.' : ''));
     }
 
-    public function destroy(Invoice $invoice): RedirectResponse
+    public function destroy(Request $request, Invoice $invoice): RedirectResponse
     {
         Gate::authorize('billing');
         if (\App\Models\PaymentReceiptLine::query()->withoutGlobalScopes()->where('invoice_id', $invoice->id)->exists()) {
-            return back()->withErrors(['invoice' => 'A payment received is entered against this sub-bill. A Super Admin must delete that payment first.']);
+            return back()->withErrors(['invoice' => 'A payment received is entered against this sub-bill. Delete that payment first (it must not be approved).']);
         }
-        // Super Admin (owner, 17 Nov 2026): any bill that is not paid; it is taken out of its tax invoice first.
-        if (Gate::allows('delete-records') && $invoice->status !== 'draft') {
+        // Accounts makers and Super Admins (owner, 7 Dec 2026; Super Admin only since 17 Nov): any bill that is not paid,
+        // with remarks; it is taken out of its tax invoice first (the tax invoice is worked out again, or deleted if empty).
+        if (Gate::allows('maker-change') && ($invoice->status !== 'draft' || $invoice->tax_invoice_id)) {
             if ($invoice->status === 'paid') {
                 return back()->withErrors(['invoice' => 'Paid bills cannot be deleted.']);
+            }
+            $reason = trim((string) $request->input('reason'));
+            if (mb_strlen($reason) < 5 && ! $request->user()->isSuperAdmin()) {
+                return back()->withErrors(['invoice' => 'Write why the sub-bill is deleted (at least 5 letters).']);
             }
             try {
                 $released = app(\App\Services\Billing\TaxInvoiceBuilder::class)->release($invoice);
             } catch (RuntimeException $e) {
                 return back()->withErrors(['invoice' => $e->getMessage()]);
             }
-            $note = "Sub-bill deleted: {$invoice->invoice_no} (₹{$invoice->rounded_total}, {$invoice->status})".($released ? "; {$released}" : '');
+            $note = "Sub-bill deleted: {$invoice->invoice_no} (₹{$invoice->rounded_total}, {$invoice->status})".($released ? "; {$released}" : '').($reason !== '' ? '. Reason: '.mb_substr($reason, 0, 300) : '');
             $invoice->lines()->delete();
             $invoice->delete();
             \App\Support\Activity\Activity::log('deleted', null, [], $note, section: 'Sub-bills', label: $invoice->invoice_no);

@@ -202,6 +202,21 @@ class Receipts
         $receipt->update(['status' => 'returned', 'return_note' => mb_substr($note, 0, 500)]);
     }
 
+    /**
+     * Pull back (owner, 7 Dec 2026): the maker takes a receipt waiting for approval back to correct it. It becomes
+     * "Returned" with the maker's remarks; nothing was settled yet, so no sub-bill changes.
+     */
+    public function pullBack(PaymentReceipt $receipt, User $user, string $remarks): void
+    {
+        if ($user->isPi() || ! $user->hasRole('admin', 'accounts')) {
+            throw new RuntimeException('Only Accounts or a Super Admin can pull back a payment.');
+        }
+        if ($receipt->status !== 'pending') {
+            throw new RuntimeException('Only a payment waiting for approval can be pulled back.');
+        }
+        $receipt->update(['status' => 'returned', 'return_note' => mb_substr('Pulled back by '.$user->name.': '.$remarks, 0, 500)]);
+    }
+
     /** Super Admin: removes a receipt; sub-bills it had settled go back to Submitted (and their tax invoice). */
     public function delete(PaymentReceipt $receipt): array
     {

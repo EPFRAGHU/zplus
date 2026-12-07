@@ -1,4 +1,4 @@
-{{-- Undo submit (owner, 6 Dec 2026): Super Admin only; moves a bill submitted by mistake back to Draft. --}}
+{{-- Undo submit (owner, 6 Dec 2026; makers too since 7 Dec): Accounts and Super Admins move a bill submitted by mistake back to Draft. --}}
 <details class="mt-2 undo-submit" @if($errors->has('undo') || $errors->has('reason') || $errors->has('confirm')) open @endif>
   <summary class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-arrow-counterclockwise me-1"></i>Undo submit</summary>
   <form method="post" action="{{ $action }}" class="border border-danger-subtle rounded p-2 mt-2 small">@csrf

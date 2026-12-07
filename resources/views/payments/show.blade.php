@@ -31,6 +31,15 @@
         @else
           <div class="small"><i class="bi bi-hourglass-split me-1"></i>Waiting for a Super Admin's approval{{ \App\Services\Approvals\Approvals::canApprove(auth()->user()) ? ' (another Super Admin: you entered it)' : '' }}. Until then it does not count and the sub-bills stay unpaid.</div>
         @endif
+        @if(auth()->user()->hasRole('admin', 'accounts'))
+          <details class="mt-2" @if($errors->has('remarks')) open @endif><summary class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-counterclockwise me-1"></i>Pull back to correct</summary>
+            <form method="post" action="{{ route('payments.pull-back', $receipt) }}" class="d-flex flex-wrap gap-2 mt-2">@csrf
+              <input name="remarks" class="form-control form-control-sm" style="max-width:420px" required minlength="5" maxlength="450" placeholder="Remarks: why pull it back (e.g. wrong UTR entered)">
+              <button class="btn btn-sm btn-danger text-nowrap">Pull back</button></form>
+            @error('remarks')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+            <div class="small text-secondary mt-1">It comes back as Returned with your remarks; correct it with Change and save to send it for approval again.</div>
+          </details>
+        @endif
       </div>
     @endif
 
@@ -91,10 +100,11 @@
       <span class="small text-secondary ms-2">Tick when the TDS shows in Form 26AS / 16A and the GST TDS is accepted on the GST portal (GSTR-7A).</span></div>@endif
     </form>
 
-    @can('delete-records')
-      <form method="post" action="{{ route('payments.destroy', $receipt) }}" class="mt-4" onsubmit="return confirm('Delete this payment? Sub-bills it had paid in full go back to Submitted.')">@csrf @method('DELETE')
-        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete payment (Super Admin)</button>
-        <span class="small text-secondary ms-2">For a wrong entry: sub-bills it had paid in full go back to Submitted. Recorded in the Activity log.</span></form>
-    @endcan
+    @if(\Illuminate\Support\Facades\Gate::allows('delete-records') || (\Illuminate\Support\Facades\Gate::allows('maker-change') && $receipt->status !== 'approved'))
+      <form method="post" action="{{ route('payments.destroy', $receipt) }}" class="mt-4 d-flex flex-wrap gap-2 align-items-center" onsubmit="return confirm('Delete this payment? Sub-bills it had paid in full go back to Submitted.')">@csrf @method('DELETE')
+        <input name="reason" class="form-control form-control-sm" style="max-width:300px" @unless(\Illuminate\Support\Facades\Gate::allows('delete-records')) required minlength="5" @endunless maxlength="300" placeholder="Reason for deleting">
+        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete payment</button>
+        <span class="small text-secondary">{{ $receipt->status === 'approved' ? 'Super Admin only. Sub-bills it had paid in full go back to Submitted.' : 'Not approved yet, so nothing was settled.' }} Recorded in the Activity log.</span></form>
+    @endif
   </div>
 </x-layouts.app>

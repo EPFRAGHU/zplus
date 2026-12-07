@@ -20,8 +20,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-masters', fn (User $u) => $u->hasRole('admin', 'accounts'));
         Gate::define('billing', fn (User $u) => $u->hasRole('admin', 'accounts'));
         Gate::define('approve-invoice', fn (User $u) => $u->hasRole('admin', 'accounts'));
-        Gate::define('unlock-attendance', fn (User $u) => $u->hasRole('admin'));
-        Gate::define('reset-month', fn (User $u) => $u->hasRole('admin'));
+        // Makers (Accounts) may also unlock an approved month and reset a month, with remarks (owner, 7 Dec 2026; never paid).
+        Gate::define('unlock-attendance', fn (User $u) => $u->hasRole('admin', 'accounts'));
+        Gate::define('reset-month', fn (User $u) => $u->hasRole('admin', 'accounts'));
+        Gate::define('remove-papers', fn (User $u) => $u->hasRole('admin'));   // monthly papers uploaded by mistake (unchanged)
+        // Maker changes (owner, 7 Dec 2026): Accounts and Super Admins undo a submit, delete any sub-bill / tax invoice not paid
+        // and delete a payment not yet approved, each with remarks and in the Activity log.
+        Gate::define('maker-change', fn (User $u) => $u->hasRole('accounts') || $u->isSuperAdmin());
         // Only the Super Admin (the owner) may delete a project, and only an empty one (no attendance, bills or staff). Owner, 17 Nov 2026.
         // Unused records (work orders, projects, posts, clients, PIs, employees): Super Admins and the Accounts makers (owner, 22 Nov 2026).
         Gate::define('delete-masters', fn (User $u) => $u->isSuperAdmin() || $u->hasRole('accounts'));
@@ -31,8 +36,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('delete-records', fn (User $u) => $u->isSuperAdmin());
         Gate::define('move-projects', fn (User $u) => $u->isSuperAdmin());   // project to another work order (owner, 23 Nov 2026)
         Gate::define('show-delete', fn (User $u) => Gate::forUser($u)->allows('delete-masters') && (bool) session('delete_mode'));
-        // Bills, tax invoices and agencies stay with the Super Admins.
-        Gate::define('show-delete-bills', fn (User $u) => $u->isSuperAdmin() && (bool) session('delete_mode'));   // delete a project's month: bill + attendance
+        // Agencies stay with the Super Admins; unpaid bills and tax invoices: makers too (owner, 7 Dec 2026).
+        Gate::define('show-delete-bills', fn (User $u) => $u->isSuperAdmin() && (bool) session('delete_mode'));
+        Gate::define('show-delete-unpaid', fn (User $u) => Gate::forUser($u)->allows('maker-change') && (bool) session('delete_mode'));
         // Developer only (owner, 19 Nov 2026): Data Upload, GeM import, Users, Activity log. Super Admins approve and delete.
         Gate::define('import', fn (User $u) => $u->isDeveloper());   // Data Upload (each agency's own data)
         Gate::define('gem-import', fn (User $u) => $u->isDeveloper() && $u->worksForBothAgencies() && \App\Support\Agency\AgencyContext::id() === null);   // GeM workbook covers both agencies

@@ -218,6 +218,46 @@ final class Approvals
         return $message;
     }
 
+    /**
+     * Pull back (owner, 7 Dec 2026): the maker takes back something sent for approval, before it is decided, with
+     * remarks. Attendance opens again as Draft for correction; a new employee stays Inactive (correct, then send again);
+     * a held change of post, rate, bank or EPF/ESIC/TDS is dropped (the old details stay). Nothing else changes.
+     */
+    public static function canPullBack(?User $user, Approval $approval): bool
+    {
+        return $user && ! $user->isPi() && $approval->status === 'pending'
+            && ((int) $approval->submitted_by === (int) $user->id || $user->hasRole('accounts'));
+    }
+
+    /** @return string message */
+    public function pullBack(Approval $approval, User $maker, string $remarks): string
+    {
+        if (! self::canPullBack($maker, $approval)) {
+            throw new RuntimeException($approval->status !== 'pending'
+                ? 'This is no longer waiting for approval, so it cannot be pulled back.'
+                : 'Only the maker who sent it (or the Accounts login) can pull it back.');
+        }
+        $message = "Pulled back: {$approval->label}.";
+        DB::transaction(function () use ($approval, $maker, $remarks, &$message) {
+            $fresh = Approval::query()->whereKey($approval->id)->lockForUpdate()->first();
+            if (! $fresh || $fresh->status !== 'pending') {
+                throw new RuntimeException('This is no longer waiting for approval, so it cannot be pulled back.');
+            }
+            $approval->update(['status' => 'pulled_back', 'decided_by' => $maker->id, 'decided_at' => now(), 'reason' => $remarks]);
+            Activity::log('status', null, [], "Pulled back by the maker: {$approval->label} – {$remarks}", section: 'Approvals', label: $approval->label);
+            $message .= match ($approval->type) {
+                'attendance' => (($sheet = $approval->sheet) && $sheet->isLocked() && ! $sheet->invoice()->exists())
+                    ? tap(' The month is open again (Draft) for correction. Lock it and send it again when ready.', fn () => $sheet->forceFill(['status' => 'draft', 'locked_at' => null, 'locked_by' => null])->save())
+                    : '',
+                'new_employee' => ' The employee stays Inactive. Correct the details, then send again.',
+                'employee_change', 'post_rate' => ' The change is dropped; the old details stay in use. Make the change again if needed.',
+                default => '',
+            };
+        });
+
+        return $message;
+    }
+
     // ---------------------------------------------------------------- internals
 
     /**

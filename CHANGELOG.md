@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.94.0 (2026-12-07): Maker can pull back, unlock, undo and delete (with remarks)
+
+- Pull back: anything sent for the owner's approval (attendance, new employee, change of post / rate / bank / EPF-ESIC-TDS, post rate) can be taken back by the maker before it is decided, with remarks. Attendance opens again as Draft; a new employee stays Inactive; a held change is dropped and the old details stay. Button on the Approvals page, the attendance page and the employee page
+- Unlock to correct: Accounts (and Admin) can unlock an approved month with remarks. Its sub-bill is removed and taken out of the tax invoice (worked out again), and the owner's approval no longer counts: lock and send again; on approval the sub-bill is made again with the same number. Refused when the sub-bill or tax invoice is paid or a payment is entered
+- Accounts can now also: Undo submit of a sub-bill / tax invoice (with reason, as before); delete any sub-bill or tax invoice that is not paid (with reason; refused while a payment is entered); reset a month (with reason); pull back or delete a payment received that is not yet approved (with remarks). Approved payments and anything paid stay untouchable; payments are still approved by a Super Admin (not the person who entered them) and attendance by the owner
+- Every action needs remarks and is recorded in the Activity log. Only the agency's own records (cross-agency test covers the Accounts login too). No database change
+
 ## 2.93.0 (2026-12-07): Take backup now
 
 - Developer login only: "Take backup now" button on the dashboard backup card and on Setup → Backups. A job on the server checks every minute, runs the same backup script as the nightly backup and reports back; the card shows Waiting for the server → Backup running → Backed up · Ends with "-- Dump completed": safe to go ahead (it reloads itself while waiting). Failed or not picked up within 10 minutes is shown too
