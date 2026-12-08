@@ -65,9 +65,8 @@ final class SafeDelete
         if (AttendanceEntry::query()->where('employee_id', $e->id)->exists() || InvoiceLine::query()->where('employee_id', $e->id)->exists()) {
             return 'This employee has attendance or bills, so the record is kept for the history. Set the status to Inactive instead.';
         }
-        if (GeneratedDocument::query()->where('documentable_type', Employee::class)->where('documentable_id', $e->id)->exists()) {
-            return 'An appointment letter was issued to this employee, so the record is kept. Set the status to Inactive instead.';
-        }
+        // A letter alone no longer keeps the record (owner, 8 Dec 2026: migration duplicates with only an appointment
+        // letter must be deletable). The letter entries go with the employee; their numbers are kept in the Activity log.
 
         return null;
     }

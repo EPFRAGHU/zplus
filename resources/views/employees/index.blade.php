@@ -72,7 +72,7 @@
         <tr>
           <td class="text-nowrap"><a class="fw-semibold text-decoration-none" href="{{ route('employees.show', $e) }}">{{ $e->name }}</a><div class="mono small text-secondary">{{ $e->emp_code }}</div>
             @php($u = $usage[$e->id] ?? null)
-            @if($u)@if($u['months'] || $u['lines'] || $u['letters'])<div class="emp-use" title="Attendance in {{ $u['months'] }} month(s), {{ $u['lines'] }} sub-bill line(s), {{ $u['letters'] }} letter(s): kept for the history">{{ $u['months'] }} mo attendance · {{ $u['lines'] }} sub-bill{{ $u['lines'] === 1 ? '' : 's' }}</div>@else<div class="emp-use emp-unused" title="No attendance, sub-bill or letter: this record can be deleted">Not used</div>@endif @endif</td>
+            @if($u)@if($u['months'] || $u['lines'])<div class="emp-use" title="Attendance in {{ $u['months'] }} month(s), {{ $u['lines'] }} sub-bill line(s): kept for the history">{{ $u['months'] }} mo attendance · {{ $u['lines'] }} sub-bill{{ $u['lines'] === 1 ? '' : 's' }}</div>@else<div class="emp-use emp-unused" title="No attendance or sub-bill: this record can be deleted{{ $u['letters'] ? ' (its letter goes with it)' : '' }}">Not used{{ $u['letters'] ? ' · '.$u['letters'].' letter' : '' }}</div>@endif @endif</td>
           {{-- Post, Project and Project In-charge in columns of their own (owner, 22 Nov 2026). --}}
           <td>@if($proj){{ $e->post->designation }}@else<span class="text-secondary small">Not placed on a post</span>@endif</td>
           <td>@if($proj)<span class="wo-code" title="{{ $proj->name }}">{{ $proj->code }}</span>@else<span class="text-secondary small">—</span>@endif</td>

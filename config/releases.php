@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.99.1', 'date' => '2026-12-08 10:51', 'title' => 'Delete an employee who only has a letter', 'type' => 'fix', 'notes' => [
+            'An employee with no attendance and no sub-bill can now be deleted even if an appointment letter was made for them (opening the letter once records a letter number, which kept many migration duplicates from being deleted). The letter entry goes with the employee and its number is written in the Activity log',
+            'Employees list: such records show "Not used · 1 letter"; the "Not used (can be deleted)" filter now includes them. Employees with attendance or a bill are still kept (set Inactive). No database change',
+        ]],
         ['version' => '2.99.0', 'date' => '2026-12-08 02:44', 'title' => 'Paid / pending client by client, month in a drop-down', 'type' => 'feature', 'notes' => [
             'Payments received: new tab "Paid / pending". Choose the Bill month (drop-down of months that have bills; opens on your working month) and a Client (or all): every sub-bill sent to the client for that month, one block per client, with bill amount, received + deducted, still due, tax invoice number and a status - Paid, Part paid, Entered (waiting for approval) or Pending - plus totals per client and overall, and Enter payment on unpaid rows. Excel / PDF / Word of the same list',
             'The Client and Bill month drop-downs also narrow the Receipts and Outstanding tabs',

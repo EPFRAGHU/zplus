@@ -10,22 +10,22 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Where an employee record is used (owner, 8 Dec 2026): attendance in any month, sub-bill lines and letters. The same
- * three things that keep an employee from being deleted (App\Support\SafeDelete::employee), so "Not used" on the
- * Employees list means the Delete button will work. Used to find duplicates left over from the data migration.
+ * Where an employee record is used (owner, 8 Dec 2026): attendance in any month, sub-bill lines and letters. Attendance
+ * and sub-bill lines keep an employee from being deleted (App\Support\SafeDelete::employee); letters are only counted
+ * (they are deleted with the employee). "Not used" on the Employees list means the Delete button will work.
  */
 final class EmployeeUsage
 {
-    /** Employees with no attendance, no sub-bill line and no letter (can be deleted). */
+    /** Employees with no attendance and no sub-bill line (can be deleted; a letter, if any, goes with them). */
     public static function onlyUnused(Builder $q): Builder
     {
-        return $q->whereNotIn('employees.id', self::attendanceIds())->whereNotIn('employees.id', self::lineIds())->whereNotIn('employees.id', self::letterIds());
+        return $q->whereNotIn('employees.id', self::attendanceIds())->whereNotIn('employees.id', self::lineIds());
     }
 
-    /** Employees with any attendance, sub-bill line or letter (kept for the history; set Inactive instead). */
+    /** Employees with any attendance or sub-bill line (kept for the history; set Inactive instead). */
     public static function onlyUsed(Builder $q): Builder
     {
-        return $q->where(fn ($w) => $w->whereIn('employees.id', self::attendanceIds())->orWhereIn('employees.id', self::lineIds())->orWhereIn('employees.id', self::letterIds()));
+        return $q->where(fn ($w) => $w->whereIn('employees.id', self::attendanceIds())->orWhereIn('employees.id', self::lineIds()));
     }
 
     /** Employees whose name appears more than once in the same agency (spaces and capitals ignored). */

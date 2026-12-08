@@ -64,11 +64,11 @@
     </div>
     <div class="col-12">
       {{-- Where this record is used (owner, 8 Dec 2026): the same rule as the Delete button. --}}
-      @php($used = $usage['attendance']->isNotEmpty() || $usage['lines']->isNotEmpty() || $letters->isNotEmpty())
+      @php($used = $usage['attendance']->isNotEmpty() || $usage['lines']->isNotEmpty())
       <div class="z-card" id="usage">
         <div class="z-card-h"><h2>Where this employee is used</h2>
-          @if($used)<span class="small text-secondary">Attendance in {{ $usage['attendance']->count() }} month(s) · {{ $usage['lines']->count() }} sub-bill line(s) · {{ $letters->count() }} letter(s). Kept for the history: to stop using it, set the status to Inactive.</span>
-          @else<span class="badge text-bg-success">Not used</span><span class="small text-secondary">No attendance, sub-bill or letter: this record can be deleted (Super Admin, "Show delete options").</span>@endif</div>
+          @if($used)<span class="small text-secondary">Attendance in {{ $usage['attendance']->count() }} month(s) · {{ $usage['lines']->count() }} sub-bill line(s). Kept for the history: to stop using it, set the status to Inactive.</span>
+          @else<span class="badge text-bg-success">Not used</span><span class="small text-secondary">No attendance or sub-bill: this record can be deleted (Super Admin, "Show delete options"){{ $letters->isNotEmpty() ? '. Its '.$letters->count().' letter number(s) go with it and are noted in the Activity log' : '' }}.</span>@endif</div>
         @if($sameName->isNotEmpty())
           <div class="alert alert-warning m-3 mb-0 py-2 small"><b>Same name:</b> @foreach($sameName as $o)<a href="{{ route('employees.show', $o) }}" class="mono">{{ $o->emp_code }}</a> {{ $o->name }} ({{ $o->status }})@if(! $loop->last), @endif @endforeach. If one of them is a duplicate, delete the one that is not used, or set it Inactive.</div>
         @endif

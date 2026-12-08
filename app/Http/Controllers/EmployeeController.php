@@ -330,8 +330,12 @@ class EmployeeController extends Controller
             \Illuminate\Support\Facades\Storage::disk('local')->delete($doc->path);
             $doc->delete();
         }
+        // Letters made for this record go with it (owner, 8 Dec 2026); their numbers stay in the Activity log.
+        $letters = \App\Models\GeneratedDocument::query()->where('documentable_type', Employee::class)->where('documentable_id', $employee->id);
+        $letterNos = $letters->pluck('number')->filter()->implode(', ');
+        $letters->delete();
         $employee->delete();
-        \App\Support\Activity\Activity::log('deleted', null, [], "Employee deleted: {$label}", section: 'Masters', label: $label);
+        \App\Support\Activity\Activity::log('deleted', null, [], "Employee deleted: {$label}".($letterNos !== '' ? " (letter(s) {$letterNos} removed with it)" : ''), section: 'Masters', label: $label);
 
         return redirect()->route($request->input('back') === 'approvals' ? 'approvals.index' : 'employees.index')->with('status', "Employee {$label} deleted.");
     }

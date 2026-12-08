@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.99.1 (2026-12-08): Delete an employee who only has a letter
+
+- An employee with no attendance and no sub-bill can now be deleted even if an appointment letter was made for them (opening the letter once records a letter number, which kept many migration duplicates from being deleted). The letter entry goes with the employee and its number is written in the Activity log
+- Employees list: such records show "Not used · 1 letter"; the "Not used (can be deleted)" filter now includes them. Employees with attendance or a bill are still kept (set Inactive). No database change
+
 ## 2.99.0 (2026-12-08): Paid / pending client by client, month in a drop-down
 
 - Payments received: new tab "Paid / pending". Choose the Bill month (drop-down of months that have bills; opens on your working month) and a Client (or all): every sub-bill sent to the client for that month, one block per client, with bill amount, received + deducted, still due, tax invoice number and a status - Paid, Part paid, Entered (waiting for approval) or Pending - plus totals per client and overall, and Enter payment on unpaid rows. Excel / PDF / Word of the same list
