@@ -171,6 +171,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     Route::post('invoices/{invoice}/status', [InvoiceController::class, 'status'])->name('invoices.status');
     Route::post('invoices/{invoice}/undo-submit', [InvoiceController::class, 'undoSubmit'])->name('invoices.undo-submit');
+    Route::post('invoices/{invoice}/add-to-tax-invoice', [InvoiceController::class, 'addToTaxInvoice'])->name('invoices.add-to-tax');
     Route::post('submission-date', [InvoiceController::class, 'submissionDate'])->name('submission-date');
     Route::post('invoices/{invoice}/number', [InvoiceController::class, 'renumber'])->name('invoices.number');
     Route::post('invoices/{invoice}/recalculate', [InvoiceController::class, 'recalculate'])->name('invoices.recalculate');

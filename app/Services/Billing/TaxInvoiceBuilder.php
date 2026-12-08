@@ -47,9 +47,26 @@ final class TaxInvoiceBuilder
     public function autoCreate(GemContract $contract, CarbonImmutable $month, User $user): ?TaxInvoice
     {
         $month = $month->startOfMonth();
-        if (! config('approvals.auto_tax_invoice', true) || ! \App\Services\Approvals\Approvals::applies($month)
-            || TaxInvoice::query()->where('gem_contract_id', $contract->id)->where('month', $month->toDateString())->exists()) {
+        if (! config('approvals.auto_tax_invoice', true) || ! \App\Services\Approvals\Approvals::applies($month)) {
             return null;
+        }
+        $existing = TaxInvoice::query()->where('gem_contract_id', $contract->id)->where('month', $month->toDateString())->orderBy('id')->first();
+        if ($existing) {
+            // A sub-bill made again after "Unlock to correct" goes back into the month's tax invoice (owner, 8 Dec 2026).
+            if ($existing->status === 'paid') {
+                return null;
+            }
+            $loose = Invoice::query()->where('gem_contract_id', $contract->id)->where('month', $month->toDateString())->whereNull('tax_invoice_id')->get();
+            foreach ($loose as $bill) {
+                try {
+                    [$old, $new] = $this->addBack($existing, $bill);
+                } catch (RuntimeException) {
+                    continue;
+                }
+                \App\Support\Activity\Activity::log('updated', $existing, [], "Sub-bill {$bill->invoice_no} put back into tax invoice {$existing->number} automatically (₹{$old} → ₹{$new})", section: 'Tax invoices', label: $existing->number);
+            }
+
+            return $loose->isEmpty() ? null : $existing->fresh();
         }
         $bills = Invoice::query()->where('gem_contract_id', $contract->id)->where('month', $month->toDateString())->get();
         if ($bills->isEmpty() || $bills->contains(fn ($b) => $b->tax_invoice_id)) {
@@ -302,6 +319,47 @@ final class TaxInvoiceBuilder
      * Takes a sub-bill out of its tax invoice: the tax invoice is deleted when it is left empty, otherwise its figures
      * are worked out again without the sub-bill. Not for paid tax invoices. Returns what happened, for the Activity log.
      */
+    /**
+     * Put a sub-bill (back) into its work order's tax invoice for the month (owner, 8 Dec 2026): after "Unlock to
+     * correct" the sub-bill is taken out and made again, and must go back into the same tax invoice. Same number;
+     * figures worked out again. Returns [old total, new total].
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function addBack(TaxInvoice $tax, Invoice $bill): array
+    {
+        if ($tax->status === 'paid') {
+            throw new RuntimeException("Tax invoice {$tax->number} is already paid, so it cannot be changed.");
+        }
+        if ($bill->tax_invoice_id) {
+            throw new RuntimeException("Sub-bill {$bill->invoice_no} is already in a tax invoice.");
+        }
+        if ((int) $bill->gem_contract_id !== (int) $tax->gem_contract_id || $bill->month->toDateString() !== $tax->month->toDateString()) {
+            throw new RuntimeException("Sub-bill {$bill->invoice_no} is not of the same work order and month as tax invoice {$tax->number}.");
+        }
+        $old = (string) $tax->rounded_total;
+
+        return DB::transaction(function () use ($tax, $bill, $old) {
+            $bill->forceFill(['tax_invoice_id' => $tax->id])->save();
+            $subBills = $tax->subBills()->get();
+            $t = self::totals($subBills, $tax->contract ?? $bill->contract);
+            $tax->update(['taxable' => $t->taxable, 'cgst' => $t->cgst, 'sgst' => $t->sgst, 'igst' => $t->igst, 'total' => $t->total, 'rounded_total' => $t->roundedTotal]);
+
+            return [$old, (string) $t->roundedTotal];
+        });
+    }
+
+    /** The unpaid tax invoice a sub-bill outside any tax invoice can go back into (same work order and month), if any. */
+    public static function homeFor(Invoice $bill): ?TaxInvoice
+    {
+        if ($bill->tax_invoice_id) {
+            return null;
+        }
+
+        return TaxInvoice::query()->where('gem_contract_id', $bill->gem_contract_id)->where('month', $bill->month->toDateString())
+            ->where('status', '!=', 'paid')->orderBy('id')->first();
+    }
+
     public function release(Invoice $bill): ?string
     {
         $tax = $bill->taxInvoice;

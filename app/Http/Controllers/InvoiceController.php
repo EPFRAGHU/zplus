@@ -266,6 +266,25 @@ class InvoiceController extends Controller
         return back()->with('status', "Sub-bill number changed from {$old} to {$new}.".($sent ? ' Send the client the corrected PDF.' : ''));
     }
 
+    /** Put a sub-bill back into its work order's tax invoice for the month, e.g. after "Unlock to correct" (owner, 8 Dec 2026). */
+    public function addToTaxInvoice(Request $request, Invoice $invoice): RedirectResponse
+    {
+        Gate::authorize('billing');
+        $tax = \App\Services\Billing\TaxInvoiceBuilder::homeFor($invoice);
+        if (! $tax) {
+            return back()->withErrors(['invoice' => 'There is no unpaid tax invoice of this work order and month to put it in. Use Make tax invoice.']);
+        }
+        try {
+            [$old, $new] = app(\App\Services\Billing\TaxInvoiceBuilder::class)->addBack($tax, $invoice);
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['invoice' => $e->getMessage()]);
+        }
+        \App\Support\Activity\Activity::log('updated', $tax, [], "Sub-bill {$invoice->invoice_no} put back into tax invoice {$tax->number} (₹{$old} → ₹{$new})", section: 'Tax invoices', label: $tax->number);
+
+        return redirect()->route('tax-invoices.show', $tax)->with('status', "Sub-bill {$invoice->invoice_no} added to tax invoice {$tax->number}: total ₹{$old} → ₹{$new}."
+            .($tax->status === 'submitted' ? ' It was already submitted: send the client the corrected PDF.' : ''));
+    }
+
     public function destroy(Request $request, Invoice $invoice): RedirectResponse
     {
         Gate::authorize('billing');

@@ -40,6 +40,24 @@ class MakerChangesTest extends TestCase
         $this->accounts = User::factory()->create(['role' => 'accounts', 'agency_id' => TaxInvoice::query()->withoutGlobalScopes()->orderBy('id')->value('agency_id'), 'name' => 'Accounts']);
     }
 
+    /** A second project's sub-bill in the same tax invoice, as on a real work order with several projects. */
+    private function secondBill(Invoice $bill): Invoice
+    {
+        $project = $bill->project->replicate(['code'])->fill(['code' => 'XTR', 'name' => 'Extra project']);
+        $project->save();
+        $sheet = $bill->sheet->replicate()->fill(['project_id' => $project->id]);
+        $sheet->save();
+        $copy = $bill->replicate()->fill(['invoice_no' => $bill->invoice_no.'-X', 'project_id' => $project->id, 'attendance_sheet_id' => $sheet->id]);
+        $copy->save();
+        foreach ($bill->lines as $line) {
+            $copy->lines()->create($line->replicate(['invoice_id'])->toArray());
+        }
+        $tax = $bill->taxInvoice;
+        app(\App\Services\Billing\TaxInvoiceBuilder::class)->refresh($tax, true);
+
+        return $copy;
+    }
+
     private function sheet(): AttendanceSheet
     {
         return AttendanceSheet::query()->withoutGlobalScopes()->where('month', '2026-10-01')
@@ -209,5 +227,56 @@ class MakerChangesTest extends TestCase
         $this->from(route('invoices.show', $bill))->delete(route('invoices.destroy', $bill), ['reason' => 'Made by mistake'])->assertSessionHasNoErrors();
         $this->assertNull(Invoice::query()->find($bill->id));
         $this->assertTrue(ActivityLog::query()->where('note', 'like', '%Reason: Made by mistake%')->exists());
+    }
+
+    /** Owner, 8 Dec 2026: after "Unlock to correct" the sub-bill made again goes back into the same tax invoice. */
+    public function test_a_sub_bill_made_again_after_unlock_goes_back_into_its_tax_invoice(): void
+    {
+        config(['approvals.auto_tax_invoice' => true]);
+        $this->actingAs($this->accounts);
+        $sheet = $this->sheet();
+        $this->secondBill($sheet->invoice);
+        $tax = $sheet->invoice->taxInvoice->fresh();
+        $fullTotal = (string) $tax->rounded_total;
+        $count = $tax->subBills()->count();
+        $tax->update(['status' => 'submitted']);
+        $tax->subBills()->update(['status' => 'submitted']);
+
+        $this->actingAs($this->accounts)->from(route('attendance.show', $sheet))->post(route('attendance.unlock', $sheet), ['remarks' => 'Replacement entered late'])->assertSessionHasNoErrors();
+        $this->assertSame($count - 1, $tax->fresh()->subBills()->count());
+
+        $approvals = app(Approvals::class);
+        app(AttendanceService::class)->lock($sheet->fresh(), $this->accounts, null);
+        $approvals->approve($approvals->send('attendance', $sheet->fresh(), $this->accounts), $this->owner);
+        $bill = $sheet->fresh()->invoice;
+        $this->assertSame($tax->id, $bill->tax_invoice_id, 'put back automatically');
+        $this->assertSame($count, $tax->fresh()->subBills()->count());
+        $this->assertSame($fullTotal, (string) $tax->fresh()->rounded_total);
+        $this->assertTrue(ActivityLog::query()->where('note', 'like', '%put back into tax invoice%automatically%')->exists());
+    }
+
+    /** Owner, 8 Dec 2026: a sub-bill left outside (as happened before this fix) is added back with one button. */
+    public function test_add_to_tax_invoice_button_puts_a_loose_sub_bill_back(): void
+    {
+        $this->actingAs($this->accounts);
+        $bill = $this->sheet()->invoice;
+        $this->secondBill($bill);
+        $tax = $bill->taxInvoice->fresh();
+        $fullTotal = (string) $tax->rounded_total;
+        app(\App\Services\Billing\TaxInvoiceBuilder::class)->release($bill);
+        $bill->refresh();
+        $this->assertNull($bill->tax_invoice_id);
+        $this->assertNotSame($fullTotal, (string) $tax->fresh()->rounded_total);
+
+        $this->actingAs($this->accounts)->get(route('invoices.show', $bill))->assertOk()->assertSee('Add to tax invoice '.$tax->number);
+        $this->post(route('invoices.add-to-tax', $bill))->assertSessionHasNoErrors()->assertRedirect(route('tax-invoices.show', $tax));
+        $this->assertSame($tax->id, $bill->fresh()->tax_invoice_id);
+        $this->assertSame($fullTotal, (string) $tax->fresh()->rounded_total);
+        $this->get(route('invoices.show', $bill))->assertDontSee('Add to tax invoice');
+        $this->post(route('invoices.add-to-tax', $bill))->assertSessionHasErrors('invoice');   // already in
+
+        $tax->update(['status' => 'paid']);   // never into a paid tax invoice
+        app(\App\Services\Billing\TaxInvoiceBuilder::class)->release(tap($bill->fresh())->forceFill(['tax_invoice_id' => null]));
+        $this->assertNull(\App\Services\Billing\TaxInvoiceBuilder::homeFor($bill->fresh()));
     }
 }
