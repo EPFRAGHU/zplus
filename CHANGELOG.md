@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.99.2 (2026-12-08): Reason box on Delete draft sub-bill
+
+- Sub-bill page: "Delete draft" on a draft sub-bill that is already in a tax invoice now shows the box for the reason. Before, the box was missing and the delete stopped with "Write why the sub-bill is deleted". Super Admins may leave it empty. No database change
+
 ## 2.99.1 (2026-12-08): Delete an employee who only has a letter
 
 - An employee with no attendance and no sub-bill can now be deleted even if an appointment letter was made for them (opening the letter once records a letter number, which kept many migration duplicates from being deleted). The letter entry goes with the employee and its number is written in the Activity log

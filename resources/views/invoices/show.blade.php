@@ -105,7 +105,10 @@
           @endcan
         @endif
         @if($invoice->status === 'draft')
-          @can('billing')<form method="post" action="{{ route('invoices.destroy', $invoice) }}" class="d-grid mt-2" onsubmit="return confirm('Delete this draft bill? Its number will not be reused.')">@csrf @method('delete')<button class="btn btn-outline-danger btn-sm">Delete draft</button></form>@endcan
+          @can('billing')<form method="post" action="{{ route('invoices.destroy', $invoice) }}" class="d-grid gap-1 mt-2" onsubmit="return confirm('Delete this draft bill? Its number will not be reused.')">@csrf @method('delete')
+            {{-- A draft already in a tax invoice is taken out of it: the reason is asked for (owner, 8 Dec 2026: the box was missing). --}}
+            @if($invoice->tax_invoice_id)@can('maker-change')<input name="reason" class="form-control form-control-sm" minlength="5" maxlength="300" @required(! auth()->user()->isSuperAdmin()) placeholder="Reason for deleting (at least 5 letters)" aria-label="Reason for deleting">@endcan @endif
+            <button class="btn btn-outline-danger btn-sm">Delete draft</button></form>@endcan
         @endif
       </div>
     </div>

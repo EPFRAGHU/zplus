@@ -195,4 +195,19 @@ class MakerChangesTest extends TestCase
 
         return $receipt;
     }
+
+    /** Owner, 8 Dec 2026: a draft sub-bill already in a tax invoice asks for a reason, so "Delete draft" shows the box. */
+    public function test_delete_draft_in_a_tax_invoice_shows_the_reason_box(): void
+    {
+        $bill = $this->sheet()->invoice;
+        $this->assertNotNull($bill->tax_invoice_id);
+        $bill->update(['status' => 'draft']);
+        $this->actingAs($this->accounts)->get(route('invoices.show', $bill))->assertOk()->assertSee('Delete draft')
+            ->assertSee('placeholder="Reason for deleting (at least 5 letters)"', false);
+        $this->from(route('invoices.show', $bill))->delete(route('invoices.destroy', $bill))->assertSessionHasErrors('invoice');
+        $this->assertNotNull(Invoice::query()->find($bill->id));
+        $this->from(route('invoices.show', $bill))->delete(route('invoices.destroy', $bill), ['reason' => 'Made by mistake'])->assertSessionHasNoErrors();
+        $this->assertNull(Invoice::query()->find($bill->id));
+        $this->assertTrue(ActivityLog::query()->where('note', 'like', '%Reason: Made by mistake%')->exists());
+    }
 }

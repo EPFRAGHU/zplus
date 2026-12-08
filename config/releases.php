@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.99.2', 'date' => '2026-12-08 11:14', 'title' => 'Reason box on Delete draft sub-bill', 'type' => 'fix', 'notes' => [
+            'Sub-bill page: "Delete draft" on a draft sub-bill that is already in a tax invoice now shows the box for the reason. Before, the box was missing and the delete stopped with "Write why the sub-bill is deleted". Super Admins may leave it empty. No database change',
+        ]],
         ['version' => '2.99.1', 'date' => '2026-12-08 10:51', 'title' => 'Delete an employee who only has a letter', 'type' => 'fix', 'notes' => [
             'An employee with no attendance and no sub-bill can now be deleted even if an appointment letter was made for them (opening the letter once records a letter number, which kept many migration duplicates from being deleted). The letter entry goes with the employee and its number is written in the Activity log',
             'Employees list: such records show "Not used · 1 letter"; the "Not used (can be deleted)" filter now includes them. Employees with attendance or a bill are still kept (set Inactive). No database change',
