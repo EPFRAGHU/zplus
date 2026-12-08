@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.99.4 (2026-12-08): Paid / pending columns lined up
+
+- Payments → Paid / pending: every client block now uses the same fixed column widths, so Sub-bill no., Work order, Month, Bill date, Tax invoice, the three amounts, Status and Enter payment stand in one straight column down the whole page. Amounts right-aligned with even digits; long sub-bill or work order numbers show in full when you hold the mouse over them. Display only
+
 ## 2.99.3 (2026-12-08): Sub-bill goes back into its tax invoice after Unlock to correct
 
 - After "Unlock to correct" a sub-bill is taken out of its tax invoice; when the month is approved again and the sub-bill is made again, it now goes back into the same tax invoice by itself (same tax invoice number, total worked out again, noted in the Activity log). Before, it was left outside (e.g. ZP/104/26-27(EMA))

@@ -106,19 +106,21 @@
             <b class="me-auto">{{ $g['client']?->name ?? 'Client' }}</b>
             <span class="small text-secondary">{{ $g['paid'] }} paid · {{ $g['open'] }} not paid · billed {{ $money($g['billed']) }} · due <b class="text-danger">{{ $money($g['due']) }}</b></span>
           </div>
-          <div class="table-responsive"><table class="table align-middle wo-table m-0 bills-table">
+          {{-- Same fixed column widths in every client block, so the columns line up down the page (owner, 8 Dec 2026). --}}
+          <div class="table-responsive"><table class="table align-middle wo-table m-0 bills-table pp-table">
+            <colgroup><col style="width:15%"><col style="width:15%"><col style="width:7%"><col style="width:8%"><col style="width:9%"><col style="width:10%"><col style="width:10%"><col style="width:9%"><col style="width:10%"><col style="width:7%"></colgroup>
             <thead><tr><th>Sub-bill no.</th><th>Work order</th><th>Month</th><th>Bill date</th><th>Tax invoice</th><th class="num">Bill amount</th><th class="num">Received + deducted</th><th class="num">Still due</th><th>Status</th><th></th></tr></thead>
             <tbody>
             @foreach($g['rows'] as $r)
               <tr>
-                <td><a class="mono fw-semibold text-decoration-none" href="{{ route('invoices.show', $r['bill']) }}">{{ $r['bill']->invoice_no }}</a></td>
-                <td><span class="wo-code">{{ $r['bill']->contract?->agency?->code }}</span> <span class="mono small">{{ $r['bill']->contract?->contract_no }}</span></td>
+                <td title="{{ $r['bill']->invoice_no }}"><a class="mono fw-semibold text-decoration-none" href="{{ route('invoices.show', $r['bill']) }}">{{ $r['bill']->invoice_no }}</a></td>
+                <td title="{{ $r['bill']->contract?->contract_no }}"><span class="wo-code">{{ $r['bill']->contract?->agency?->code }}</span> <span class="mono small">{{ $r['bill']->contract?->contract_no }}</span></td>
                 <td>{{ $r['bill']->month->format('M Y') }}</td><td>{{ $r['bill']->invoice_date?->format('d M Y') }}</td>
                 <td class="mono small">@if($r['bill']->taxInvoice)<a class="text-decoration-none" href="{{ route('tax-invoices.show', $r['bill']->taxInvoice) }}">{{ $r['bill']->taxInvoice->number }}</a>@else – @endif</td>
                 <td class="num">{{ $money($r['billed']) }}</td><td class="num">{{ $money($r['settled']) }}</td><td class="num fw-semibold">{{ (float) $r['due'] > 0 ? $money($r['due']) : '–' }}</td>
-                <td><span class="badge {{ $stateCls[$r['state']] }}">{{ \App\Services\Payments\PaymentReports::STATES[$r['state']] }}</span>
+                <td class="pp-status"><span class="badge {{ $stateCls[$r['state']] }}">{{ \App\Services\Payments\PaymentReports::STATES[$r['state']] }}</span>
                   @if($r['last_credit'])<div class="small text-secondary">credited {{ \Carbon\CarbonImmutable::parse($r['last_credit'])->format('d M Y') }}</div>@endif</td>
-                <td>@if($r['state'] !== 'paid' && $r['state'] !== 'waiting')<a class="btn btn-sm wo-btn-line py-0" href="{{ route('payments.create', ['contract' => $r['bill']->gem_contract_id, 'bills' => [$r['bill']->id]]) }}">Enter payment</a>@endif</td>
+                <td class="text-end">@if($r['state'] !== 'paid' && $r['state'] !== 'waiting')<a class="btn btn-sm wo-btn-line py-0" href="{{ route('payments.create', ['contract' => $r['bill']->gem_contract_id, 'bills' => [$r['bill']->id]]) }}">Enter payment</a>@endif</td>
               </tr>
             @endforeach
             </tbody>
