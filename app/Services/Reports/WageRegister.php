@@ -25,10 +25,10 @@ final class WageRegister
      * @return array{groups: list<array{contract: mixed, projects: list<array{project: mixed, sheet: mixed, rows: list<array>, total: array}>, total: array}>,
      *               total: array, people: int, sheets: int}
      */
-    public function build(Agency $agency, CarbonImmutable $month, ?int $contractId = null, ?int $projectId = null): array
+    public function build(Agency $agency, CarbonImmutable $month, ?int $contractId = null, ?int $projectId = null, ?int $clientId = null): array
     {
         $sheets = AttendanceSheet::query()->where('status', 'locked')->where('month', $month->toDateString())
-            ->whereHas('project.contract', fn ($q) => $q->where('agency_id', $agency->id)->when($contractId, fn ($c, $id) => $c->whereKey($id)))
+            ->whereHas('project.contract', fn ($q) => $q->where('agency_id', $agency->id)->when($contractId, fn ($c, $id) => $c->whereKey($id))->when($clientId, fn ($c, $id) => $c->where('client_id', $id)))
             ->when($projectId, fn ($q, $id) => $q->where('project_id', $id))
             ->with('entries.employee.post', 'project.contract.client')->get()
             ->sortBy(fn ($s) => $s->project->contract->contract_no.'|'.$s->project->code)->values();

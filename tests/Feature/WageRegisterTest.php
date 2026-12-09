@@ -112,4 +112,37 @@ class WageRegisterTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => 'supervisor']))->get(route('wage-register.show'))->assertForbidden();
     }
+    public function test_client_desk_shows_every_step_for_the_chosen_client(): void
+    {
+        $sheet = $this->asiLocked();
+        $contract = $sheet->project->contract;
+        $client = $contract->client_id;
+        $user = User::factory()->create(['role' => 'accounts']);
+
+        $this->actingAs($user)->get(route('client-desk.show'))->assertOk()->assertSee('Choose a client above')->assertSee('Archaeological Survey of India');
+        $page = $this->get(route('client-desk.show', ['client' => $client, 'month' => '2026-10']))->assertOk()
+            ->assertSee('Client desk – Archaeological Survey of India')->assertSee('1 · Work order')->assertSee('3 · Register of wages')->assertSee('5 · Tax invoice &amp; payment', false)
+            ->assertSee('ASI-US-I')->assertSee('ASI-US-VII')->assertSee('Approved')->assertSee('Not started – start')
+            ->assertSee(route('wage-register.pdf', ['client' => $client, 'month' => '2026-10']));
+        foreach (self::NOS as $no) {
+            $page->assertSee($no);
+        }
+        $this->assertMatchesRegularExpression('/Attendance approved\s*1\s*\/\s*7/', strip_tags($page->getContent()));   // attendance approved 1 of 7 projects
+
+        // The register for the whole client: only ASI work orders
+        $word = $this->get(route('wage-register.pdf', ['client' => $client, 'month' => '2026-10', 'format' => 'word']))->assertOk();
+        preg_match('/Content-Location: file:\/\/\/C:\/document\.htm\r\n\r\n(.+?)\r\n--/s', $word->getContent(), $m);
+        $this->assertStringContainsString('CONTRACT NO-GEMC-511687779673659', base64_decode(preg_replace('/\s+/', '', $m[1])));
+        // a work order of another client with this client: refused
+        $icmr = AgencyContext::unscoped(fn () => GemContract::query()->whereNotIn('contract_no', self::NOS)->firstOrFail());
+        $this->get(route('wage-register.show', ['client' => $client, 'contract' => $icmr->id, 'month' => '2026-10']))->assertNotFound();
+
+        // Other agency and non-billing logins
+        $other = Agency::query()->withoutGlobalScopes()->whereKeyNot($contract->agency_id)->firstOrFail();
+        $this->actingAs(User::factory()->create(['role' => 'accounts', 'agency_id' => $other->id]))
+            ->get(route('client-desk.show', ['client' => $client]))->assertNotFound();
+        $this->get(route('client-desk.show'))->assertOk()->assertDontSee('Archaeological Survey of India');
+        $this->get(route('wage-register.pdf', ['client' => $client, 'month' => '2026-10']))->assertNotFound();
+        $this->actingAs(User::factory()->create(['role' => 'supervisor']))->get(route('client-desk.show'))->assertForbidden();
+    }
 }

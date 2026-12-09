@@ -2,7 +2,7 @@
   @php
     $rs = fn (int $paise) => inr($paise / 100, true);
     $days = fn ($d) => rtrim(rtrim(number_format((float) $d, 2, '.', ''), '0'), '.');
-    $base = array_filter(['month' => $month->format('Y-m'), 'agency' => $canPickAgency ? $agency?->id : null, 'contract' => $contract?->id, 'project' => $project?->id]);
+    $base = array_filter(['month' => $month->format('Y-m'), 'agency' => $canPickAgency ? $agency?->id : null, 'client' => $client?->id, 'contract' => $contract?->id, 'project' => $project?->id]);
     $money = ['gross' => 'Gross wages', 'epf' => 'EPF 12%', 'esic' => 'ESIC 0.75%', 'other' => 'Other ded.', 'deductions' => 'Total ded.', 'net' => 'Net paid'];
     // Fixed widths so every work order's table lines up (Name takes the rest); scrolls below the minimum width.
     $minW = 36 + 96 + 200 + 120 + 80 + 70 + 110 * count($money) + 110;
@@ -30,6 +30,7 @@
       @if($canPickAgency)
         <label class="wo-pick"><span>Agency:</span><select name="agency" class="form-select">@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agency?->id === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
       @endif
+      @if($client)<input type="hidden" name="client" value="{{ $client->id }}"><span class="wo-meta">Client: <b>{{ $client->name }}</b> <a href="{{ route('wage-register.show', ['month' => $month->format('Y-m')]) }}">(all)</a></span>@endif
       <div class="wo-pick"><span>Month:</span><x-month-picker id="wr-month" :value="$month->format('Y-m')" /></div>
       <label class="wo-pick"><span>Work order:</span>
         <select name="contract" class="form-select"><option value="">All work orders</option>

@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.101.0 (2026-12-09): Client desk: one client, everything in order
+
+- New page Overview → Client desk: choose the client (ASI, BJB College, CPWD, CRPF, OCC …) from the drop-down and the month. Every work order of that client is shown with its five steps in order - 1 Work order, 2 Employees & attendance, 3 Register of wages, 4 Sub-bills, 5 Tax invoice & payment - each green (done), amber (in progress) or grey (not started), and one row per project: staff on the post (with Fill vacancy), attendance state (opens the sheet or starts it), register of wages PDF / Excel once attendance is approved, the sub-bill with its status and amount, and the tax invoice. Figure boxes for the client: work orders, staff, attendance approved, sub-bills made, billed in the month. Display only
+- Register of wages can now be taken for a whole client (all its work orders, one page each): button on the Client desk. No database change
+
 ## 2.100.0 (2026-12-09): ASI work orders and Register of wages (Form X)
 
 - New page Operations → Register of wages: agency + month + work order / project, one row per employee from approved (locked) attendance, in the owner's Form X layout (Rule 26(1), Central Minimum Wages Rules 1950): minimum rate, basic, D.A., days, overtime, gross, employee EPF, ESIC, other deduction (TDS), total deduction, net paid, A/c number, bank. PDF / Word (one page per work order, landscape, signed M/S Z PLUS SURAKHYA SEVA / Managing Partner) and Excel. Figures are the salary payout sheet's, so the register, payout sheet and bank letter agree. Full account numbers only for Admin / Accounts logins. Read only, no database change

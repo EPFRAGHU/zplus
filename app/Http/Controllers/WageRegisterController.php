@@ -30,7 +30,7 @@ class WageRegisterController extends Controller
     {
         Gate::authorize('billing');
         $f = $this->filters($request);
-        $data = $f['agency'] ? $register->build($f['agency'], $f['month'], $f['contract']?->id, $f['project']?->id) : null;
+        $data = $f['agency'] ? $register->build($f['agency'], $f['month'], $f['contract']?->id, $f['project']?->id, $f['client']?->id) : null;
 
         return view('reports.wage-register', $f + ['data' => $data]);
     }
@@ -114,9 +114,9 @@ class WageRegisterController extends Controller
     {
         $f = $this->filters($request);
         abort_unless($f['agency'], 404);
-        $data = $register->build($f['agency'], $f['month'], $f['contract']?->id, $f['project']?->id);
+        $data = $register->build($f['agency'], $f['month'], $f['contract']?->id, $f['project']?->id, $f['client']?->id);
         abort_if($data['people'] === 0, 404, 'No locked attendance for this choice.');
-        Activity::log('downloaded', $f['contract'] ?? $f['agency'], [], 'Register of wages '.$f['month']->format('F Y').' ('.$format.')', section: 'Payroll',
+        Activity::log('downloaded', $f['contract'] ?? $f['client'] ?? $f['agency'], [], 'Register of wages '.$f['month']->format('F Y').' ('.$format.')', section: 'Payroll',
             label: ($f['contract']?->contract_no ?? $f['agency']->code).' '.$f['month']->format('M Y'));
 
         return [$f, $data];
@@ -129,22 +129,29 @@ class WageRegisterController extends Controller
             ? CarbonImmutable::createFromFormat('!Y-m', $request->input('month'))->startOfMonth()
             : \App\Support\WorkingMonth::current();
         $agencies = Agency::query()->orderBy('name')->get();
-        $agencyId = AgencyContext::id() ?? ($request->integer('agency') ?: $agencies->first()?->id);
+        // From the Client desk only the client is sent: the register is then that client's agency
+        $clientAgency = $request->integer('client') ? \App\Models\Client::query()->whereKey($request->integer('client'))->value('agency_id') : null;
+        $agencyId = AgencyContext::id() ?? ($request->integer('agency') ?: ($clientAgency ?: $agencies->first()?->id));
         $agency = $agencyId ? $agencies->firstWhere('id', $agencyId) ?? abort(404) : null;
         $contract = $request->integer('contract') ? GemContract::query()->where('agency_id', $agency?->id)->findOrFail($request->integer('contract')) : null;
+        // A client (Client desk): every work order of that client; a work order chosen as well narrows it further
+        $client = $request->integer('client') ? \App\Models\Client::query()->where('agency_id', $agency?->id)->findOrFail($request->integer('client')) : null;
+        if ($client && $contract && $contract->client_id !== $client->id) {
+            abort(404);
+        }
         $project = $contract && $request->integer('project') ? Project::query()->where('gem_contract_id', $contract->id)->findOrFail($request->integer('project')) : null;
 
         $locked = AttendanceSheet::query()->where('status', 'locked')->where('month', $month->toDateString())->select('project_id');
-        $contracts = $agency ? GemContract::query()->with('client:id,name')->where('agency_id', $agency->id)->whereHas('projects', fn ($q) => $q->whereIn('id', $locked))->orderBy('contract_no')->get() : collect();
+        $contracts = $agency ? GemContract::query()->with('client:id,name')->where('agency_id', $agency->id)->when($client, fn ($q) => $q->where('client_id', $client->id))->whereHas('projects', fn ($q) => $q->whereIn('id', $locked))->orderBy('contract_no')->get() : collect();
         $projects = $contract ? Project::query()->where('gem_contract_id', $contract->id)->whereIn('id', $locked)->orderBy('code')->get() : collect();
 
-        return ['month' => $month, 'agency' => $agency, 'agencies' => $agencies, 'contract' => $contract, 'project' => $project,
+        return ['month' => $month, 'agency' => $agency, 'client' => $client, 'agencies' => $agencies, 'contract' => $contract, 'project' => $project,
             'contracts' => $contracts, 'projects' => $projects, 'canPickAgency' => AgencyContext::id() === null && $agencies->count() > 1];
     }
 
     private function fileName(array $f): string
     {
-        $name = 'register-of-wages-'.$f['agency']->code.'-'.$f['month']->format('Y-m').($f['contract'] ? '-'.$f['contract']->contract_no : '').($f['project'] ? '-'.$f['project']->code : '');
+        $name = 'register-of-wages-'.$f['agency']->code.'-'.$f['month']->format('Y-m').($f['client'] && ! $f['contract'] ? '-'.($f['client']->short_code ?: $f['client']->id) : '').($f['contract'] ? '-'.$f['contract']->contract_no : '').($f['project'] ? '-'.$f['project']->code : '');
 
         return trim(preg_replace('/[^A-Za-z0-9._-]+/', '-', $name), '-');
     }

@@ -53,7 +53,8 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::get('/', DashboardController::class)->name('dashboard');
 
     Route::get('month-tracker', [\App\Http\Controllers\MonthTrackerController::class, 'index'])->name('month-tracker.index');   // owner, 7 Dec 2026
-    Route::get('month-check', [\App\Http\Controllers\MonthCheckController::class, 'index'])->name('month-check.index');   // owner, 7 Dec 2026
+    Route::get('month-check', [\App\Http\Controllers\MonthCheckController::class, 'index'])->name('month-check.index');
+    Route::get('client-desk', [\App\Http\Controllers\ClientDeskController::class, 'show'])->name('client-desk.show');   // owner, 9 Dec 2026   // owner, 7 Dec 2026
     // Pin-month bar (owner, 7 Dec 2026)
     Route::post('pinned-month', [\App\Http\Controllers\PinnedMonthController::class, 'pin'])->name('pinned-month');
     Route::get('month-bar/statuses', [\App\Http\Controllers\PinnedMonthController::class, 'statuses'])->name('month-bar.statuses');
