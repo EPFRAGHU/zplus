@@ -35,7 +35,7 @@ class ClientDeskController extends Controller
         $totals = null;
         if ($client) {
             $contracts = GemContract::query()->where('client_id', $client->id)
-                ->with(['projects' => fn ($q) => $q->orderBy('code'), 'projects.posts',
+                ->with(['wageRule', 'projects' => fn ($q) => $q->orderBy('code'), 'projects.posts',
                     'projects.employees' => fn ($q) => $q->whereIn('employees.status', ['active', 'notice'])->orderBy('employees.name')])
                 ->get()
                 // active first, then by project code in natural order (US-I, US-II … US-VII; the same order as the client's own files)

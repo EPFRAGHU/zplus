@@ -12,12 +12,13 @@ use Carbon\CarbonImmutable;
  * Z Plus ASI work orders): one page per work order and month, one row per employee, from the locked (approved)
  * attendance. The figures are those of the salary payout sheet and bank letter (SalaryPayoutSheet), so the register,
  * the payout and the bank transfer always agree: gross in whole rupees, employee EPF 12% and ESIC 0.75% (when switched
- * on for the employee), TDS (if on) under "Other deduction", net paid. Overtime is not entered in the app yet (0). Read only.
+ * on for the employee), TDS (if on) under "Other deduction", net paid. Work orders with a Z Plus pay rule add extra hours,
+ * bonus, allowance and the owner's recovery (ZplusPay). Read only.
  */
 final class WageRegister
 {
     /** Money columns, amounts in paise. */
-    public const SUMS = ['basic', 'da', 'overtime', 'gross', 'epf', 'esic', 'other', 'deductions', 'net'];
+    public const SUMS = ['basic', 'da', 'overtime', 'bonus', 'allowance', 'gross', 'epf', 'esic', 'other', 'recovery', 'deductions', 'net'];
 
     public function __construct(private readonly SalaryPayoutSheet $payouts) {}
 
@@ -30,7 +31,7 @@ final class WageRegister
         $sheets = AttendanceSheet::query()->where('status', 'locked')->where('month', $month->toDateString())
             ->whereHas('project.contract', fn ($q) => $q->where('agency_id', $agency->id)->when($contractId, fn ($c, $id) => $c->whereKey($id))->when($clientId, fn ($c, $id) => $c->where('client_id', $id)))
             ->when($projectId, fn ($q, $id) => $q->where('project_id', $id))
-            ->with('entries.employee.post', 'project.contract.client')->get()
+            ->with('entries.employee.post', 'project.contract.client', 'project.contract.wageRule')->get()
             ->sortBy(fn ($s) => $s->project->contract->contract_no.'|'.$s->project->code)->values();
 
         $groups = [];
@@ -43,9 +44,11 @@ final class WageRegister
                 $e = $l['employee'];
                 $rows[] = [
                     'employee' => $e, 'post' => $e->post?->designation, 'min_rate' => (string) ($e->post?->rate ?? $l['rate']), 'rate' => (string) $l['rate'],
-                    'days' => $l['paid_days'], 'ot_units' => '0',
-                    'basic' => $l['earned'], 'da' => 0, 'overtime' => 0, 'gross' => $l['earned'],
-                    'epf' => $l['epf'], 'esic' => $l['esic'], 'other' => $l['tds'], 'deductions' => $l['epf'] + $l['esic'] + $l['tds'], 'net' => $l['net'],
+                    'days' => $l['paid_days'], 'attended' => $l['attended_days'] ?? $l['paid_days'], 'ot_units' => $l['extra_hours'] ?? '0',
+                    'basic' => $l['basic'] ?? $l['earned'], 'da' => 0, 'overtime' => $l['extra'] ?? 0, 'bonus' => $l['bonus'] ?? 0, 'allowance' => $l['allowance'] ?? 0,
+                    'gross' => $l['earned'] + ($l['bonus'] ?? 0) + ($l['allowance'] ?? 0),
+                    'epf' => $l['epf'], 'esic' => $l['esic'], 'other' => $l['tds'], 'recovery' => $l['recovery'] ?? 0, 'recovery_reason' => $l['recovery_reason'] ?? null,
+                    'deductions' => $l['epf'] + $l['esic'] + $l['tds'] + ($l['recovery'] ?? 0), 'net' => $l['net'],
                 ];
             }
             if ($rows === []) {

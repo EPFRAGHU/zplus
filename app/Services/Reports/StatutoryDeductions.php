@@ -56,7 +56,7 @@ final class StatutoryDeductions
                 $row = ['employee' => $e, 'post' => $e->post?->designation, 'days' => $l['paid_days'], 'earned' => $l['earned'],
                     'id' => match ($kind) { 'epf' => $e->uan, 'esic' => $e->esic_ip, 'tds' => $e->pan }];
                 if ($kind === 'epf') {
-                    $wages = Statutory::epfBase($l['earned'], $ceiling);
+                    $wages = $l['epf_base'] ?? Statutory::epfBase($l['earned'], $ceiling);   // Z Plus rule: e.g. CRPF days × ₹500
                     $er = Money::percent($wages, $this->rate($contract->epf_percent, '13'));
                     $row += ['wages' => $wages, 'ee' => $l['epf'], 'er' => $er, 'total' => $l['epf'] + $er];
                 } elseif ($kind === 'esic') {

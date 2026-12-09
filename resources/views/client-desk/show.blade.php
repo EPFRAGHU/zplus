@@ -50,6 +50,7 @@
             <i class="bi bi-file-earmark-text"></i><a class="fw-bold" href="{{ route('contracts.show', $c) }}">{{ $c->contract_no }}</a>
             @if($c->contract_date)<span class="wo-meta">dated {{ $c->contract_date->format('d.m.Y') }}</span>@endif
             <span class="badge {{ $c->status === 'active' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ ucfirst($c->status) }}</span>
+            <a class="badge {{ $c->wageRule ? 'text-bg-info' : 'text-bg-light border text-dark' }} text-decoration-none" href="{{ route('contracts.pay-rule', $c) }}"><i class="bi bi-sliders"></i> Pay rules{{ $c->wageRule ? '' : ': not set' }}</a>
             <span class="wo-meta">{{ $c->billing_type === 'daily' ? 'Daily rate' : 'Monthly rate' }} · {{ $o['n'] }} {{ \Illuminate\Support\Str::plural('project', $o['n']) }} · {{ $o['staff'] }}/{{ $o['capacity'] }} staff</span>
           </div>
           {{-- the five steps of the month, in order --}}
@@ -76,7 +77,8 @@
                   <td>@if($r['sheet']?->status === 'locked')
                       <a class="small" href="{{ route('wage-register.pdf', ['contract' => $c->id, 'project' => $p->id, 'month' => $m]) }}" target="_blank"><i class="bi bi-file-earmark-pdf text-danger"></i> PDF</a>
                       · <a class="small" href="{{ route('wage-register.excel', ['contract' => $c->id, 'project' => $p->id, 'month' => $m]) }}"><i class="bi bi-file-earmark-excel text-success"></i> Excel</a>
-                    @else<span class="small text-muted">after attendance is approved</span>@endif</td>
+                    @else<span class="small text-muted">after attendance is approved</span>@endif
+                    @if($r['sheet'] && $c->wageRule)<div><a class="small" href="{{ route('attendance.extras', $r['sheet']) }}"><i class="bi bi-plus-slash-minus"></i> Extras &amp; recovery</a></div>@endif</td>
                   <td>@if($r['bill'])<a class="mono" href="{{ route('invoices.show', $r['bill']) }}">{{ $r['bill']->invoice_no }}</a> <span class="badge {{ $billState($r['bill']->status) }}">{{ \App\Models\Invoice::STATUSES[$r['bill']->status] ?? $r['bill']->status }}</span>
                     @else<span class="small text-muted">{{ $r['sheet']?->status === 'locked' ? 'not made yet' : '—' }}</span>@endif</td>
                   <td class="num">{{ $r['bill'] ? $rs($r['bill']->rounded_total) : '' }}</td>

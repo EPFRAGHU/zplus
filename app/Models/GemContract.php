@@ -75,6 +75,12 @@ class GemContract extends Model
         return $this->hasMany(TaxInvoice::class);
     }
 
+    /** Z Plus pay rule (owner, 9 Dec 2026); none = paid as before. */
+    public function wageRule(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(WageRule::class, 'gem_contract_id');
+    }
+
     public function isDaily(): bool
     {
         return $this->billing_type === 'daily';

@@ -8,6 +8,7 @@
       <p>Agency: <b class="text-body">{{ $sheet->project->contract->agency->name }}</b> · Client: <b class="text-body">{{ $sheet->project->contract->client->name }}</b>
         · PI: <b class="text-body">{{ $sheet->project->pi_name ?? '—' }}</b> · work order <span class="mono">{{ $sheet->project->contract->contract_no }}</span></p></div>
     <div class="wo-actions d-flex gap-2 flex-wrap align-items-center">
+    @if($sheet->project->contract->wageRule)@can('billing')<a class="btn wo-btn-blue" href="{{ route('attendance.extras', $sheet) }}"><i class="bi bi-plus-slash-minus me-1"></i>Extras &amp; recovery</a>@endcan @endif
     <a class="btn wo-btn-pdf" href="{{ route('attendance.certificate', $sheet) }}" target="_blank"><i class="bi bi-printer me-1"></i>Print certificate for PI</a> <x-word-button :href="route('attendance.certificate', $sheet)" label="Certificate (Word)" />
     @if($locked)
       @can('view-bank-details')

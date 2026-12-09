@@ -26,7 +26,7 @@ class CrossAgencyWriteTest extends TestCase
     use RefreshDatabase;
 
     private const TABLES = ['agencies', 'clients', 'gem_contracts', 'projects', 'posts', 'employees', 'employee_documents',
-        'attendance_sheets', 'attendance_entries', 'invoices', 'invoice_lines', 'tax_invoices', 'users', 'project_user', 'project_incharges', 'signed_documents', 'sent_emails', 'monthly_papers', 'approvals', 'payment_receipts', 'payment_receipt_lines', 'post_replacements'];
+        'attendance_sheets', 'attendance_entries', 'invoices', 'invoice_lines', 'tax_invoices', 'users', 'project_user', 'project_incharges', 'signed_documents', 'sent_emails', 'monthly_papers', 'approvals', 'payment_receipts', 'payment_receipt_lines', 'post_replacements', 'wage_rules', 'wage_rule_posts', 'wage_extras'];
 
     private User $owner;
 
@@ -77,6 +77,11 @@ class CrossAgencyWriteTest extends TestCase
         $payment = \App\Models\PaymentReceipt::query()->create(['agency_id' => $agency->id, 'client_id' => $client->id, 'gem_contract_id' => $contract->id, 'mode' => 'neft',
             'utr_no' => "UTR{$code}", 'credit_date' => '2026-10-20', 'amount' => '100.00', 'status' => 'pending', 'entered_by' => $admin->id]);
         $payment->lines()->create(['agency_id' => $agency->id, 'invoice_id' => $invoice->id, 'bill_amount' => $invoice->rounded_total, 'taxable' => $invoice->taxable, 'received' => '100.00']);
+
+        // Z Plus pay rules (owner, 9 Dec 2026): each agency's work order has one, with a post bonus and an extra on the locked month
+        \App\Models\WageRule::query()->create(['agency_id' => $agency->id, 'gem_contract_id' => $contract->id, 'day_cap' => true, 'epf_base' => 'wages', 'extra_hour_rate' => '100']);
+        \App\Models\WageRulePost::query()->create(['agency_id' => $agency->id, 'post_id' => $post->id, 'bonus_monthly' => '1000']);
+        \App\Models\WageExtra::query()->create(['agency_id' => $agency->id, 'attendance_sheet_id' => $locked->id, 'employee_id' => $employee->id, 'extra_hours' => '5']);
 
         return compact('agency', 'client', 'contract', 'project', 'post', 'employee', 'document', 'open', 'locked', 'invoice', 'tax', 'admin', 'accounts', 'pi', 'incharge', 'paper', 'approval', 'payment');
     }
@@ -133,6 +138,9 @@ class CrossAgencyWriteTest extends TestCase
             'recalculate their bill' => fn () => $this->post("/invoices/{$o['invoice']->id}/recalculate"),
             'undo submit of their bill' => fn () => $this->post("/invoices/{$o['invoice']->id}/undo-submit", ['reason' => 'x', 'confirm' => 'UNDO']),
             'add their bill to a tax invoice' => fn () => $this->post("/invoices/{$o['invoice']->id}/add-to-tax-invoice"),
+            'change pay rules of their work order' => fn () => $this->put("/contracts/{$o['contract']->id}/pay-rules", ['day_cap' => '0', 'epf_base' => 'per_day', 'epf_per_day' => '1', 'posts' => [$o['post']->id => ['bonus_monthly' => '99999']]]),
+            'remove pay rules of their work order' => fn () => $this->delete("/contracts/{$o['contract']->id}/pay-rules"),
+            'enter extra hours / recovery on their month' => fn () => $this->put("/attendance/{$o['locked']->id}/extras", ['rows' => [$o['employee']->id => ['extra_hours' => '50', 'recovery' => '5000', 'recovery_reason' => 'x']]]),
             'undo submit of their tax invoice' => fn () => $this->post("/tax-invoices/{$o['tax']->id}/undo-submit", ['reason' => 'x', 'confirm' => 'UNDO']),
             'upload signed copy to their bill' => fn () => $this->post("/invoices/{$o['invoice']->id}/signed", ['signed' => $pdf()]),
             'upload signed copy to their tax invoice' => fn () => $this->post("/tax-invoices/{$o['tax']->id}/signed", ['signed' => $pdf()]),

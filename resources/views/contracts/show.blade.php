@@ -5,7 +5,7 @@
     <div class="me-auto"><h1>Work order <span class="mono">{{ $contract->contract_no }}</span> <span class="badge {{ $contract->contract_type === 'offline' ? 'text-bg-secondary' : 'text-bg-info' }} fs-6 align-middle">{{ $contract->typeLabel() }}</span> <x-status :value="$contract->status" /></h1>
       <p>Agency: <b class="text-body">{{ $contract->agency->name }}</b> · Client: <b class="text-body">{{ $contract->client->name }}</b>@if($contract->bid_no) · GeM bid <span class="mono">{{ $contract->bid_no }}</span>@endif</p></div>
     <div class="wo-actions d-flex gap-2 flex-wrap align-items-center">
-    @can('manage-masters')<a class="btn btn-outline-primary" href="#add-project"><i class="bi bi-plus-lg me-1"></i>Add project</a><a class="btn btn-outline-secondary" href="{{ route('contracts.edit', $contract) }}"><i class="bi bi-pencil me-1"></i>Edit work order</a>@endcan
+    @can('manage-masters')<a class="btn btn-outline-primary" href="#add-project"><i class="bi bi-plus-lg me-1"></i>Add project</a><a class="btn btn-outline-secondary" href="{{ route('contracts.edit', $contract) }}"><i class="bi bi-pencil me-1"></i>Edit work order</a>@endcan @can('billing')<a class="btn btn-outline-secondary" href="{{ route('contracts.pay-rule', $contract) }}"><i class="bi bi-sliders me-1"></i>Pay rules{{ $contract->wageRule ? '' : ' (none)' }}</a>@endcan
     @can('show-delete')<x-delete-button :action="route('contracts.destroy', $contract)" :small="false" label="Delete work order" :blocked="\App\Support\SafeDelete::contract($contract)" :confirm="'Delete work order '.$contract->contract_no.'? It has no projects or bills.'" />@endcan
     </div>
   </div>

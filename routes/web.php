@@ -131,6 +131,12 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::post('attendance/{sheet}/unlock', [AttendanceController::class, 'unlock'])->name('attendance.unlock');
     Route::post('attendance/{sheet}/reset', [AttendanceController::class, 'reset'])->name('attendance.reset');
     Route::get('attendance/{sheet}/salary-payouts', [AttendanceController::class, 'payouts'])->name('attendance.payouts');
+    // Z Plus pay rules per work order and monthly extras / recovery per project (owner, 9 Dec 2026)
+    Route::get('attendance/{sheet}/extras', [\App\Http\Controllers\WageExtraController::class, 'edit'])->name('attendance.extras');
+    Route::put('attendance/{sheet}/extras', [\App\Http\Controllers\WageExtraController::class, 'update'])->name('attendance.extras.update');
+    Route::get('contracts/{contract}/pay-rules', [\App\Http\Controllers\WageRuleController::class, 'edit'])->name('contracts.pay-rule');
+    Route::put('contracts/{contract}/pay-rules', [\App\Http\Controllers\WageRuleController::class, 'update'])->name('contracts.pay-rule.update');
+    Route::delete('contracts/{contract}/pay-rules', [\App\Http\Controllers\WageRuleController::class, 'destroy'])->name('contracts.pay-rule.destroy');
     Route::get('attendance/{sheet}/bank-letter', [AttendanceController::class, 'bankLetter'])->name('attendance.bank-letter');
     Route::get('bank-letters', [\App\Http\Controllers\BankLetterController::class, 'index'])->name('bank-letters.index');
     Route::get('bank-letters/pdf', [\App\Http\Controllers\BankLetterController::class, 'pdf'])->name('bank-letters.pdf');

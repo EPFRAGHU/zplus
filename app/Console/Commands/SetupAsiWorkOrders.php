@@ -76,6 +76,8 @@ class SetupAsiWorkOrders extends Command
                     ]);
                     $project = $contract->projects()->create(['name' => "ASI {$unit}, Bhubaneswar", 'code' => "ASI-{$unit}", 'location' => 'Bhubaneswar']);
                     $project->posts()->create(['designation' => 'Unskilled', 'sanctioned_qty' => $qty, 'shifts_per_day' => 1, 'rate' => $rate, 'man_day_rate' => true]);
+                    // Standard Z Plus pay rules: at most 26 / 27 days paid, EPF on wages (owner, 9 Dec 2026)
+                    \App\Models\WageRule::query()->create(['agency_id' => $agency->id, 'gem_contract_id' => $contract->id, 'day_cap' => true, 'epf_base' => 'wages', 'updated_by' => $user?->id]);
                     if ($apply) {
                         Activity::log('created', $contract, [], "ASI work order {$no} ({$unit}) added by zplus:setup-asi: project ASI-{$unit}, {$qty} Unskilled at ₹{$rate}/day", $user, section: 'Work orders');
                     }

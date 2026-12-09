@@ -57,7 +57,8 @@ class WageRegisterController extends Controller
         $text(1, 2, 'Name of Establishment: '.$f['agency']->name.' · Wages for the month of '.$f['month']->format('F-Y'));
         $ws->getStyle('A1')->getFont()->setBold(true)->setSize(13);
         $head = ['Sl', 'Contract no.', 'Project', 'Emp ID', 'Name of the employee', 'Designation', 'Minimum rate', 'Rate paid (basic)', 'D.A.', 'Attendance (days)',
-            'Overtime worked', 'Gross wages payable', 'Employee EPF', 'ESIC', 'Other deduction', 'Total deduction', 'Net wages paid', 'A/c number', 'Bank', 'Remarks'];
+            'Extra hours worked', 'Extra hours wages', 'Bonus', 'Allowance', 'Gross wages payable', 'Employee EPF', 'ESIC', 'Other deduction (TDS)', 'Recovery', 'Total deduction', 'Net wages paid',
+            'A/c number', 'Bank', 'Remarks'];
         foreach ($head as $i => $h) {
             $text($i + 1, 4, $h);
         }
@@ -82,11 +83,12 @@ class WageRegisterController extends Controller
                     $money(9, $r, $row['da']);
                     $ws->setCellValue([10, $r], (float) $row['days']);
                     $ws->setCellValue([11, $r], (float) $row['ot_units']);
-                    foreach (['gross', 'epf', 'esic', 'other', 'deductions', 'net'] as $i => $k) {
+                    foreach (['overtime', 'bonus', 'allowance', 'gross', 'epf', 'esic', 'other', 'recovery', 'deductions', 'net'] as $i => $k) {
                         $money(12 + $i, $r, $row[$k]);
                     }
-                    $text(18, $r, $full ? (string) $e->account_number : (string) $e->maskedAccount());
-                    $text(19, $r, (string) $e->bank_name);
+                    $text(22, $r, $full ? (string) $e->account_number : (string) $e->maskedAccount());
+                    $text(23, $r, (string) $e->bank_name);
+                    $text(24, $r, $row['recovery'] ? 'Recovery: '.$row['recovery_reason'] : '');
                     $r++;
                 }
             }
@@ -94,12 +96,12 @@ class WageRegisterController extends Controller
         $text(5, $r, 'Total ('.$data['people'].' employees)');
         $money(8, $r, $data['total']['basic']);
         $ws->setCellValue([10, $r], $data['total']['days']);
-        foreach (['gross', 'epf', 'esic', 'other', 'deductions', 'net'] as $i => $k) {
+        foreach (['overtime', 'bonus', 'allowance', 'gross', 'epf', 'esic', 'other', 'recovery', 'deductions', 'net'] as $i => $k) {
             $money(12 + $i, $r, $data['total'][$k]);
         }
         $ws->getStyle("A{$r}:{$last}{$r}")->getFont()->setBold(true);
         $ws->getStyle("G5:I{$r}")->getNumberFormat()->setFormatCode('#,##0.00');
-        $ws->getStyle("L5:Q{$r}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $ws->getStyle("L5:U{$r}")->getNumberFormat()->setFormatCode('#,##0.00');
         foreach (range(1, count($head)) as $i) {
             $ws->getColumnDimensionByColumn($i)->setAutoSize(true);
         }

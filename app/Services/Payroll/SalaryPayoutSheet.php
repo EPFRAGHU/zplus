@@ -19,13 +19,19 @@ use Illuminate\Support\Collection;
  * and, when TDS is switched on for the employee (on by default; owner, 17 Nov 2026):
  *   TDS 2%     on earned wages, rounded to the nearest rupee
  * Net pay = earned − EPF − ESIC − TDS.
+ * Work orders with a Z Plus pay rule are worked out by ZplusPay instead (same keys, plus bonus, allowance, recovery …).
  */
 final class SalaryPayoutSheet
 {
     /** @return Collection<int, array{entry: mixed, employee: mixed, paid_days: string, rate: string, earned: int, epf: int, esic: int, net: int}> amounts in paise */
     public function lines(AttendanceSheet $sheet): Collection
     {
-        $sheet->loadMissing('entries.employee.post', 'project.contract');
+        $sheet->loadMissing('entries.employee.post', 'project.contract.wageRule');
+        // Z Plus work orders with a pay rule (ASI, CPWD, CRPF, OCC, TBPM …; owner, 9 Dec 2026): day cap, extra hours,
+        // bonus, allowance and recovery. Without a rule nothing changes.
+        if ($rule = $sheet->project->contract->wageRule) {
+            return app(ZplusPay::class)->lines($sheet, $rule);
+        }
         $daily = $sheet->project->contract->isDaily();
         $days = $sheet->month->daysInMonth;
 
