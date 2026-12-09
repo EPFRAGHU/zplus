@@ -228,6 +228,17 @@ class TaxInvoiceController extends Controller
         return \App\Support\Documents\Document::respond('pdf.tax-invoice', $this->pdfData($taxInvoice), 'tax-invoice-'.str_replace('/', '-', $taxInvoice->number).'.pdf');
     }
 
+    /** Tax invoice as an Excel file (owner, 9 Dec 2026): same rows and figures as the PDF. Admin / Accounts. */
+    public function excel(TaxInvoice $taxInvoice): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        \Illuminate\Support\Facades\Gate::authorize('billing');
+        $book = \App\Services\Billing\InvoiceExcel::taxInvoice($taxInvoice);
+
+        return response()->streamDownload(fn () => (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save('php://output'),
+            \App\Services\Billing\InvoiceExcel::fileName($taxInvoice->number, 'tax-invoice'),
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
     /** Forwarding letter for the tax invoice (owner, 1 Dec 2026): the client's covering letter with the enclosed sub-bills listed. */
     public function forwardingLetter(TaxInvoice $taxInvoice): Response
     {

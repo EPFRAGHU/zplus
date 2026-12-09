@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.104.0 (2026-12-09): Tax invoice and direct bill as Excel
+
+- Green "Tax invoice (Excel)" button on every tax invoice page (SWACHHA and Z Plus, regular bills made from sub-bills) and "Bill (Excel)" on the new direct bills of Z Plus work orders: the same invoice as the PDF in an Excel sheet - agency heading, invoice no / reference / date, contract, FROM / TO, posts (manpower, days, rate, amount), EPF / ESI / service charge / CPOH lines and lines added by hand, GST, grand total, rounding off, words, bank details and signature
+- Amounts are numbers with 2 decimals in Indian grouping (1,46,561.43), each one the bill's own exact figure, so the sheet agrees with the PDF to the paisa. Admin / Accounts logins; downloads are recorded in the Activity log. No database change
+
 ## 2.103.0 (2026-12-09): Direct bills for Z Plus clients: one bill = the tax invoice, live, with Add line
 
 - Work orders with pay rules (ASI, TBPM, CPWD BBSR, CPWD Berhampur, CRPF, OCC, BJB College, Khurda Cook) now get one direct bill a month: the bill is the tax invoice, no sub-bill and no separate tax invoice. Made when the month's attendance is approved, numbered from the agency's series (ZP/26-27/…, editable) with the client's reference (e.g. ZP/CPWD/BBSR/…)

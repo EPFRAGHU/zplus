@@ -115,6 +115,32 @@ class DirectBillTest extends TestCase
         $this->assertSame('ZP/CPWD/BBSR/'.(int) substr($bill->invoice_no, -3), $bill->ref_no);
     }
 
+    /** Owner, 9 Dec 2026: the direct bill as an Excel file, same rows as the PDF incl. lines added by hand. */
+    public function test_direct_bill_excel(): void
+    {
+        $sheet = $this->month('918', ['26.0'], 'cpwd_bbsr', ['esic_applicable' => false]);
+        $bill = $this->bill($sheet);
+        $this->actingAs($this->admin)->post(route('invoices.extra-lines.store', $bill), ['description' => 'Uniform washing', 'quantity' => '2', 'rate' => '150.50'])->assertRedirect();
+        $bill->refresh();
+
+        $this->get(route('invoices.show', $bill))->assertOk()->assertSee('Bill (Excel)');
+        $res = $this->get(route('invoices.excel', $bill))->assertOk();
+        $file = tempnam(sys_get_temp_dir(), 'db').'.xlsx';
+        file_put_contents($file, $res->streamedContent());
+        $cells = collect(\PhpOffice\PhpSpreadsheet\IOFactory::load($file)->getActiveSheet()->toArray(null, false, false))->flatten()->filter(fn ($v) => $v !== null && $v !== '')->values();
+        @unlink($file);
+        $this->assertTrue($cells->contains('Invoice No: '.$bill->invoice_no));
+        $this->assertTrue($cells->contains('Ref No: '.$bill->ref_no));
+        $this->assertTrue($cells->contains('CPOH @ 7.5% on sub-total'));
+        $this->assertTrue($cells->contains(fn ($v) => is_string($v) && str_starts_with($v, 'Uniform washing')));
+        $this->assertTrue($cells->contains((float) $bill->total));
+        $this->assertTrue($cells->contains((float) $bill->rounded_total));
+
+        // a regular sub-bill has no Excel here (its tax invoice has)
+        $bill->forceFill(['direct' => false])->save();
+        $this->get(route('invoices.excel', $bill))->assertNotFound();
+    }
+
     public function test_cpwd_berhampur_epf_on_fixed_15000_and_esi_fixed_1200(): void
     {
         $sheet = $this->month('781', ['26.0', '26.0'], 'cpwd_berhampur');

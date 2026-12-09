@@ -153,6 +153,33 @@ class TaxInvoiceTest extends TestCase
         $this->delete("/tax-invoices/{$tax->id}")->assertSessionHasErrors('tax');                  // not a draft any more
     }
 
+    /** Owner, 9 Dec 2026: the tax invoice as an Excel file, same figures as the PDF; Admin / Accounts only. */
+    public function test_tax_invoice_excel_has_the_pdf_figures(): void
+    {
+        [$client, $bills, $user] = $this->twoSubBills();   // $client: the work order
+        $tax = app(TaxInvoiceBuilder::class)->create($client, CarbonImmutable::parse('2026-10-01'), collect($bills)->pluck('id')->all(), $user);
+
+        $this->actingAs($user)->get("/tax-invoices/{$tax->id}")->assertOk()->assertSee('Tax invoice (Excel)');
+        $res = $this->get("/tax-invoices/{$tax->id}/excel")->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $file = tempnam(sys_get_temp_dir(), 'ti').'.xlsx';
+        file_put_contents($file, $res->streamedContent());
+        $ws = \PhpOffice\PhpSpreadsheet\IOFactory::load($file)->getActiveSheet();
+        @unlink($file);
+        $cells = collect($ws->toArray(null, false, false))->flatten()->filter(fn ($v) => $v !== null && $v !== '')->values();
+        $this->assertTrue($cells->contains('TAX INVOICE'));
+        $this->assertTrue($cells->contains('Invoice No: ZP/001/26-27'));
+        $this->assertTrue($cells->contains('PTS-III'));
+        $this->assertTrue($cells->contains('GRAND TOTAL'));
+        $this->assertTrue($cells->contains(124204.6));    // total before GST, a number
+        $this->assertTrue($cells->contains(11178.41));    // CGST
+        $this->assertTrue($cells->contains(146561.43));   // grand total
+        $this->assertTrue($cells->contains(146561));      // rounding off
+        $this->assertTrue($cells->contains(fn ($v) => is_string($v) && str_contains($v, 'One Lakh Forty Six Thousand Five Hundred Sixty One')));
+
+        $this->actingAs(User::factory()->create(['role' => 'supervisor']))->get("/tax-invoices/{$tax->id}/excel")->assertForbidden();
+    }
+
     public function test_supervisor_cannot_make_tax_invoices(): void
     {
         [$client, $bills] = $this->twoSubBills();

@@ -185,6 +185,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::post('invoices-recalculate-outdated', [InvoiceController::class, 'recalculateOutdated'])->name('invoices.recalculate-outdated');
     Route::delete('invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
     Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
+    Route::get('invoices/{invoice}/excel', [InvoiceController::class, 'excel'])->name('invoices.excel');
     Route::get('invoices/{invoice}/covering-letter', [InvoiceController::class, 'coveringLetter'])->name('invoices.covering-letter');
     // Direct bills of Z Plus work orders with pay rules (owner, 9 Dec 2026): lines added by hand, period and reference.
     Route::post('invoices/{invoice}/extra-lines', [\App\Http\Controllers\DirectBillController::class, 'storeLine'])->name('invoices.extra-lines.store');
@@ -236,6 +237,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::post('tax-invoices/{taxInvoice}/recalculate', [TaxInvoiceController::class, 'recalculate'])->name('tax-invoices.recalculate');
     Route::delete('tax-invoices/{taxInvoice}', [TaxInvoiceController::class, 'destroy'])->name('tax-invoices.destroy');
     Route::get('tax-invoices/{taxInvoice}/pdf', [TaxInvoiceController::class, 'pdf'])->name('tax-invoices.pdf');
+    Route::get('tax-invoices/{taxInvoice}/excel', [TaxInvoiceController::class, 'excel'])->name('tax-invoices.excel');
     Route::get('tax-invoices/{taxInvoice}/forwarding-letter', [TaxInvoiceController::class, 'forwardingLetter'])->name('tax-invoices.forwarding-letter');
 
     // Master data from Excel templates

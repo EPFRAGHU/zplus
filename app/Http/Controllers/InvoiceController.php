@@ -340,6 +340,18 @@ class InvoiceController extends Controller
         return \App\Support\Documents\Document::respond('pdf.covering-letter', self::pdfData($invoice), 'covering-letter-'.str_replace('/', '-', $invoice->invoice_no).'.pdf');
     }
 
+    /** Direct bill (= tax invoice) as an Excel file (owner, 9 Dec 2026): same rows and figures as the PDF. Admin / Accounts. */
+    public function excel(Invoice $invoice): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        \Illuminate\Support\Facades\Gate::authorize('billing');
+        abort_unless($invoice->direct, 404);
+        $book = \App\Services\Billing\InvoiceExcel::directBill($invoice);
+
+        return response()->streamDownload(fn () => (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save('php://output'),
+            \App\Services\Billing\InvoiceExcel::fileName($invoice->invoice_no, 'bill'),
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
     public static function pdfData(Invoice $invoice): array
     {
         $invoice->load('lines', 'project.incharge', 'contract.agency', 'contract.client');

@@ -27,6 +27,8 @@ class LogAccess
         'invoices.pdf' => ['downloaded', 'Sub-bill PDF'],
         'invoices.covering-letter' => ['downloaded', 'Covering letter'],
         'tax-invoices.pdf' => ['downloaded', 'Tax invoice PDF'],
+        'tax-invoices.excel' => ['downloaded', 'Tax invoice Excel'],
+        'invoices.excel' => ['downloaded', 'Bill (tax invoice) Excel'],
         'employees.appointment-letter' => ['downloaded', 'Appointment letter'],
         'documents.show' => ['downloaded', 'Employee document'],
         'master-import.template' => ['downloaded', 'Excel template'],

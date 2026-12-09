@@ -17,6 +17,7 @@
         <br><span class="small">Direct bill: this bill is the tax invoice itself; there is no sub-bill or separate tax invoice for this work order.</span></p></div>
     <div class="wo-actions d-flex gap-2 flex-wrap align-items-center">
       <a class="btn wo-btn-pdf" href="{{ route('invoices.pdf', $invoice) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Bill PDF</a> <x-word-button :href="route('invoices.pdf', $invoice)" label="Bill (Word)" />
+      @can('billing')<a class="btn wo-btn-excel" href="{{ route('invoices.excel', $invoice) }}"><i class="bi bi-file-earmark-excel me-1"></i>Bill (Excel)</a>@endcan
       <a class="btn wo-btn-pdf" href="{{ route('invoices.covering-letter', $invoice) }}" target="_blank"><i class="bi bi-envelope-paper me-1"></i>Covering letter</a> <x-word-button :href="route('invoices.covering-letter', $invoice)" label="Covering letter (Word)" />
       <a class="btn wo-btn-blue" href="{{ route('wage-register.show', ['contract' => $contract->id, 'month' => $invoice->month->format('Y-m')]) }}"><i class="bi bi-journal-text me-1"></i>Register of wages</a>
       @can('show-delete-unpaid')@if(! in_array($invoice->status, ['draft', 'paid'], true))<x-delete-button :action="route('invoices.destroy', $invoice)" :small="false" label="Delete bill" :reason="true" :confirm="'Delete '.$invoice->status.' bill '.$invoice->invoice_no.'? The attendance stays locked.'" />@endif @endcan
