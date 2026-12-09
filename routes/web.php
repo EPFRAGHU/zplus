@@ -210,6 +210,9 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::get('statutory', [\App\Http\Controllers\StatutoryReportController::class, 'show'])->name('statutory.show');
     Route::get('statutory/{kind}/pdf', [\App\Http\Controllers\StatutoryReportController::class, 'pdf'])->whereIn('kind', ['epf', 'esic', 'tds'])->name('statutory.pdf');
     Route::get('statutory/{kind}/excel', [\App\Http\Controllers\StatutoryReportController::class, 'excel'])->whereIn('kind', ['epf', 'esic', 'tds'])->name('statutory.excel');
+    Route::get('wage-register', [\App\Http\Controllers\WageRegisterController::class, 'show'])->name('wage-register.show');
+    Route::get('wage-register/pdf', [\App\Http\Controllers\WageRegisterController::class, 'pdf'])->name('wage-register.pdf');
+    Route::get('wage-register/excel', [\App\Http\Controllers\WageRegisterController::class, 'excel'])->name('wage-register.excel');
 
     // Tax invoices (combine a client's sub-bills for a month)
     Route::get('tax-invoices', [TaxInvoiceController::class, 'index'])->name('tax-invoices.index');

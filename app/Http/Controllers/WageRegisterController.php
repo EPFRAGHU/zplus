@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Agency;
+use App\Models\AttendanceSheet;
+use App\Models\GemContract;
+use App\Models\Project;
+use App\Services\Reports\WageRegister;
+use App\Support\Activity\Activity;
+use App\Support\Agency\AgencyContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Register of Wages, Form X (owner, 9 Dec 2026): agency + month + work order / project, page, PDF / Word (one page per
+ * work order, landscape) and Excel. Locked months only; read only. Full bank account numbers only for logins that may
+ * see bank details (Admin / Accounts), as on the payout sheet; others see ••••last4.
+ */
+class WageRegisterController extends Controller
+{
+    public function show(Request $request, WageRegister $register): View
+    {
+        Gate::authorize('billing');
+        $f = $this->filters($request);
+        $data = $f['agency'] ? $register->build($f['agency'], $f['month'], $f['contract']?->id, $f['project']?->id) : null;
+
+        return view('reports.wage-register', $f + ['data' => $data]);
+    }
+
+    public function pdf(Request $request, WageRegister $register): Response
+    {
+        Gate::authorize('billing');
+        [$f, $data] = $this->data($request, $register, 'PDF');
+
+        return \App\Support\Documents\Document::respond('pdf.wage-register', $f + ['data' => $data, 'fullAccounts' => Gate::allows('view-bank-details')],
+            $this->fileName($f).'.pdf', 'landscape');
+    }
+
+    public function excel(Request $request, WageRegister $register): StreamedResponse
+    {
+        Gate::authorize('billing');
+        [$f, $data] = $this->data($request, $register, 'Excel');
+        $full = Gate::allows('view-bank-details');
+
+        $book = new Spreadsheet;
+        $ws = $book->getActiveSheet()->setTitle('Wages '.$f['month']->format('M Y'));
+        $text = fn (int $c, int $r, $v) => $ws->setCellValueExplicit([$c, $r], (string) $v, DataType::TYPE_STRING);   // never a formula
+        $text(1, 1, 'REGISTER OF WAGES (Form X, Rule 26(1) of the Central Minimum Wages Rules 1950)');
+        $text(1, 2, 'Name of Establishment: '.$f['agency']->name.' · Wages for the month of '.$f['month']->format('F-Y'));
+        $ws->getStyle('A1')->getFont()->setBold(true)->setSize(13);
+        $head = ['Sl', 'Contract no.', 'Project', 'Emp ID', 'Name of the employee', 'Designation', 'Minimum rate', 'Rate paid (basic)', 'D.A.', 'Attendance (days)',
+            'Overtime worked', 'Gross wages payable', 'Employee EPF', 'ESIC', 'Other deduction', 'Total deduction', 'Net wages paid', 'A/c number', 'Bank', 'Remarks'];
+        foreach ($head as $i => $h) {
+            $text($i + 1, 4, $h);
+        }
+        $last = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($head));
+        $ws->getStyle("A4:{$last}4")->getFont()->setBold(true);
+        $ws->getStyle("A4:{$last}4")->getFill()->setFillType('solid')->getStartColor()->setRGB('DCE6F5');
+        $money = fn (int $c, int $r, int $paise) => $ws->setCellValueExplicit([$c, $r], $paise / 100, DataType::TYPE_NUMERIC);
+        $r = 5;
+        $sl = 0;
+        foreach ($data['groups'] as $g) {
+            foreach ($g['projects'] as $p) {
+                foreach ($p['rows'] as $row) {
+                    $e = $row['employee'];
+                    $ws->setCellValue([1, $r], ++$sl);
+                    $text(2, $r, $g['contract']->contract_no);
+                    $text(3, $r, $p['project']->code);
+                    $text(4, $r, $e->emp_code);
+                    $text(5, $r, $e->name);
+                    $text(6, $r, $row['post']);
+                    $ws->setCellValueExplicit([7, $r], (float) $row['min_rate'], DataType::TYPE_NUMERIC);
+                    $money(8, $r, $row['basic']);
+                    $money(9, $r, $row['da']);
+                    $ws->setCellValue([10, $r], (float) $row['days']);
+                    $ws->setCellValue([11, $r], (float) $row['ot_units']);
+                    foreach (['gross', 'epf', 'esic', 'other', 'deductions', 'net'] as $i => $k) {
+                        $money(12 + $i, $r, $row[$k]);
+                    }
+                    $text(18, $r, $full ? (string) $e->account_number : (string) $e->maskedAccount());
+                    $text(19, $r, (string) $e->bank_name);
+                    $r++;
+                }
+            }
+        }
+        $text(5, $r, 'Total ('.$data['people'].' employees)');
+        $money(8, $r, $data['total']['basic']);
+        $ws->setCellValue([10, $r], $data['total']['days']);
+        foreach (['gross', 'epf', 'esic', 'other', 'deductions', 'net'] as $i => $k) {
+            $money(12 + $i, $r, $data['total'][$k]);
+        }
+        $ws->getStyle("A{$r}:{$last}{$r}")->getFont()->setBold(true);
+        $ws->getStyle("G5:I{$r}")->getNumberFormat()->setFormatCode('#,##0.00');
+        $ws->getStyle("L5:Q{$r}")->getNumberFormat()->setFormatCode('#,##0.00');
+        foreach (range(1, count($head)) as $i) {
+            $ws->getColumnDimensionByColumn($i)->setAutoSize(true);
+        }
+
+        return response()->streamDownload(function () use ($book) {
+            (new Xlsx($book))->save('php://output');
+        }, $this->fileName($f).'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    /** @return array{0: array, 1: array} */
+    private function data(Request $request, WageRegister $register, string $format): array
+    {
+        $f = $this->filters($request);
+        abort_unless($f['agency'], 404);
+        $data = $register->build($f['agency'], $f['month'], $f['contract']?->id, $f['project']?->id);
+        abort_if($data['people'] === 0, 404, 'No locked attendance for this choice.');
+        Activity::log('downloaded', $f['contract'] ?? $f['agency'], [], 'Register of wages '.$f['month']->format('F Y').' ('.$format.')', section: 'Payroll',
+            label: ($f['contract']?->contract_no ?? $f['agency']->code).' '.$f['month']->format('M Y'));
+
+        return [$f, $data];
+    }
+
+    /** Agency (working company), month (default the working month), work order and project of that agency. */
+    private function filters(Request $request): array
+    {
+        $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month'))
+            ? CarbonImmutable::createFromFormat('!Y-m', $request->input('month'))->startOfMonth()
+            : \App\Support\WorkingMonth::current();
+        $agencies = Agency::query()->orderBy('name')->get();
+        $agencyId = AgencyContext::id() ?? ($request->integer('agency') ?: $agencies->first()?->id);
+        $agency = $agencyId ? $agencies->firstWhere('id', $agencyId) ?? abort(404) : null;
+        $contract = $request->integer('contract') ? GemContract::query()->where('agency_id', $agency?->id)->findOrFail($request->integer('contract')) : null;
+        $project = $contract && $request->integer('project') ? Project::query()->where('gem_contract_id', $contract->id)->findOrFail($request->integer('project')) : null;
+
+        $locked = AttendanceSheet::query()->where('status', 'locked')->where('month', $month->toDateString())->select('project_id');
+        $contracts = $agency ? GemContract::query()->with('client:id,name')->where('agency_id', $agency->id)->whereHas('projects', fn ($q) => $q->whereIn('id', $locked))->orderBy('contract_no')->get() : collect();
+        $projects = $contract ? Project::query()->where('gem_contract_id', $contract->id)->whereIn('id', $locked)->orderBy('code')->get() : collect();
+
+        return ['month' => $month, 'agency' => $agency, 'agencies' => $agencies, 'contract' => $contract, 'project' => $project,
+            'contracts' => $contracts, 'projects' => $projects, 'canPickAgency' => AgencyContext::id() === null && $agencies->count() > 1];
+    }
+
+    private function fileName(array $f): string
+    {
+        $name = 'register-of-wages-'.$f['agency']->code.'-'.$f['month']->format('Y-m').($f['contract'] ? '-'.$f['contract']->contract_no : '').($f['project'] ? '-'.$f['project']->code : '');
+
+        return trim(preg_replace('/[^A-Za-z0-9._-]+/', '-', $name), '-');
+    }
+}

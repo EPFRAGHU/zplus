@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.100.0 (2026-12-09): ASI work orders and Register of wages (Form X)
+
+- New page Operations → Register of wages: agency + month + work order / project, one row per employee from approved (locked) attendance, in the owner's Form X layout (Rule 26(1), Central Minimum Wages Rules 1950): minimum rate, basic, D.A., days, overtime, gross, employee EPF, ESIC, other deduction (TDS), total deduction, net paid, A/c number, bank. PDF / Word (one page per work order, landscape, signed M/S Z PLUS SURAKHYA SEVA / Managing Partner) and Excel. Figures are the salary payout sheet's, so the register, payout sheet and bank letter agree. Full account numbers only for Admin / Accounts logins. Read only, no database change
+- Set-up command for the 7 ASI (Archaeological Survey of India, Bhubaneswar) GeM orders of Z Plus: `php artisan zplus:setup-asi` shows what it would add, `--apply` saves it - client ASI, 7 work orders US-I to US-VII (daily billing, SAC 998514, service charge 3.85% incl. GST, GST 18%, EPF 13%, ESIC 3.25%), one project each (ASI-US-I …) with an Unskilled post (US-I 2 at ₹556/day; US-II to US-VII 1/1/2/3/3/2 at ₹483/day). Work orders already there are left as they are. Bid number left blank (GeM direct orders); staff to be added on the posts
+- Not yet: the 26 / 27 day limit, overtime and bonus, and the new ASI tax invoice - coming next
+
 ## 2.99.4 (2026-12-08): Paid / pending columns lined up
 
 - Payments → Paid / pending: every client block now uses the same fixed column widths, so Sub-bill no., Work order, Month, Bill date, Tax invoice, the three amounts, Status and Enter payment stand in one straight column down the whole page. Amounts right-aligned with even digits; long sub-bill or work order numbers show in full when you hold the mouse over them. Display only

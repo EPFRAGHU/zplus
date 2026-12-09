@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Services\Reports;
+
+use App\Models\Agency;
+use App\Models\AttendanceSheet;
+use App\Services\Payroll\SalaryPayoutSheet;
+use Carbon\CarbonImmutable;
+
+/**
+ * Register of Wages, Form X, Rule 26(1) of the Central Minimum Wages Rules 1950 (owner, 9 Dec 2026, first for the
+ * Z Plus ASI work orders): one page per work order and month, one row per employee, from the locked (approved)
+ * attendance. The figures are those of the salary payout sheet and bank letter (SalaryPayoutSheet), so the register,
+ * the payout and the bank transfer always agree: gross in whole rupees, employee EPF 12% and ESIC 0.75% (when switched
+ * on for the employee), TDS (if on) under "Other deduction", net paid. Overtime is not entered in the app yet (0). Read only.
+ */
+final class WageRegister
+{
+    /** Money columns, amounts in paise. */
+    public const SUMS = ['basic', 'da', 'overtime', 'gross', 'epf', 'esic', 'other', 'deductions', 'net'];
+
+    public function __construct(private readonly SalaryPayoutSheet $payouts) {}
+
+    /**
+     * @return array{groups: list<array{contract: mixed, projects: list<array{project: mixed, sheet: mixed, rows: list<array>, total: array}>, total: array}>,
+     *               total: array, people: int, sheets: int}
+     */
+    public function build(Agency $agency, CarbonImmutable $month, ?int $contractId = null, ?int $projectId = null): array
+    {
+        $sheets = AttendanceSheet::query()->where('status', 'locked')->where('month', $month->toDateString())
+            ->whereHas('project.contract', fn ($q) => $q->where('agency_id', $agency->id)->when($contractId, fn ($c, $id) => $c->whereKey($id)))
+            ->when($projectId, fn ($q, $id) => $q->where('project_id', $id))
+            ->with('entries.employee.post', 'project.contract.client')->get()
+            ->sortBy(fn ($s) => $s->project->contract->contract_no.'|'.$s->project->code)->values();
+
+        $groups = [];
+        $total = $this->zero();
+        $people = 0;
+        foreach ($sheets as $sheet) {
+            $contract = $sheet->project->contract;
+            $rows = [];
+            foreach ($this->payouts->lines($sheet) as $l) {
+                $e = $l['employee'];
+                $rows[] = [
+                    'employee' => $e, 'post' => $e->post?->designation, 'min_rate' => (string) ($e->post?->rate ?? $l['rate']), 'rate' => (string) $l['rate'],
+                    'days' => $l['paid_days'], 'ot_units' => '0',
+                    'basic' => $l['earned'], 'da' => 0, 'overtime' => 0, 'gross' => $l['earned'],
+                    'epf' => $l['epf'], 'esic' => $l['esic'], 'other' => $l['tds'], 'deductions' => $l['epf'] + $l['esic'] + $l['tds'], 'net' => $l['net'],
+                ];
+            }
+            if ($rows === []) {
+                continue;
+            }
+            $sub = $this->sum($rows);
+            $groups[$contract->id] ??= ['contract' => $contract, 'projects' => [], 'total' => $this->zero()];
+            $groups[$contract->id]['projects'][] = ['project' => $sheet->project, 'sheet' => $sheet, 'rows' => $rows, 'total' => $sub];
+            $groups[$contract->id]['total'] = $this->add($groups[$contract->id]['total'], $sub);
+            $total = $this->add($total, $sub);
+            $people += count($rows);
+        }
+
+        return ['groups' => array_values($groups), 'total' => $total, 'people' => $people, 'sheets' => $sheets->count()];
+    }
+
+    private function zero(): array
+    {
+        return array_fill_keys(self::SUMS, 0) + ['count' => 0, 'days' => 0.0];
+    }
+
+    private function sum(array $rows): array
+    {
+        $t = $this->zero();
+        foreach ($rows as $r) {
+            foreach (self::SUMS as $k) {
+                $t[$k] += $r[$k];
+            }
+            $t['days'] += (float) $r['days'];
+            $t['count']++;
+        }
+
+        return $t;
+    }
+
+    private function add(array $a, array $b): array
+    {
+        foreach ($b as $k => $v) {
+            $a[$k] = ($a[$k] ?? 0) + $v;
+        }
+
+        return $a;
+    }
+}
