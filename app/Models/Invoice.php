@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['agency_id', 'invoice_no', 'gem_contract_id', 'project_id', 'attendance_sheet_id', 'month', 'invoice_date', 'billing_type',
     'service_charge_percent', 'service_charge_includes_gst', 'service_charge_on_wages', 'gst_percent', 'wages', 'epf', 'esic', 'subtotal', 'service_charge', 'taxable',
-    'cgst', 'sgst', 'igst', 'total', 'rounded_total', 'status', 'created_by', 'epf_ceiling'])]
+    'cgst', 'sgst', 'igst', 'total', 'rounded_total', 'status', 'created_by', 'epf_ceiling',
+    'direct', 'ref_no', 'period_from', 'period_to', 'bill_rows'])]
 class Invoice extends Model
 {
     use LogsActivity, ScopedToAgency;
@@ -49,7 +50,7 @@ class Invoice extends Model
     {
         $money = ['service_charge_includes_gst' => 'boolean', 'service_charge_on_wages' => 'boolean', 'number_set_by_hand' => 'boolean'] + array_fill_keys(['wages', 'epf', 'esic', 'subtotal', 'service_charge', 'taxable', 'cgst', 'sgst', 'igst', 'total', 'rounded_total'], 'decimal:2');
 
-        return $money + ['invoice_date' => 'date', 'approved_at' => 'datetime', 'paid_on' => 'date'];
+        return $money + ['invoice_date' => 'date', 'approved_at' => 'datetime', 'paid_on' => 'date', 'direct' => 'boolean', 'period_from' => 'date', 'period_to' => 'date', 'bill_rows' => 'array'];
     }
 
     public function contract(): BelongsTo
@@ -75,6 +76,12 @@ class Invoice extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(InvoiceLine::class);
+    }
+
+    /** Lines added by hand to a direct bill (owner, 9 Dec 2026). */
+    public function extraLines(): HasMany
+    {
+        return $this->hasMany(InvoiceExtraLine::class);
     }
 
     public function amountInWords(): string

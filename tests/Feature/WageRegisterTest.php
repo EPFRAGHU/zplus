@@ -121,7 +121,7 @@ class WageRegisterTest extends TestCase
 
         $this->actingAs($user)->get(route('client-desk.show'))->assertOk()->assertSee('Choose a client above')->assertSee('Archaeological Survey of India');
         $page = $this->get(route('client-desk.show', ['client' => $client, 'month' => '2026-10']))->assertOk()
-            ->assertSee('Client desk – Archaeological Survey of India')->assertSee('1 · Work order')->assertSee('3 · Register of wages')->assertSee('5 · Tax invoice &amp; payment', false)
+            ->assertSee('Client desk – Archaeological Survey of India')->assertSee('1 · Work order')->assertSee('3 · Register of wages')->assertSee('4 · Bill (= tax invoice)')->assertSee('5 · Payment')
             ->assertSee('ASI-US-I')->assertSee('ASI-US-VII')->assertSee('Approved')->assertSee('Not started – start')
             ->assertSee(route('wage-register.pdf', ['client' => $client, 'month' => '2026-10']));
         foreach (self::NOS as $no) {

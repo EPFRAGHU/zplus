@@ -1,0 +1,214 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\WageRuleController;
+use App\Models\Agency;
+use App\Models\AttendanceSheet;
+use App\Models\Employee;
+use App\Models\Invoice;
+use App\Models\Project;
+use App\Models\User;
+use App\Models\WageExtra;
+use App\Models\WageRule;
+use App\Models\WageRulePost;
+use App\Services\Attendance\AttendanceService;
+use App\Services\Billing\InvoiceGenerator;
+use App\Support\Agency\AgencyContext;
+use Carbon\CarbonImmutable;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * Owner, 9 Dec 2026: Z Plus direct bills (one bill = the tax invoice, no sub-bills), checked against the owner's own
+ * October 2026 bills: ASI US-II ₹18,473, CRPF ₹46,984, CPWD BBSR ₹38,693, CPWD Berhampur ₹55,335, Khurda Cook ₹2,21,080,
+ * TBPM Security ₹3,96,393; OCC's order (service charge 4% on wages, bonus and allowance after it); lines added by hand.
+ */
+class DirectBillTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    /** ASI US-I work order (from the set-up command) with one post at $rate, October 2026 locked, days set per person. */
+    private function month(string $rate, array $days, string $preset, array $staff = [], array $post = [], string $month = '2026-10-01'): AttendanceSheet
+    {
+        Storage::fake('local');
+        $this->seed(DemoSeeder::class);
+        $this->artisan('zplus:setup-asi', ['--apply' => true])->assertSuccessful();
+        $project = AgencyContext::unscoped(fn () => Project::query()->with('posts', 'contract')->where('code', 'ASI-US-I')->firstOrFail());
+        $project->posts->first()->update($post + ['rate' => $rate, 'sanctioned_qty' => count($days)]);
+        foreach (array_keys($days) as $i) {
+            Employee::query()->create($staff + ['name' => 'Worker '.str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT).' (sample)', 'emp_code' => Employee::nextCode(), 'agency_id' => $project->contract->agency_id,
+                'client_id' => $project->contract->client_id, 'post_id' => $project->posts->first()->id, 'joining_date' => '2026-01-01', 'status' => 'active',
+                'pf_applicable' => true, 'esic_applicable' => true, 'tds_applicable' => false, 'bank_name' => 'SBI', 'account_number' => '3000000000'.$i]);
+        }
+        $p = WageRuleController::PRESETS[$preset];
+        unset($p['label']);
+        AgencyContext::unscoped(fn () => WageRule::query()->where('gem_contract_id', $project->gem_contract_id)->firstOrFail())->update($p + [
+            'extra_hour_mode' => 'fixed', 'bill_sc_incl_gst' => false, 'bill_extras_after_sc' => false, 'bill_calendar_days' => false]);
+        $service = app(AttendanceService::class);
+        $this->admin = User::factory()->create(['role' => 'admin', 'is_super_admin' => true]);
+        $sheet = $service->open($project, CarbonImmutable::parse($month));
+        $service->lock($sheet, $this->admin, null);
+        $sheet = $sheet->fresh('entries.employee');
+        foreach ($sheet->entries->sortBy('employee.name')->values() as $i => $entry) {
+            $entry->update(['paid_days' => $days[$i]]);
+        }
+
+        return $sheet->fresh();
+    }
+
+    private function bill(AttendanceSheet $sheet): Invoice
+    {
+        return app(InvoiceGenerator::class)->generate($sheet->fresh(), $this->admin);
+    }
+
+    private function preset(string $name, array $over = []): array
+    {
+        return $over + WageRuleController::PRESETS[$name];
+    }
+
+    public function test_asi_us_ii_bill_matches_the_owners_sheet(): void
+    {
+        $sheet = $this->month('483', ['27.0'], 'asi');
+        $this->assertTrue(WageRuleController::PRESETS['asi']['bill_sc_incl_gst']);
+        $sheet->project->contract->wageRule->update(['bill_sc_incl_gst' => true]);
+        $bill = $this->bill($sheet);
+
+        $this->assertTrue($bill->direct);
+        $this->assertNull($bill->tax_invoice_id);
+        $this->assertSame(0, \App\Models\TaxInvoice::query()->count());   // no tax invoice: the bill is the tax invoice
+        $this->assertMatchesRegularExpression('#^ZP/26-27/\d{3}$#', $bill->invoice_no);
+        // 483 × 27 = 13,041; EPF 1,564.92 + EDLI 65.21 + admin 65.21 + ESI 423.83 = 15,160.16; SC 3.85% ÷ 1.18 = 494.63; GST; ₹18,472.66 → 18,473
+        $this->assertSame(['13041.00', '1695.33', '423.83', '15160.16', '494.63', '15654.79', '18472.66', '18473.00'],
+            [$bill->wages, $bill->epf, $bill->esic, $bill->subtotal, $bill->service_charge, $bill->taxable, $bill->total, $bill->rounded_total]);
+        $this->assertSame([['designation' => 'Unskilled', 'rate' => '483.00', 'daily' => true, 'qty' => 1, 'days' => '27', 'amount' => '13041.00']], $bill->bill_rows['posts']);
+        $this->assertSame(['2026-10-01', '2026-10-31'], [$bill->period_from->toDateString(), $bill->period_to->toDateString()]);
+    }
+
+    public function test_crpf_epf_on_days_times_500_bonus_and_period_28th_to_27th(): void
+    {
+        $sheet = $this->month('693', ['26.0', '10.0', '10.0'], 'crpf');
+        $sheet->project->contract->wageRule->update(['bill_sc_incl_gst' => true]);
+        $bill = $this->bill($sheet);
+        // 46 days: 31,878; EPF 12/0.5/0.5 of 23,000; ESI 1,036.04; bonus 46 × 57.72 = 2,655.12; ₹46,984.33 → 46,984
+        $this->assertSame(['31878.00', '2990.00', '1036.04', '38559.16', '46984.00'], [$bill->wages, $bill->epf, $bill->esic, $bill->subtotal, $bill->rounded_total]);
+        $this->assertSame(['2026-09-28', '2026-10-27'], [$bill->period_from->toDateString(), $bill->period_to->toDateString()]);
+        $this->assertStringStartsWith('ZP/', $bill->ref_no);
+        $this->assertStringEndsWith('/CRPF', $bill->ref_no);
+    }
+
+    public function test_cpwd_bbsr_extra_hours_cpoh_and_service_charge_3_26(): void
+    {
+        $sheet = $this->month('918', ['26.0'], 'cpwd_bbsr', ['esic_applicable' => false]);
+        WageExtra::query()->create(['agency_id' => $sheet->project->contract->agency_id, 'attendance_sheet_id' => $sheet->id,
+            'employee_id' => $sheet->entries->first()->employee_id, 'extra_hours' => '50']);
+        $bill = $this->bill($sheet);
+        // 23,868 + 50 × 114.75 = 29,605.50; CPOH 7.5% 2,220.41; SC 3.26% 965.14; total 32,791.05; GST; ₹38,693.44 → 38,693
+        $this->assertSame(['29605.50', '0.00', '0.00', '29605.50', '965.14', '32791.05', '38693.00'], [$bill->wages, $bill->epf, $bill->esic, $bill->subtotal, $bill->service_charge, $bill->taxable, $bill->rounded_total]);
+        $labels = array_column($bill->bill_rows['rows'], 'label');
+        $this->assertContains('Extra hours (50 hours × ₹114.75)', $labels);
+        $this->assertContains('CPOH @ 7.5% on sub-total', $labels);
+        $this->assertSame('ZP/CPWD/BBSR/'.(int) substr($bill->invoice_no, -3), $bill->ref_no);
+    }
+
+    public function test_cpwd_berhampur_epf_on_fixed_15000_and_esi_fixed_1200(): void
+    {
+        $sheet = $this->month('781', ['26.0', '26.0'], 'cpwd_berhampur');
+        $sheet->project->contract->wageRule->update(['bill_sc_incl_gst' => true]);
+        $bill = $this->bill($sheet);
+        // 40,612; EPF 12% of 30,000 = 3,600; ESI 1,200 fixed; 45,412; SC 1,481.66; ₹55,334.52 → 55,335
+        $this->assertSame(['40612.00', '3600.00', '1200.00', '45412.00', '1481.66', '55335.00'], [$bill->wages, $bill->epf, $bill->esic, $bill->subtotal, $bill->service_charge, $bill->rounded_total]);
+    }
+
+    public function test_khurda_cook_monthly_rate_and_plain_3_85_on_wages(): void
+    {
+        $sheet = $this->month('12000', array_fill(0, 13, '31.0'), 'monthly', [], ['man_day_rate' => false]);
+        $sheet->project->contract->update(['billing_type' => 'monthly']);
+        $bill = $this->bill($sheet);
+        // 13 × 12,000 = 1,56,000; ESI 5,070; EPF 13% 20,280; SC 3.85% of wages 6,006; 1,87,356; ₹2,21,080.08 → 2,21,080
+        $this->assertSame(['156000.00', '20280.00', '5070.00', '6006.00', '187356.00', '221080.00'], [$bill->wages, $bill->epf, $bill->esic, $bill->service_charge, $bill->taxable, $bill->rounded_total]);
+    }
+
+    public function test_tbpm_security_bills_every_day_for_the_sanctioned_posts(): void
+    {
+        $sheet = $this->month('528', ['26.0', '27.0'], 'tbpm_sg');
+        $sheet->project->posts->first()->update(['sanctioned_qty' => 17]);
+        $sheet->project->contract->wageRule->update(['bill_calendar_days' => true]);
+        $bill = $this->bill($sheet);
+        // 17 × 31 × 528 = 2,78,256; ESI 9,043.32; EPF 36,173.28; SC 3.85% of wages + EPF + ESI 12,453.70; ₹3,96,393.03 → 3,96,393
+        $this->assertSame(['278256.00', '36173.28', '9043.32', '12453.70', '335926.30', '396393.00'], [$bill->wages, $bill->epf, $bill->esic, $bill->service_charge, $bill->taxable, $bill->rounded_total]);
+        $this->assertSame([17, '527'], [$bill->bill_rows['posts'][0]['qty'], $bill->bill_rows['posts'][0]['days']]);
+    }
+
+    public function test_occ_service_charge_on_wages_then_bonus_and_allowance(): void
+    {
+        $sheet = $this->month('522', ['34.0', '25.0'], 'occ');
+        $sheet->project->contract->wageRule->update(['bill_extras_after_sc' => true]);
+        WageRulePost::query()->create(['agency_id' => $sheet->project->contract->agency_id, 'post_id' => $sheet->entries->first()->employee->post_id,
+            'bonus_monthly' => '1131', 'allowance_monthly' => '1000']);
+        $bill = $this->bill($sheet);
+        // wages 59 × 522 = 30,798 (double duty, no cap); SC 4% = 1,231.92; ESI 1,000.94; EPF 4,003.74; sub-total 35,802.68
+        // bonus 1,131 + 1,087.50 = 2,218.50 and allowance 1,000 + 961.54 = 1,961.54 added after the service charge (no SC on them)
+        $this->assertSame(['30798.00', '4003.74', '1000.94', '35802.68', '1231.92', '41214.63'], [$bill->wages, $bill->epf, $bill->esic, $bill->subtotal, $bill->service_charge, $bill->taxable]);
+        $labels = array_column($bill->bill_rows['rows'], 'label');
+        $this->assertLessThan(array_search('Bonus', $labels), array_search('Service charge @ 4% on wages', $labels));
+    }
+
+    public function test_lines_added_by_hand_period_and_who_may_change_them(): void
+    {
+        $sheet = $this->month('483', ['27.0'], 'asi');
+        $bill = $this->bill($sheet);
+        $before = (float) $bill->taxable;
+        $accounts = User::factory()->create(['role' => 'accounts']);
+
+        $this->actingAs($accounts)->get(route('invoices.show', $bill))->assertOk()->assertSee('Bill / Tax invoice')->assertSee('Add line')->assertDontSee('Add to tax invoice');
+        $this->post(route('invoices.extra-lines.store', $bill), ['description' => 'Uniform washing', 'quantity' => '2', 'rate' => '150.50'])->assertRedirect();
+        $bill->refresh();
+        $this->assertSame('301.00', $bill->extraLines->first()->amount);
+        $this->assertEqualsWithDelta($before + 301, (float) $bill->taxable, 0.001);
+        $this->assertEqualsWithDelta(((float) $bill->taxable) * 1.18, (float) $bill->total, 0.01);
+        $this->post(route('invoices.extra-lines.store', $bill), ['description' => 'Fixed', 'amount' => '-50'])->assertRedirect();
+        $this->assertEqualsWithDelta($before + 251, (float) $bill->fresh()->taxable, 0.001);
+        $this->post(route('invoices.extra-lines.store', $bill), ['description' => ''])->assertSessionHasErrors('description');
+        $this->delete(route('invoices.extra-lines.destroy', [$bill, $bill->extraLines->first()]))->assertRedirect();
+        $this->assertEqualsWithDelta($before - 50, (float) $bill->fresh()->taxable, 0.001);
+
+        $this->put(route('invoices.bill-details', $bill), ['period_from' => '2026-09-28', 'period_to' => '2026-10-27', 'ref_no' => 'ZP/ASI/9', 'invoice_date' => '2026-11-12'])->assertRedirect();
+        $bill->refresh();
+        $this->assertSame(['2026-09-28', '2026-10-27', 'ZP/ASI/9', '2026-11-12'], [$bill->period_from->toDateString(), $bill->period_to->toDateString(), $bill->ref_no, $bill->invoice_date->toDateString()]);
+        $this->put(route('invoices.bill-details', $bill), ['period_from' => '2026-10-27', 'period_to' => '2026-09-28'])->assertSessionHasErrors('period_to');
+
+        $pdf = $this->get(route('invoices.pdf', ['invoice' => $bill, 'format' => 'word']))->assertOk();
+        preg_match('/Content-Location: file:\/\/\/C:\/document\.htm\r\n\r\n(.+?)\r\n--/s', $pdf->getContent(), $m);
+        $html = base64_decode(preg_replace('/\s+/', '', $m[1]));
+        $this->assertStringContainsString('TAX INVOICE', $html);
+        $this->assertStringContainsString('28.09.2026 to 27.10.2026', $html);
+        $this->assertStringContainsString('ZP/ASI/9', $html);
+        $this->get(route('invoices.pdf', $bill))->assertOk()->assertHeader('content-type', 'application/pdf');
+
+        // a paid bill is not changed
+        $bill->update(['status' => 'paid']);
+        $this->post(route('invoices.extra-lines.store', $bill), ['description' => 'Late', 'amount' => '10'])->assertSessionHasErrors('invoice');
+
+        // other agency: not found
+        $other = Agency::query()->withoutGlobalScopes()->whereKeyNot($bill->agency_id)->firstOrFail();
+        $outsider = User::factory()->create(['role' => 'admin', 'agency_id' => $other->id]);
+        $this->actingAs($outsider)->post(route('invoices.extra-lines.store', $bill), ['description' => 'X', 'amount' => '1'])->assertNotFound();
+        $this->put(route('invoices.bill-details', $bill), ['period_from' => '2026-10-01', 'period_to' => '2026-10-31'])->assertNotFound();
+    }
+
+    public function test_recalculate_follows_changed_rules_and_keeps_the_number(): void
+    {
+        $sheet = $this->month('483', ['27.0'], 'asi');
+        $bill = $this->bill($sheet);
+        $number = $bill->invoice_no;
+        $sheet->project->contract->wageRule->update(['bill_sc_percent' => '4', 'bill_sc_base' => 'wages', 'bill_sc_incl_gst' => false]);
+        [$old, $new] = app(InvoiceGenerator::class)->recalculate($bill->fresh(), $this->admin);
+        $this->assertNotSame($old, $new);
+        $this->assertSame([$number, '521.64'], [$bill->fresh()->invoice_no, $bill->fresh()->service_charge]);   // 4% of 13,041
+    }
+}

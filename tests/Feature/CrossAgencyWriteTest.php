@@ -26,7 +26,7 @@ class CrossAgencyWriteTest extends TestCase
     use RefreshDatabase;
 
     private const TABLES = ['agencies', 'clients', 'gem_contracts', 'projects', 'posts', 'employees', 'employee_documents',
-        'attendance_sheets', 'attendance_entries', 'invoices', 'invoice_lines', 'tax_invoices', 'users', 'project_user', 'project_incharges', 'signed_documents', 'sent_emails', 'monthly_papers', 'approvals', 'payment_receipts', 'payment_receipt_lines', 'post_replacements', 'wage_rules', 'wage_rule_posts', 'wage_extras'];
+        'attendance_sheets', 'attendance_entries', 'invoices', 'invoice_lines', 'tax_invoices', 'users', 'project_user', 'project_incharges', 'signed_documents', 'sent_emails', 'monthly_papers', 'approvals', 'payment_receipts', 'payment_receipt_lines', 'post_replacements', 'wage_rules', 'wage_rule_posts', 'wage_extras', 'invoice_extra_lines'];
 
     private User $owner;
 
@@ -83,7 +83,14 @@ class CrossAgencyWriteTest extends TestCase
         \App\Models\WageRulePost::query()->create(['agency_id' => $agency->id, 'post_id' => $post->id, 'bonus_monthly' => '1000']);
         \App\Models\WageExtra::query()->create(['agency_id' => $agency->id, 'attendance_sheet_id' => $locked->id, 'employee_id' => $employee->id, 'extra_hours' => '5']);
 
-        return compact('agency', 'client', 'contract', 'project', 'post', 'employee', 'document', 'open', 'locked', 'invoice', 'tax', 'admin', 'accounts', 'pi', 'incharge', 'paper', 'approval', 'payment');
+        // Direct bill (owner, 9 Dec 2026): a bill that is the tax invoice, with a hand-added line
+        $july = $service->open($project, CarbonImmutable::parse('2026-07-01'));
+        $service->lock($july, $this->owner, null);
+        $direct = app(InvoiceGenerator::class)->generate($july->fresh(), $this->owner);
+        $direct->forceFill(['direct' => true])->save();
+        $extraLine = \App\Models\InvoiceExtraLine::query()->create(['agency_id' => $agency->id, 'invoice_id' => $direct->id, 'description' => 'Uniform', 'quantity' => '1', 'rate' => '100', 'amount' => '100']);
+
+        return compact('direct', 'extraLine', 'agency', 'client', 'contract', 'project', 'post', 'employee', 'document', 'open', 'locked', 'invoice', 'tax', 'admin', 'accounts', 'pi', 'incharge', 'paper', 'approval', 'payment');
     }
 
     private function fingerprint(): string
@@ -141,6 +148,10 @@ class CrossAgencyWriteTest extends TestCase
             'change pay rules of their work order' => fn () => $this->put("/contracts/{$o['contract']->id}/pay-rules", ['day_cap' => '0', 'epf_base' => 'per_day', 'epf_per_day' => '1', 'posts' => [$o['post']->id => ['bonus_monthly' => '99999']]]),
             'remove pay rules of their work order' => fn () => $this->delete("/contracts/{$o['contract']->id}/pay-rules"),
             'enter extra hours / recovery on their month' => fn () => $this->put("/attendance/{$o['locked']->id}/extras", ['rows' => [$o['employee']->id => ['extra_hours' => '50', 'recovery' => '5000', 'recovery_reason' => 'x']]]),
+            'add a line to their direct bill' => fn () => $this->post("/invoices/{$o['direct']->id}/extra-lines", ['description' => 'Hacked', 'quantity' => '1', 'rate' => '99999']),
+            'remove a line from their direct bill' => fn () => $this->delete("/invoices/{$o['direct']->id}/extra-lines/{$o['extraLine']->id}"),
+            'remove their line via my direct bill' => fn () => $this->delete("/invoices/{$this->mine['direct']->id}/extra-lines/{$o['extraLine']->id}"),
+            'change their direct bill details' => fn () => $this->put("/invoices/{$o['direct']->id}/bill-details", ['invoice_date' => '2026-12-01', 'period_from' => '2026-07-01', 'period_to' => '2026-07-31', 'ref_no' => 'HACK']),
             'undo submit of their tax invoice' => fn () => $this->post("/tax-invoices/{$o['tax']->id}/undo-submit", ['reason' => 'x', 'confirm' => 'UNDO']),
             'upload signed copy to their bill' => fn () => $this->post("/invoices/{$o['invoice']->id}/signed", ['signed' => $pdf()]),
             'upload signed copy to their tax invoice' => fn () => $this->post("/tax-invoices/{$o['tax']->id}/signed", ['signed' => $pdf()]),

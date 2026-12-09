@@ -87,8 +87,9 @@ final class MonthTracker
             in_array($bill->status, ['draft', 'approved'], true) => ['wait', 'Draft'],
             default => ['done', $bill->status === 'paid' ? 'Paid' : 'Submitted'],
         };
-        // 3 Tax invoice
-        $taxSt = match (true) {
+        // 3 Tax invoice (a direct bill of a Z Plus work order is its own tax invoice, owner 9 Dec 2026)
+        $direct = (bool) $bill?->direct;
+        $taxSt = $direct ? [$sub[0], $sub[1] !== '' ? 'Same as the bill' : ''] : match (true) {
             ! $tax => [$bill && $bill->status !== 'draft' ? 'wait' : 'none', $bill && $bill->status !== 'draft' ? 'Not made' : ''],
             $tax->status === 'draft' => ['wait', 'Draft'],
             default => ['done', $tax->status === 'paid' ? 'Paid' : 'Submitted'],
@@ -101,7 +102,7 @@ final class MonthTracker
         $pay = match (true) {
             $bill?->status === 'paid' => ['done', 'Paid'.($paidOn ? ' '.CarbonImmutable::parse($paidOn)->format('d M') : '')],
             (bool) $pending => ['wait', 'Entered · waiting for approval'],
-            $bill && $bill->status === 'submitted' && $tax && $tax->status !== 'draft' => [$days !== null && $days > self::PAYMENT_DAYS ? 'late' : 'wait',
+            $bill && $bill->status === 'submitted' && ($direct || ($tax && $tax->status !== 'draft')) => [$days !== null && $days > self::PAYMENT_DAYS ? 'late' : 'wait',
                 'Due'.($days !== null ? ' · '.$days.' day'.($days === 1 ? '' : 's') : '')],
             default => ['none', ''],
         };
@@ -113,14 +114,14 @@ final class MonthTracker
             $sheet->status === 'submitted' => $canApprove ? ['Approve', route('approvals.index')] : ['Open attendance', route('attendance.show', $sheet)],
             ! $bill => ['Make sub-bill', route('attendance.show', $sheet)],
             in_array($bill->status, ['draft', 'approved'], true) => ['Submit bill', route('invoices.show', $bill)],
-            ! $tax => ['Make tax invoice', route('tax-invoices.index', ['month' => $month->format('Y-m'), 'contract' => $c->id])],
-            $tax->status === 'draft' => ['Submit tax invoice', route('tax-invoices.show', $tax)],
+            ! $direct && ! $tax => ['Make tax invoice', route('tax-invoices.index', ['month' => $month->format('Y-m'), 'contract' => $c->id])],
+            ! $direct && $tax->status === 'draft' => ['Submit tax invoice', route('tax-invoices.show', $tax)],
             $bill->status === 'paid' => null,
             (bool) $pending => $billing ? [$canApprove ? 'Approve payment' : 'Check payment', route('payments.show', $pending->payment_receipt_id)] : null,
             default => $billing ? ['Enter payment', route('payments.create', ['contract' => $c->id, 'bills' => [$bill->id]])] : null,
         };
 
-        return ['project' => $p, 'sheet' => $sheet, 'bill' => $bill, 'tax' => $tax, 'next' => $next, 'due' => $pay[0] !== 'done' && $bill && $tax && $tax->status !== 'draft' ? (float) $bill->rounded_total : 0.0,
+        return ['project' => $p, 'sheet' => $sheet, 'bill' => $bill, 'tax' => $tax, 'next' => $next, 'due' => $pay[0] !== 'done' && $bill && ($direct ? $bill->status === 'submitted' : $tax && $tax->status !== 'draft') ? (float) $bill->rounded_total : 0.0,
             'stages' => ['Attendance' => $att, 'Sub-bill' => $sub, 'Tax invoice' => $taxSt, 'Payment' => $pay]];
     }
 

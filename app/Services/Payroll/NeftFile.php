@@ -44,7 +44,7 @@ final class NeftFile
                 'product' => 'NEFT',
                 'name' => strtoupper(trim(preg_replace('/\s+/', ' ', (string) ($e->account_holder ?: $e->name)))),
                 'account' => preg_replace('/\s+/', '', (string) $e->account_number),
-                'amount' => (int) round($l['net'] / 100),   // whole rupees, as on the payout sheet
+                'amount' => $l['net'] % 100 === 0 ? intdiv($l['net'], 100) : $l['net'] / 100,   // whole rupees, or to the paisa under a Z Plus pay rule
                 'ifsc' => strtoupper((string) $e->ifsc),
                 'remarks' => $remarks,
                 'currency' => 'INR',
@@ -105,7 +105,7 @@ final class NeftFile
         // Total under the amount column (owner, 7 Dec 2026), a number as in the DCR file; outside the bordered table.
         if ($rows) {
             $ws->setCellValueExplicit([7, $r], 'Total', DataType::TYPE_STRING);
-            $ws->setCellValue([8, $r], array_sum(array_column($rows, 'amount')));
+            $ws->setCellValue([8, $r], self::total($rows));
             $ws->getStyle("G{$r}:H{$r}")->getFont()->setBold(true);
             $ws->getStyle("G{$r}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             $ws->getStyle("G{$r}:H{$r}")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
@@ -135,5 +135,13 @@ final class NeftFile
         } else {
             $ws->setCellValueExplicit([$col, $row], $value, DataType::TYPE_STRING);
         }
+    }
+
+    /** Total of the amounts: whole rupees stay a whole number, paise (Z Plus pay rules) to 2 decimals. */
+    private static function total(array $rows): int|float
+    {
+        $paise = array_sum(array_map(fn ($a) => (int) round($a * 100), array_column($rows, 'amount')));
+
+        return $paise % 100 === 0 ? intdiv($paise, 100) : $paise / 100;
     }
 }

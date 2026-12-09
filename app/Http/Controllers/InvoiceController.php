@@ -160,7 +160,7 @@ class InvoiceController extends Controller
     {
         $invoice->load('lines', 'project', 'contract.agency', 'contract.client', 'sheet', 'taxInvoice');
 
-        return view('invoices.show', compact('invoice'));
+        return view($invoice->direct ? 'invoices.direct' : 'invoices.show', compact('invoice'));
     }
 
     public function status(Request $request, Invoice $invoice): RedirectResponse
@@ -326,7 +326,8 @@ class InvoiceController extends Controller
 
     public function pdf(Invoice $invoice): Response
     {
-        return \App\Support\Documents\Document::respond('pdf.invoice', self::pdfData($invoice), str_replace('/', '-', $invoice->invoice_no).'.pdf');
+        // A direct bill (Z Plus work order with pay rules) is the tax invoice itself, in the owner's TAX INVOICE format.
+        return \App\Support\Documents\Document::respond($invoice->direct ? 'pdf.direct-bill' : 'pdf.invoice', self::pdfData($invoice), str_replace('/', '-', $invoice->invoice_no).'.pdf');
     }
 
     public function coveringLetter(Invoice $invoice): Response

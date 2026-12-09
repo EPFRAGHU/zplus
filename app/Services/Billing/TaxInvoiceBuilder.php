@@ -28,7 +28,7 @@ final class TaxInvoiceBuilder
         return Invoice::query()->with('project')
             ->where('gem_contract_id', $contract->id)
             ->where('month', $month->startOfMonth()->toDateString())
-            ->whereNull('tax_invoice_id')
+            ->whereNull('tax_invoice_id')->where('direct', false)   // a direct bill is its own tax invoice
             ->orderBy('invoice_no')->get();
     }
 
@@ -56,7 +56,7 @@ final class TaxInvoiceBuilder
             if ($existing->status === 'paid') {
                 return null;
             }
-            $loose = Invoice::query()->where('gem_contract_id', $contract->id)->where('month', $month->toDateString())->whereNull('tax_invoice_id')->get();
+            $loose = Invoice::query()->where('gem_contract_id', $contract->id)->where('month', $month->toDateString())->whereNull('tax_invoice_id')->where('direct', false)->get();
             foreach ($loose as $bill) {
                 try {
                     [$old, $new] = $this->addBack($existing, $bill);
@@ -95,6 +95,9 @@ final class TaxInvoiceBuilder
         $contract->loadMissing('agency', 'client');
         $client = $contract->client;
         $subBills = Invoice::query()->whereKey($subBillIds)->get();
+        if ($subBills->contains('direct', true)) {
+            throw new RuntimeException('A direct bill is already the tax invoice; it cannot go into another tax invoice.');
+        }
 
         if ($subBills->isEmpty()) {
             throw new RuntimeException('Choose at least one sub-bill for the tax invoice.');
@@ -352,7 +355,7 @@ final class TaxInvoiceBuilder
     /** The unpaid tax invoice a sub-bill outside any tax invoice can go back into (same work order and month), if any. */
     public static function homeFor(Invoice $bill): ?TaxInvoice
     {
-        if ($bill->tax_invoice_id) {
+        if ($bill->tax_invoice_id || $bill->direct) {
             return null;
         }
 

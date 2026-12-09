@@ -13,7 +13,7 @@
     <span class="small ms-auto {{ $due->isPositive() && $payable ? 'text-danger fw-semibold' : 'text-success' }}">{{ $due->isPositive() && $payable ? 'Still due: '.inr((float) \App\Support\Exact::money($due), true) : 'Nothing due' }}</span>
     @if($payable)<a class="btn btn-sm wo-btn-primary ms-2" href="{{ route('payments.create', ['contract' => $bills->first()->gem_contract_id, 'bills' => $payable]) }}"><i class="bi bi-plus-lg me-1"></i>Enter payment</a>@endif</div>
   @if($payLines->isEmpty())
-    <div class="p-3 small text-secondary">No payment entered yet.@if(! $payable && $bills->every(fn ($b) => $b->status === 'draft')) A payment can be entered once the sub-bill is submitted to the client.@endif</div>
+    <div class="p-3 small text-secondary">No payment entered yet.@if(! $payable && $bills->every(fn ($b) => $b->status === 'draft')) A payment can be entered once the {{ $bills->first()?->direct ? 'bill' : 'sub-bill' }} is submitted to the client.@endif</div>
   @else
     <div class="table-responsive"><table class="table table-sm m-0 small">
       <thead><tr><th>Credit date</th><th>UTR / cheque</th>@if($bills->count() > 1)<th>Sub-bill</th>@endif<th class="num">TDS</th><th class="num">GST TDS</th><th class="num">Other</th><th class="num">Received</th><th></th></tr></thead>

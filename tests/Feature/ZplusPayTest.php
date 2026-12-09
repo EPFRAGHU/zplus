@@ -68,21 +68,39 @@ class ZplusPayTest extends TestCase
         $sheet = $this->month('693', ['26.0', '10.0']);
         $this->rule($sheet)->update(['epf_base' => 'per_day', 'epf_per_day' => '500', 'bonus_per_day' => '57.72']);
         [$a, $b] = $this->lines($sheet);
-        // 26 days: basic 18,018; bonus 26 × 57.72 = 1,500.72 → 1,501; EPF 12% of 13,000 = 1,560; ESIC 0.75% of 18,018 = 135.14 → 136
-        $this->assertSame(['paid_days' => '26.0', 'basic' => 18018, 'extra' => 0, 'bonus' => 1501, 'allowance' => 0, 'epf' => 1560, 'esic' => 136, 'tds' => 0, 'recovery' => 0, 'net' => 17823], $a);
+        // To the paisa, as in the owner's sheet: 26 days: basic 18,018; bonus 26 × 57.72 = 1,500.72; EPF 12% of 13,000 = 1,560; ESIC 0.75% of 18,018 = 135.14
+        $this->assertSame(['paid_days' => '26.0', 'basic' => 18018, 'extra' => 0, 'bonus' => 1500.72, 'allowance' => 0, 'epf' => 1560, 'esic' => 135.14, 'tds' => 0, 'recovery' => 0, 'net' => 17823.58], $a);
         // 10 days, no work no pay: EPF on 10 × 500 = 5,000 → 600 (pro rata, not 1,560)
-        $this->assertSame([6930, 577, 600, 52, 6855], [$b['basic'], $b['bonus'], $b['epf'], $b['esic'], $b['net']]);
+        $this->assertSame([6930, 577.2, 600, 51.98, 6855.22], [$b['basic'], $b['bonus'], $b['epf'], $b['esic'], $b['net']]);
+
+        // Whole rupees when the rule says so (as before), and TDS 2% only when the rule has it on
+        $this->rule($sheet)->update(['pay_paise' => false]);
+        $this->assertSame([1501, 136, 17823], [$this->lines($sheet)[0]['bonus'], $this->lines($sheet)[0]['esic'], $this->lines($sheet)[0]['net']]);
+        $sheet->entries->each(fn ($e) => $e->employee->update(['tds_applicable' => true]));
+        $this->assertSame(0, $this->lines($sheet)[0]['tds']);   // rule: TDS off (owner)
+        $this->rule($sheet)->update(['tds' => true]);
+        $this->assertSame(360, $this->lines($sheet)[0]['tds']);   // 2% of 18,018 = 360.36 → 360
     }
 
     public function test_cpwd_bbsr_extra_hours_at_most_50(): void
     {
         $sheet = $this->month('918', ['26.0'], ['esic_applicable' => false]);
-        $this->rule($sheet)->update(['extra_hour_rate' => '114.75', 'extra_hours_max' => 50]);
+        $this->rule($sheet)->update(['extra_hour_mode' => 'fixed', 'extra_hour_rate' => '114.75', 'extra_hours_max' => 50, 'epf_base' => 'fixed', 'epf_fixed' => '15000']);
         WageExtra::query()->create(['agency_id' => $sheet->project->contract->agency_id, 'attendance_sheet_id' => $sheet->id,
             'employee_id' => $sheet->entries->first()->employee_id, 'extra_hours' => '60']);
         [$a] = $this->lines($sheet);
-        // 60 hours entered, 50 paid: 50 × 114.75 = 5,737.50 → 5,738; EPF 12% of 23,868 = 2,864.16 → 2,864; ESIC off
-        $this->assertSame([23868, 5738, 2864, 0, 26742], [$a['basic'], $a['extra'], $a['epf'], $a['esic'], $a['net']]);
+        // 60 hours entered, 50 paid: 50 × 114.75 = 5,737.50; EPF 12% of the fixed 15,000 = 1,800; ESIC off
+        $this->assertSame([23868, 5737.5, 1800, 0, 27805.5], [$a['basic'], $a['extra'], $a['epf'], $a['esic'], $a['net']]);
+    }
+
+    public function test_asi_extra_hours_at_double_rate(): void
+    {
+        $sheet = $this->month('483', ['27.0']);   // the ASI set-up gives double-rate extra hours
+        WageExtra::query()->create(['agency_id' => $sheet->project->contract->agency_id, 'attendance_sheet_id' => $sheet->id,
+            'employee_id' => $sheet->entries->first()->employee_id, 'extra_hours' => '4']);
+        [$a] = $this->lines($sheet);
+        // ASI wage sheet: rate ÷ 4 an hour = 120.75; 4 hours = 483
+        $this->assertSame([13041, 483], [$a['basic'], $a['extra']]);
     }
 
     public function test_occ_double_duty_bonus_and_allowance_paid_on_top(): void
@@ -92,10 +110,10 @@ class ZplusPayTest extends TestCase
         WageRulePost::query()->create(['agency_id' => $sheet->project->contract->agency_id, 'post_id' => $sheet->entries->first()->employee->post_id,
             'bonus_monthly' => '1131', 'allowance_monthly' => '1000']);
         [$a, $b] = $this->lines($sheet);
-        // 34 days (double duty, no cap): 17,748; bonus / allowance capped at 26 days: 1,131 + 1,000; EPF 2,129.76 → 2,130; ESIC 133.11 → 134
-        $this->assertSame(['34.0', 17748, 1131, 1000, 2130, 134, 17615], [$a['paid_days'], $a['basic'], $a['bonus'], $a['allowance'], $a['epf'], $a['esic'], $a['net']]);
-        // 25 days: bonus 1,131 × 25 / 26 = 1,087.50 → 1,088; allowance 961.54 → 962
-        $this->assertSame([13050, 1088, 962], [$b['basic'], $b['bonus'], $b['allowance']]);
+        // 34 days (double duty, no cap): 17,748; bonus / allowance capped at 26 days: 1,131 + 1,000; EPF 2,129.76; ESIC 133.11
+        $this->assertSame(['34.0', 17748, 1131, 1000, 2129.76, 133.11, 17616.13], [$a['paid_days'], $a['basic'], $a['bonus'], $a['allowance'], $a['epf'], $a['esic'], $a['net']]);
+        // 25 days: bonus 1,131 × 25 / 26 = 1,087.50; allowance 961.54
+        $this->assertSame([13050, 1087.5, 961.54], [$b['basic'], $b['bonus'], $b['allowance']]);
     }
 
     public function test_day_cap_26_or_27_days_and_rules_off_means_as_before(): void
@@ -144,16 +162,19 @@ class ZplusPayTest extends TestCase
         $post = $sheet->entries->first()->employee->post_id;
         $accounts = User::factory()->create(['role' => 'accounts']);
         $owner = User::factory()->create(['role' => 'admin', 'is_super_admin' => true]);
-        $form = ['day_cap' => '1', 'epf_base' => 'per_day', 'epf_per_day' => '500', 'bonus_per_day' => '57.72', 'posts' => [$post => ['bonus_monthly' => '1131', 'allowance_monthly' => '']]];
+        $form = ['day_cap' => '1', 'epf_base' => 'per_day', 'epf_per_day' => '500', 'bonus_per_day' => '57.72', 'extra_hour_mode' => 'fixed', 'pay_paise' => '1',
+            'bill_sc_percent' => '3.85', 'bill_sc_base' => 'subtotal', 'bill_sc_incl_gst' => '1', 'bill_epf' => 'split', 'bill_esi' => 'percent', 'bill_period_start' => '28', 'bill_ref' => 'ZP/{n}/CRPF',
+            'posts' => [$post => ['bonus_monthly' => '1131', 'allowance_monthly' => '']]];
 
         $this->actingAs($accounts)->get(route('contracts.pay-rule', $contract))->assertOk()->assertSee('Only the owner (Super Admin) can change them');
         $this->put(route('contracts.pay-rule.update', $contract), $form)->assertForbidden();
 
-        $this->actingAs($owner)->get(route('contracts.pay-rule', $contract))->assertOk()->assertSee('CRPF (EPF on days × ₹500');
+        $this->actingAs($owner)->get(route('contracts.pay-rule', $contract))->assertOk()->assertSee('CPWD Berhampur')->assertSee('The bill (tax invoice)');
         $this->put(route('contracts.pay-rule.update', $contract), array_merge($form, ['epf_per_day' => '']))->assertSessionHasErrors('epf_per_day');
         $this->put(route('contracts.pay-rule.update', $contract), $form)->assertRedirect(route('contracts.pay-rule', $contract));
         $rule = $this->rule($sheet);
-        $this->assertSame(['per_day', '500.00', '57.72'], [$rule->epf_base, $rule->epf_per_day, $rule->bonus_per_day]);
+        $this->assertSame(['per_day', '500.00', '57.72', 28, 'ZP/{n}/CRPF', false], [$rule->epf_base, $rule->epf_per_day, $rule->bonus_per_day, $rule->bill_period_start, $rule->bill_ref, $rule->tds]);
+        $this->put(route('contracts.pay-rule.update', $contract), array_merge($form, ['bill_esi' => 'fixed']))->assertSessionHasErrors('bill_esi_fixed');
         $this->assertSame('1131.00', WageRulePost::query()->where('post_id', $post)->value('bonus_monthly'));
         // a post of another work order is refused
         $foreign = AgencyContext::unscoped(fn () => \App\Models\Post::query()->whereHas('project', fn ($q) => $q->where('gem_contract_id', '<>', $contract->id))->value('id'));

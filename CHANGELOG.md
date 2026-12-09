@@ -2,6 +2,14 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.103.0 (2026-12-09): Direct bills for Z Plus clients: one bill = the tax invoice, live, with Add line
+
+- Work orders with pay rules (ASI, TBPM, CPWD BBSR, CPWD Berhampur, CRPF, OCC, BJB College, Khurda Cook) now get one direct bill a month: the bill is the tax invoice, no sub-bill and no separate tax invoice. Made when the month's attendance is approved, numbered from the agency's series (ZP/26-27/…, editable) with the client's reference (e.g. ZP/CPWD/BBSR/…)
+- The bill page shows the bill live as it will print. "Add line": description, quantity, rate (or amount) like in Excel - added after the service charge and before GST, and the totals, GST and rounding are worked out again at once; Remove takes a line out. Bill date, period from / to (calendar dates, e.g. CRPF 28 Sep to 27 Oct) and reference can be changed. Paid bills cannot be changed. PDF and Word
+- Work order → Pay rules has a new part "The bill (tax invoice)": service charge % and on what (wages / wages + EPF + ESI / sub-total), with or without GST inside, CPOH %, EPF lines (12 + 0.5 + 0.5, 12%, 13% or none), ESI (3.25%, fixed e.g. ₹1,200 for CPWD Berhampur, or none), bonus / allowance before or after the service charge, calendar days (TBPM), period start day (CRPF 28th) and reference pattern. Ready settings for each client reproduce the owner's October bills to the rupee
+- Pay for these work orders is now to the paisa (owner): salary payout sheet, bank letter, NEFT and DCR files carry paise. TDS 2% is off for them. ASI overtime at double rate (day rate ÷ 4 an hour). CPWD employee EPF on a fixed ₹15,000 pro rata; CRPF on days × ₹500. Applies to past months when a month is recalculated. Other work orders (ICMR, SWACHHA) are unchanged
+- Month Tracker, Client desk and the step bar show Attendance → Bill / Tax invoice → Payment for direct bills. Database: new columns on wage_rules and invoices and one new table invoice_extra_lines; nothing existing changed
+
 ## 2.102.0 (2026-12-09): Z Plus pay rules, extra hours, bonus, allowance and recovery
 
 - Work order → Pay rules (owner / Super Admin only; others can look): how the staff of a Z Plus work order are paid - man-day working, no work no pay, everything pro rata. Ready settings from the owner's own sheets: Standard (ASI, TBPM: at most 26 days in a 30-day month, 27 in a 31-day month), CPWD BBSR (extra hours ₹114.75 an hour, at most 50 hours), CRPF (employee EPF 12% on days × ₹500, bonus ₹57.72 a day), OCC (no day limit for double duty; monthly bonus and allowance per post, e.g. ₹1,131 + ₹1,000 for 26 days, pro rata, paid on top of the net wages), Fixed monthly (BJB College, Khurda Cook). A work order without pay rules is paid exactly as before

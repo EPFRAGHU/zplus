@@ -18,6 +18,10 @@ final class InvoiceGenerator
         if ($sheet->invoice()->exists()) {
             throw new RuntimeException('A bill already exists for this attendance sheet.');
         }
+        // Z Plus work order with pay rules: one direct bill = the tax invoice, no sub-bill / tax invoice (owner, 9 Dec 2026).
+        if ($rule = DirectBill::ruleFor($sheet->loadMissing('project.contract.wageRule'))) {
+            return app(DirectBill::class)->generate($sheet, $rule, $user)->fresh();
+        }
         [$project, $contract, $totals] = $this->compute($sheet);
 
         $invoice = DB::transaction(function () use ($sheet, $project, $contract, $totals, $user) {
@@ -54,6 +58,12 @@ final class InvoiceGenerator
         if ($invoice->status === 'paid') {
             throw new RuntimeException("Bill {$invoice->invoice_no} is already paid, so it cannot be changed.");
         }
+        if ($invoice->direct) {
+            $old = (string) $invoice->rounded_total;
+            app(DirectBill::class)->refresh($invoice);
+
+            return [$old, (string) $invoice->fresh()->rounded_total];
+        }
         $tax = $invoice->taxInvoice;
         if ($tax && $tax->status === 'paid') {
             throw new RuntimeException("Bill {$invoice->invoice_no} is in tax invoice {$tax->number}, which is already paid.");
@@ -86,7 +96,7 @@ final class InvoiceGenerator
     /** Bills that would change if worked out again: made under the old rules and still open. */
     public static function outdated(): \Illuminate\Database\Eloquent\Builder
     {
-        return Invoice::query()->whereIn('status', ['draft', 'approved', 'submitted'])
+        return Invoice::query()->whereIn('status', ['draft', 'approved', 'submitted'])->where('direct', false)
             ->where(fn ($q) => $q->where('service_charge_includes_gst', false)->orWhere(fn ($n) => $n->where('invoice_no', 'not like', '%/___/__-__(%')->where('number_set_by_hand', false)))
             ->where(fn ($q) => $q->whereNull('tax_invoice_id')->orWhereHas('taxInvoice', fn ($t) => $t->where('status', '!=', 'paid')));
     }

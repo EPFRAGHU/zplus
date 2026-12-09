@@ -57,7 +57,10 @@ class ClientDeskController extends Controller
                 $made = $projects->filter(fn ($r) => $r['bill'])->count();
                 $tax = $taxes->get($c->id, collect());
                 $n = $projects->count();
+                $direct = (bool) $c->wageRule;   // Z Plus work order with pay rules: the bill is the tax invoice (owner, 9 Dec 2026)
+                $paid = $projects->filter(fn ($r) => $r['bill']?->status === 'paid')->count();
                 $orders->push([
+                    'direct' => $direct,
                     'contract' => $c, 'projects' => $projects, 'n' => $n, 'locked' => $locked, 'made' => $made, 'tax' => $tax,
                     'staff' => $projects->sum('staff'), 'capacity' => $projects->sum('capacity'),
                     'billed' => $projects->sum(fn ($r) => (float) ($r['bill']?->rounded_total ?? 0)),
@@ -66,7 +69,8 @@ class ClientDeskController extends Controller
                         'attendance' => $n && $locked === $n ? 'done' : ($projects->contains(fn ($r) => $r['sheet']) ? 'wait' : 'todo'),
                         'register' => $locked ? ($locked === $n ? 'done' : 'wait') : 'todo',
                         'bills' => $n && $made === $n ? 'done' : ($made ? 'wait' : 'todo'),
-                        'tax' => $tax->isEmpty() ? 'todo' : ($tax->every(fn ($t) => $t->status === 'paid') ? 'done' : 'wait'),
+                        'tax' => $direct ? ($made && $paid === $made && $made === $n ? 'done' : ($made ? 'wait' : 'todo'))
+                            : ($tax->isEmpty() ? 'todo' : ($tax->every(fn ($t) => $t->status === 'paid') ? 'done' : 'wait')),
                     ],
                 ]);
             }

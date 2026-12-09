@@ -21,10 +21,10 @@
   @endforeach
   @if(count($rows))
     {{-- Total under the amount column (owner, 7 Dec 2026). --}}
-    <tr><td colspan="7" class="r"><b>Total</b></td><td class="nw"><b>{{ array_sum(array_column($rows, 'amount')) }}</b></td><td colspan="4" style="border:0"></td></tr>
+    <tr><td colspan="7" class="r"><b>Total</b></td><td class="nw"><b>{{ round(array_sum(array_column($rows, 'amount')), 2) }}</b></td><td colspan="4" style="border:0"></td></tr>
   @endif
   </tbody>
 </table>
-<div class="foot"><b>{{ $agency->name }}</b> · salary for {{ $month->format('F Y') }} · {{ count($rows) }} transfers · total Rs. {{ number_format(array_sum(array_column($rows, 'amount'))) }}
+<div class="foot"><b>{{ $agency->name }}</b> · salary for {{ $month->format('F Y') }} · {{ count($rows) }} transfers · total Rs. {{ number_format(array_sum(array_column($rows, 'amount')), fmod(array_sum(array_column($rows, 'amount')), 1) ? 2 : 0) }}
   (NEFT only; SBI accounts are in the bank letter) · Ref: {{ $reference }}</div>
 </body></html>

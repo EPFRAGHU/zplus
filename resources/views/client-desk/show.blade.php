@@ -57,13 +57,14 @@
           <div class="cd-steps px-3 pt-2">
             @foreach($stepNames as $k => $label)
               @php([$icon, $color, $word] = $dot[$o['steps'][$k]])
+              @php($label = $o['direct'] ? (['bills' => '4 · Bill (= tax invoice)', 'tax' => '5 · Payment'][$k] ?? $label) : $label)
               <div class="cd-step cd-{{ $o['steps'][$k] }}"><i class="bi {{ $icon }} {{ $color }}"></i><div><div class="fw-semibold">{{ $label }}</div><div class="small text-muted">{{ $word }}
                 @if($k === 'attendance') · {{ $o['locked'] }}/{{ $o['n'] }} approved @elseif($k === 'bills') · {{ $o['made'] }}/{{ $o['n'] }} made @elseif($k === 'tax' && $o['tax']->isNotEmpty()) · {{ $o['tax']->pluck('number')->join(', ') }}@endif</div></div></div>
             @endforeach
           </div>
           <div class="wo-body">
             <div class="table-responsive"><table class="table table-sm align-middle wo-table mb-2 cd-table">
-              <thead><tr><th>Project</th><th>Staff</th><th>Attendance {{ $month->format('M Y') }}</th><th>Register of wages</th><th>Sub-bill</th><th class="num">Amount</th></tr></thead>
+              <thead><tr><th>Project</th><th>Staff</th><th>Attendance {{ $month->format('M Y') }}</th><th>Register of wages</th><th>{{ $o['direct'] ? 'Bill (tax invoice)' : 'Sub-bill' }}</th><th class="num">Amount</th></tr></thead>
               <tbody>
               @foreach($o['projects'] as $r)
                 @php($p = $r['project'])
@@ -89,8 +90,8 @@
                 <tr class="fw-bold"><td colspan="3">
                   @if($o['locked'])<a class="btn btn-sm wo-btn-pdf" href="{{ route('wage-register.pdf', ['contract' => $c->id, 'month' => $m]) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Register of wages (work order)</a>@endif
                 </td>
-                <td colspan="2" class="text-end">Tax invoice:
-                  @forelse($o['tax'] as $t)<a class="mono" href="{{ route('tax-invoices.show', $t) }}">{{ $t->number }}</a> <span class="badge {{ $billState($t->status) }}">{{ \App\Models\TaxInvoice::STATUSES[$t->status] ?? $t->status }}</span>@empty<span class="text-muted fw-normal">not made yet</span>@endforelse</td>
+                <td colspan="2" class="text-end">@if($o['direct'])Bills of the month (each is the tax invoice):@else Tax invoice:
+                  @forelse($o['tax'] as $t)<a class="mono" href="{{ route('tax-invoices.show', $t) }}">{{ $t->number }}</a> <span class="badge {{ $billState($t->status) }}">{{ \App\Models\TaxInvoice::STATUSES[$t->status] ?? $t->status }}</span>@empty<span class="text-muted fw-normal">not made yet</span>@endforelse @endif</td>
                 <td class="num">{{ $o['tax']->isNotEmpty() ? $rs($o['tax']->sum('rounded_total')) : $rs($o['billed']) }}</td></tr>
               </tfoot>
             </table></div>

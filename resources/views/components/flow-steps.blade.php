@@ -4,11 +4,17 @@
 @php
   $row = $project && $month ? app(\App\Services\Reports\MonthTracker::class)->forProject($project, \Carbon\CarbonImmutable::parse($month)->startOfMonth(), auth()->user()) : null;
   $dot = ['done' => 'mt-done', 'wait' => 'mt-wait', 'none' => 'mt-none', 'late' => 'mt-late'];
+  $stages = $row['stages'] ?? [];
+  // A direct bill (Z Plus work order with pay rules, owner 9 Dec 2026) is the tax invoice: three steps only.
+  if ($row && $row['bill']?->direct) {
+      $stages = ['Attendance' => $stages['Attendance'], 'Bill / Tax invoice' => $stages['Sub-bill'], 'Payment' => $stages['Payment']];
+      $current = $current === 'Sub-bill' ? 'Bill / Tax invoice' : $current;
+  }
 @endphp
 @if($row)
 <div class="fs-bar d-print-none">
   <div class="fs-steps">
-    @foreach($row['stages'] as $name => [$state, $text])
+    @foreach($stages as $name => [$state, $text])
       <div @class(['fs-step', $dot[$state], 'fs-here' => $name === $current])>
         <span class="fs-n">@if($state === 'done')✔@else{{ $loop->iteration }}@endif</span>
         <span><b>{{ $name }}</b>@if($name === $current)<em>you are here</em>@elseif($text)<small>{{ $text }}</small>@endif</span>

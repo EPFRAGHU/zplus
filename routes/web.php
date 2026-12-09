@@ -186,6 +186,10 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::delete('invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
     Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
     Route::get('invoices/{invoice}/covering-letter', [InvoiceController::class, 'coveringLetter'])->name('invoices.covering-letter');
+    // Direct bills of Z Plus work orders with pay rules (owner, 9 Dec 2026): lines added by hand, period and reference.
+    Route::post('invoices/{invoice}/extra-lines', [\App\Http\Controllers\DirectBillController::class, 'storeLine'])->name('invoices.extra-lines.store');
+    Route::delete('invoices/{invoice}/extra-lines/{line}', [\App\Http\Controllers\DirectBillController::class, 'destroyLine'])->name('invoices.extra-lines.destroy');
+    Route::put('invoices/{invoice}/bill-details', [\App\Http\Controllers\DirectBillController::class, 'details'])->name('invoices.bill-details');
 
     // Month bill: an agency's month in one sheet, one row per work order (internal summary, owner 22 Nov 2026)
     Route::get('month-bill', [\App\Http\Controllers\MonthBillController::class, 'show'])->name('month-bill.show');

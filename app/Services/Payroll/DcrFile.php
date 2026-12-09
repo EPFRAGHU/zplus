@@ -33,7 +33,7 @@ final class DcrFile
                 'product' => 'DCR',
                 'name' => trim(preg_replace('/\s+/', ' ', (string) ($e->account_holder ?: $e->name))),
                 'account' => preg_replace('/\s+/', '', (string) $e->account_number),
-                'amount' => (int) round($l['net'] / 100),   // whole rupees, as on the payout sheet
+                'amount' => $l['net'] % 100 === 0 ? intdiv($l['net'], 100) : $l['net'] / 100,   // whole rupees, or to the paisa under a Z Plus pay rule
                 'remarks' => $remarks,
             ];
         }
@@ -75,7 +75,7 @@ final class DcrFile
             $ws->getStyle("E2:E{$last}")->getNumberFormat()->setFormatCode('0');
         }
         // Total under Amount, as in the owner's sheet (a number, not a formula).
-        $ws->setCellValue([6, $r], array_sum(array_column($rows, 'amount')));
+        $ws->setCellValue([6, $r], self::total($rows));
         $ws->getStyle("F{$r}")->getFont()->setBold(true);
         $ws->getStyle('A1:G'.max(1, $last))->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
 
@@ -88,5 +88,13 @@ final class DcrFile
     public function fileName(Agency $agency, CarbonImmutable $month): string
     {
         return 'dcr-file-'.$agency->numberPrefix().'-'.$month->format('Y-m').'.xlsx';
+    }
+
+    /** Total of the amounts: whole rupees stay a whole number, paise (Z Plus pay rules) to 2 decimals. */
+    private static function total(array $rows): int|float
+    {
+        $paise = array_sum(array_map(fn ($a) => (int) round($a * 100), array_column($rows, 'amount')));
+
+        return $paise % 100 === 0 ? intdiv($paise, 100) : $paise / 100;
     }
 }
