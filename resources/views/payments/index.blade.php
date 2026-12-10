@@ -5,6 +5,8 @@
     $box = fn (array $go) => route('payments.index', array_filter(array_merge(['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id, 'client' => $client?->id, 'month' => $month], $go)));
     $on = fn (string $t, ?string $st = null) => $tab === $t && $status === $st ? ' active' : '';
     $gstTds = (float) $kpi['tds_cgst'] + (float) $kpi['tds_sgst'] + (float) $kpi['tds_igst'];
+    // The figure boxes follow the choice below (owner, 10 Dec 2026: "received 0" on Paid / pending = nothing yet received for that month's bills).
+    $scope = collect([$month ? 'for '.\Carbon\CarbonImmutable::parse($month.'-01')->format('M Y').' bills' : null, $client ? $client->name : null, $contract ? $contract->contract_no : null])->filter()->implode(' · ');
   @endphp
   <div class="wo">
     <div class="wo-head">
@@ -17,6 +19,7 @@
     </div>
     @error('receipt')<div class="alert alert-danger small">{{ $message }}</div>@enderror
 
+    @if($scope)<div class="small text-secondary mb-1"><i class="bi bi-funnel me-1"></i>Figures below are only <b>{{ $scope }}</b>. <a href="{{ route('payments.index', ['tab' => $tab, 'month' => 'all']) }}">Show all months and work orders</a></div>@endif
     <div class="wo-kpis">
       {{-- Figure boxes open the matching list (owner, 4 Dec 2026). --}}
       <a class="wo-kpi k-green kpi-link{{ $on('receipts', 'approved') }}" href="{{ $box(['tab' => 'receipts', 'status' => 'approved']) }}" title="Show the approved payments"><i class="bi bi-bank"></i><div><div class="l">Received (approved)</div><div class="v" style="font-size:1.2rem">{{ $money($kpi['received']) }}</div></div></a>

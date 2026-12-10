@@ -30,9 +30,21 @@ class PaymentReceiptController extends Controller
 {
     public const TABS = ['workorder' => 'Work order-wise', 'receipts' => 'Receipts', 'month' => 'Paid / pending', 'outstanding' => 'Outstanding', 'tds' => 'TDS & GST TDS'];
 
-    public function index(Request $request, PaymentReports $reports): View
+    public function index(Request $request, PaymentReports $reports): View|RedirectResponse
     {
         Gate::authorize('billing');
+        // The left menu opens the page as it was last left - tab, client, bill month, work order, dates (owner, 10 Dec 2026);
+        // kept per company for this sign-in only. A plain /payments link still shows everything and keeps the last choice.
+        $key = 'payments.last.'.\App\Support\Agency\AgencyContext::id();
+        if ($request->boolean('last')) {
+            $last = (array) $request->session()->get($key, []);
+
+            return $last ? redirect()->route('payments.index', $last) : redirect()->route('payments.index');
+        }
+        $keep = array_filter($request->only(['tab', 'from', 'to', 'contract', 'client', 'month', 'status', 'pending']), fn ($v) => $v !== null && $v !== '');
+        if ($keep) {
+            $request->session()->put($key, $keep);
+        }
         $f = $this->filters($request);
         $receipts = $reports->receipts($f['from'], $f['to'], $f['contract']?->id, $f['client']?->id, $f['month']);
         $approvedLines = $receipts->where('status', 'approved')->flatMap->lines;

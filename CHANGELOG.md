@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.105.1 (2026-12-10): Payments: menu keeps your choice, figure boxes say what they count
+
+- Left menu "Payments received" now opens the page as you last left it - same tab, client, bill month, work order and dates - instead of starting again from all (per company, until you sign out). "Show all months and work orders" above the figure boxes clears the choice
+- Payments received: when a bill month, client or work order is chosen (Paid / pending opens on the working month), a line above the figure boxes now says so - e.g. "Figures below are only for Nov 2026 bills" - with a link to show all months and work orders. Received ₹0.00 on Paid / pending for Nov 2026 meant nothing has been received yet for the November bills, not that nothing was received at all. Display only, no figures changed
+
 ## 2.105.0 (2026-12-10): Payments received: work order-wise in one tab
 
 - Payments received opens on a new first tab "Work order-wise", laid out like the Sub-bills page: every sub-bill sent to the client, grouped under its work order (agency, client, number of sub-bills, billed, paid / not paid, still due, Enter payment for the unpaid ones), and for each sub-bill the project and PI, month and bill date, bill amount, TDS, GST TDS, other deduction, received, still due, status (Paid / Part paid / Entered, waiting for approval / Pending) and every payment against it (credit date, UTR / cheque, amount; waiting ones in amber), each a link. Sub-total under each work order and a grand total

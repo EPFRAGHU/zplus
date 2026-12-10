@@ -149,7 +149,9 @@ class PaymentReceiptTest extends TestCase
 
         $page = $this->get(route('payments.index', ['tab' => 'month', 'month' => '2026-10', 'client' => $this->contract->client_id]))->assertOk()
             ->assertSee('Paid / pending')->assertSee('Bill month:')->assertSee('Oct 2026')->assertSee($paid->invoice_no)->assertSee($open->invoice_no)
-            ->assertSee('Entered, waiting for approval');
+            ->assertSee('Entered, waiting for approval')
+            ->assertSee('Figures below are only')->assertSee('for Oct 2026 bills');   // the figure boxes say what they count (owner, 10 Dec 2026)
+        $this->get(route('payments.index', ['tab' => 'month', 'month' => 'all']))->assertOk()->assertDontSee('Figures below are only');
         $this->assertSame(1, substr_count($page->getContent(), 'badge text-bg-success">Paid<'));
 
         $report = app(\App\Services\Payments\PaymentReports::class)->monthStatus('2026-10', $this->contract->client_id, $this->contract->id);
@@ -224,6 +226,20 @@ class PaymentReceiptTest extends TestCase
 
         $this->get(route('payments.export', ['tab' => 'workorder', 'format' => 'xlsx', 'contract' => $this->contract->id]))->assertOk();
         $this->get(route('payments.export', ['tab' => 'workorder', 'format' => 'pdf', 'contract' => $this->contract->id]))->assertOk();
+    }
+
+    /** Owner, 10 Dec 2026: the left menu opens Payments received as it was last left. */
+    public function test_left_menu_reopens_the_last_tab_and_filters(): void
+    {
+        $this->actingAs($this->accounts);
+        $this->get(route('dashboard'))->assertSee(e(route('payments.index', ['last' => 1])), false);
+        $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index'));   // nothing chosen yet
+        $this->get(route('payments.index', ['tab' => 'month', 'month' => '2026-10', 'contract' => $this->contract->id]))->assertOk();
+        $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['tab' => 'month', 'contract' => $this->contract->id, 'month' => '2026-10']));
+        $this->get(route('payments.index'))->assertOk();   // a plain link shows everything and keeps the choice
+        $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['tab' => 'month', 'contract' => $this->contract->id, 'month' => '2026-10']));
+        $this->get(route('payments.index', ['tab' => 'outstanding']))->assertOk();
+        $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['tab' => 'outstanding']));
     }
 
     public function test_wrong_entries_are_refused(): void
