@@ -251,7 +251,9 @@ class CrossAgencyWriteTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee($swh['contract']->contract_no);
         $this->get("/payments/{$swh['payment']->id}")->assertNotFound();
         $this->get("/payments/{$swh['payment']->id}/advice")->assertNotFound();
-        $this->get('/payments')->assertOk()->assertDontSee('UTRSWH')->assertSee('UTRZPS');
+        $this->get('/payments?tab=receipts')->assertOk()->assertDontSee('UTRSWH')->assertSee('UTRZPS');
+        $this->get('/payments')->assertOk()->assertDontSee('UTRSWH')->assertDontSee($swh['invoice']->invoice_no);   // work order-wise tab (owner, 10 Dec 2026)
+        $this->get('/payments?tab=workorder&contract='.$swh['contract']->id)->assertNotFound();
         $this->get("/attendance/{$zps['locked']->id}/bank-letter")->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 }

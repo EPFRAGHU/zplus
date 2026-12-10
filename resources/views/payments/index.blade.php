@@ -34,7 +34,7 @@
           <a href="{{ route('payments.index', $q(['tab' => $k, 'status' => null])) }}" @class(['on' => $tab === $k])>{{ $label }}@if($k === 'outstanding') ({{ $outstanding['rows']->count() }})@elseif($k === 'receipts') ({{ $allReceipts->count() }})@endif</a>
         @endforeach
       </nav>
-      @if(! in_array($tab, ['outstanding', 'month'], true))
+      @if(! in_array($tab, ['outstanding', 'month', 'workorder'], true))
         <label class="wo-pick"><span>From:</span><input type="date" class="form-control" name="from" value="{{ $from->format('Y-m-d') }}"></label>
         <label class="wo-pick"><span>To:</span><input type="date" class="form-control" name="to" value="{{ $to->format('Y-m-d') }}"></label>
       @endif
@@ -57,13 +57,74 @@
       </span>
     </form>
     <p class="small text-secondary mb-2">
-      @if($tab === 'month') Every sub-bill sent to the client{{ $month ? ' for '.\Carbon\CarbonImmutable::parse($month.'-01')->format('F Y') : ' (all months)' }}{{ $client ? ' – '.$client->name : '' }}, client by client: paid, part paid, entered and waiting for approval, or pending. Only approved payments count as received.
+      @if($tab === 'workorder') Every sub-bill sent to the client{{ $month ? ' for '.\Carbon\CarbonImmutable::parse($month.'-01')->format('F Y') : ' (all months)' }}{{ $client ? ' – '.$client->name : '' }}{{ $contract ? ' – work order '.$contract->contract_no : '' }}, work order by work order, with each payment against it, the deductions, what is received and what is still due. Only approved payments count as received; payments waiting for approval are shown in amber.
+      @elseif($tab === 'month') Every sub-bill sent to the client{{ $month ? ' for '.\Carbon\CarbonImmutable::parse($month.'-01')->format('F Y') : ' (all months)' }}{{ $client ? ' – '.$client->name : '' }}, client by client: paid, part paid, entered and waiting for approval, or pending. Only approved payments count as received.
       @elseif($tab === 'outstanding') Sub-bills submitted to the client and not yet paid in full, as on today (by bill date).
       @elseif($tab === 'receipts' && $status === 'pending') <b>Payments waiting for approval</b> (any credit date). <a href="{{ route('payments.index', $q(['status' => null])) }}">Show all payments</a>
       @else @if($tab === 'receipts' && $status === 'approved')<b>Approved payments only.</b> <a href="{{ route('payments.index', $q(['status' => null])) }}">Show all payments</a> · @endif Credited {{ $from->format('d M Y') }} – {{ $to->format('d M Y') }} (default: this financial year). Totals count approved payments only. @endif
     </p>
 
-    @if($tab === 'receipts')
+    @if($tab === 'workorder')
+      @php($wo = $byWorkOrder)
+      @php($stateCls = ['paid' => 'text-bg-success', 'part' => 'text-bg-warning', 'waiting' => 'text-bg-info', 'pending' => 'text-bg-danger'])
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge rounded-pill text-bg-light border fs-6 fw-normal">Billed: <b>{{ $money($wo['total']['billed']) }}</b></span>
+        <span class="badge rounded-pill text-bg-light border fs-6 fw-normal">Received: <b class="text-success">{{ $money($wo['total']['received']) }}</b></span>
+        <span class="badge rounded-pill text-bg-light border fs-6 fw-normal">TDS + GST TDS + other: <b>{{ $money((float) $wo['total']['tds'] + (float) $wo['total']['gst_tds'] + (float) $wo['total']['other']) }}</b></span>
+        <span class="badge rounded-pill text-bg-light border fs-6 fw-normal">Still due: <b class="text-danger">{{ $money($wo['total']['due']) }}</b></span>
+        @foreach(\App\Services\Payments\PaymentReports::STATES as $k => $label)
+          <span class="badge rounded-pill {{ $stateCls[$k] }} fs-6 fw-normal">{{ $label }}: {{ $wo['counts'][$k] }}</span>
+        @endforeach
+      </div>
+      <div class="wo-card"><div class="table-responsive"><table class="table align-middle wo-table m-0 bills-table pw-table">
+        <thead><tr><th>Sub-bill no.</th><th>Project / PI</th><th>Month</th><th class="num">Bill amount</th><th class="num">TDS</th><th class="num">GST TDS</th><th class="num">Other</th><th class="num">Received</th><th class="num">Still due</th><th>Status</th><th>Payments (credit date · UTR / cheque · amount)</th></tr></thead>
+        @forelse($wo['groups'] as $g)
+          <tbody>
+          <tr class="wo-group pw-group"><td colspan="11">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <i class="bi bi-file-earmark-text"></i> Work order <span class="wo-code">{{ $g['contract']?->agency?->code }}</span>
+              <a class="mono fw-bold text-decoration-none" href="{{ route('contracts.show', $g['contract']) }}">{{ $g['contract']?->contract_no }}</a>
+              <span class="small text-secondary">{{ $g['contract']?->client?->name }} · {{ $g['rows']->count() }} sub-bills · billed {{ $money($g['total']['billed']) }} · {{ $g['paid'] }} paid · {{ $g['open'] }} not paid</span>
+              @if((float) $g['total']['due'] > 0)<span class="small">due <b class="text-danger">{{ $money($g['total']['due']) }}</b></span>
+                <a class="btn btn-sm wo-btn-line py-0 ms-auto" href="{{ route('payments.create', ['contract' => $g['contract']->id, 'bills' => $g['rows']->filter(fn ($r) => ! in_array($r['state'], ['paid', 'waiting'], true))->map(fn ($r) => $r['bill']->id)->values()->all()]) }}"><i class="bi bi-plus-lg me-1"></i>Enter payment</a>
+              @else<span class="badge text-bg-success ms-auto">All paid</span>@endif
+            </div>
+          </td></tr>
+          @foreach($g['rows'] as $r)
+            @php($b = $r['bill'])
+            <tr>
+              <td><a class="mono fw-semibold text-decoration-none" href="{{ route('invoices.show', $b) }}">{{ $b->invoice_no }}</a>
+                @if($b->taxInvoice)<div class="small text-secondary">in <a class="text-decoration-none" href="{{ route('tax-invoices.show', $b->taxInvoice) }}">{{ $b->taxInvoice->number }}</a></div>@endif</td>
+              <td><span class="wo-code">{{ $b->project?->code }}</span>@if($b->project?->incharge)<div class="small text-secondary">PI: {{ $b->project->incharge->name }}</div>@endif</td>
+              <td>{{ $b->month->format('M Y') }}@if($b->invoice_date)<div class="small text-secondary">{{ $b->invoice_date->format('d M Y') }}</div>@endif</td>
+              <td class="num">{{ $money($r['billed']) }}</td><td class="num">{{ $money($r['tds']) }}</td><td class="num">{{ $money($r['gst_tds']) }}</td><td class="num">{{ $money($r['other']) }}</td>
+              <td class="num fw-semibold text-success">{{ $money($r['received']) }}</td>
+              <td class="num fw-semibold">{{ (float) $r['due'] > 0 ? $money($r['due']) : '–' }}</td>
+              <td><span class="badge {{ $stateCls[$r['state']] }}">{{ \App\Services\Payments\PaymentReports::STATES[$r['state']] }}</span></td>
+              <td class="small">
+                @forelse($r['payments'] as $p)
+                  <a href="{{ route('payments.show', $p['id']) }}" @class(['d-block text-decoration-none', 'text-warning-emphasis' => ! $p['approved']]) title="{{ $p['approved'] ? 'Approved' : 'Waiting for approval' }}">{{ $p['date']?->format('d M Y') }} · <span class="mono">{{ $p['ref'] }}</span> · {{ $money($p['received']) }}@if(! $p['approved']) (waiting)@endif</a>
+                @empty
+                  @if($r['state'] !== 'paid')<a class="btn btn-sm wo-btn-line py-0" href="{{ route('payments.create', ['contract' => $b->gem_contract_id, 'bills' => [$b->id]]) }}">Enter payment</a>@else<span class="text-secondary">Marked paid</span>@endif
+                @endforelse
+              </td>
+            </tr>
+          @endforeach
+          <tr class="pw-sub"><td colspan="3">Total {{ $g['contract']?->contract_no }} · {{ $g['rows']->count() }} sub-bills</td>
+            <td class="num">{{ $money($g['total']['billed']) }}</td><td class="num">{{ $money($g['total']['tds']) }}</td><td class="num">{{ $money($g['total']['gst_tds']) }}</td><td class="num">{{ $money($g['total']['other']) }}</td>
+            <td class="num">{{ $money($g['total']['received']) }}</td><td class="num">{{ $money($g['total']['due']) }}</td><td colspan="2"></td></tr>
+          </tbody>
+        @empty
+          <tbody><tr><td colspan="11" class="text-center text-secondary py-4">No sub-bills sent to the client{{ $month ? ' for this month' : '' }}{{ $client || $contract ? ' for this choice' : '' }}.</td></tr></tbody>
+        @endforelse
+        @if($wo['groups']->count() > 1)
+          <tfoot><tr class="bills-grand"><td colspan="3">Grand total · {{ $wo['groups']->count() }} work orders</td>
+            <td class="num">{{ $money($wo['total']['billed']) }}</td><td class="num">{{ $money($wo['total']['tds']) }}</td><td class="num">{{ $money($wo['total']['gst_tds']) }}</td><td class="num">{{ $money($wo['total']['other']) }}</td>
+            <td class="num">{{ $money($wo['total']['received']) }}</td><td class="num">{{ $money($wo['total']['due']) }}</td><td colspan="2"></td></tr></tfoot>
+        @endif
+      </table></div></div>
+
+    @elseif($tab === 'receipts')
       <div class="wo-card"><div class="table-responsive"><table class="table align-middle wo-table m-0 bills-table">
         <thead><tr><th>Credit date</th><th>Work order</th><th>Mode / reference</th><th>Sub-bills</th><th class="num">Bill amount</th><th class="num">TDS</th><th class="num">GST TDS</th><th class="num">Other</th><th class="num">Received</th><th>Status</th></tr></thead>
         <tbody>

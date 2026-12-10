@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.105.0 (2026-12-10): Payments received: work order-wise in one tab
+
+- Payments received opens on a new first tab "Work order-wise", laid out like the Sub-bills page: every sub-bill sent to the client, grouped under its work order (agency, client, number of sub-bills, billed, paid / not paid, still due, Enter payment for the unpaid ones), and for each sub-bill the project and PI, month and bill date, bill amount, TDS, GST TDS, other deduction, received, still due, status (Paid / Part paid / Entered, waiting for approval / Pending) and every payment against it (credit date, UTR / cheque, amount; waiting ones in amber), each a link. Sub-total under each work order and a grand total
+- Choosing a work order (or client, or bill month) now shows its paid and pending sub-bills together in this one tab, instead of Receipts and Outstanding separately. Excel, PDF and Word of the same list. The other tabs (Receipts, Paid / pending, Outstanding, TDS & GST TDS) are unchanged; the figure boxes still open them. Display only, no database change
+
 ## 2.104.1 (2026-12-10): Month bar: Submitted / Paid, and what is still in draft
 
 - Month bar: a finished month now says "Submitted" (every attendance approved, every sub-bill and tax invoice submitted), or "Paid" once every bill is paid - before it said "Done". A month stays blue "Draft" while even one attendance, sub-bill or tax invoice of that month is still in draft; holding the mouse over the month says how many and of what

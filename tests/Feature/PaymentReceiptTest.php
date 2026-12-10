@@ -197,6 +197,35 @@ class PaymentReceiptTest extends TestCase
         $this->assertSame('submitted', TaxInvoice::query()->where('gem_contract_id', $this->contract->id)->value('status'), 'the other sub-bill of the tax invoice is unpaid');
     }
 
+    /** Owner, 10 Dec 2026: one tab, work order by work order, sub-bills with their payments, paid and pending together. */
+    public function test_work_order_wise_tab_shows_paid_and_pending_with_their_payments(): void
+    {
+        [$a, $b] = $this->bills()->all();
+        $exp = app(Receipts::class)->expected($a);
+        $this->actingAs($this->accounts);
+        $this->enter($this->lines([$a]), ['utr_no' => 'UTRPAIDONE'])->assertSessionHasNoErrors();
+        $this->actingAs($this->owner)->post(route('payments.approve', PaymentReceipt::query()->firstOrFail()))->assertSessionHasNoErrors();
+        $this->actingAs($this->accounts);
+        $this->enter($this->lines([$b]), ['utr_no' => 'UTRWAITING'])->assertSessionHasNoErrors();
+
+        // The default tab, for one work order: both sub-bills in one list, one paid, one entered and waiting.
+        $res = $this->get(route('payments.index', ['contract' => $this->contract->id]))->assertOk()
+            ->assertSee('Work order-wise')->assertSee($this->contract->contract_no)->assertSee($a->invoice_no)->assertSee($b->invoice_no)
+            ->assertSee('UTRPAIDONE')->assertSee('UTRWAITING')->assertSee('(waiting)', false)->assertSee('Total '.$this->contract->contract_no);
+        $data = app(\App\Services\Payments\PaymentReports::class)->workOrders(null, null, $this->contract->id);
+        $this->assertCount(1, $data['groups']);
+        $rows = $data['groups'][0]['rows']->keyBy(fn ($r) => $r['bill']->id);
+        $this->assertSame('paid', $rows[$a->id]['state']);
+        $this->assertSame('waiting', $rows[$b->id]['state']);
+        $this->assertSame('0.00', $rows[$a->id]['due']);
+        $this->assertSame(number_format((float) $b->rounded_total, 2, '.', ''), $rows[$b->id]['due'], 'waiting is not counted as received');
+        $this->assertSame($exp['received'], $rows[$a->id]['received']);
+        $this->assertSame($exp['tds_it'], $rows[$a->id]['tds']);
+
+        $this->get(route('payments.export', ['tab' => 'workorder', 'format' => 'xlsx', 'contract' => $this->contract->id]))->assertOk();
+        $this->get(route('payments.export', ['tab' => 'workorder', 'format' => 'pdf', 'contract' => $this->contract->id]))->assertOk();
+    }
+
     public function test_wrong_entries_are_refused(): void
     {
         $bills = $this->bills();
@@ -264,7 +293,7 @@ class PaymentReceiptTest extends TestCase
         $this->actingAs($this->owner)->post(route('payments.approve', $receipt));
 
         $q = ['from' => '2026-11-01', 'to' => '2026-11-30'];
-        $this->get(route('payments.index', $q))->assertOk()->assertSee('SBIN226001234567')->assertSee('Total of approved payments (1)');
+        $this->get(route('payments.index', $q + ['tab' => 'receipts']))->assertOk()->assertSee('SBIN226001234567')->assertSee('Total of approved payments (1)');
         $this->get(route('payments.index', $q + ['tab' => 'tds']))->assertOk()->assertSee($bills[0]->invoice_no);
         $line = $receipt->lines()->first();
         $this->post(route('payments.checks', $receipt), ['form16a' => [$line->id], 'gstr7a' => []])->assertSessionHasNoErrors();

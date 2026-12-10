@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.105.0', 'date' => '2026-12-10 22:29', 'title' => 'Payments received: work order-wise in one tab', 'type' => 'feature', 'notes' => [
+            'Payments received opens on a new first tab "Work order-wise", laid out like the Sub-bills page: every sub-bill sent to the client, grouped under its work order (agency, client, number of sub-bills, billed, paid / not paid, still due, Enter payment for the unpaid ones), and for each sub-bill the project and PI, month and bill date, bill amount, TDS, GST TDS, other deduction, received, still due, status (Paid / Part paid / Entered, waiting for approval / Pending) and every payment against it (credit date, UTR / cheque, amount; waiting ones in amber), each a link. Sub-total under each work order and a grand total',
+            'Choosing a work order (or client, or bill month) now shows its paid and pending sub-bills together in this one tab, instead of Receipts and Outstanding separately. Excel, PDF and Word of the same list. The other tabs (Receipts, Paid / pending, Outstanding, TDS & GST TDS) are unchanged; the figure boxes still open them. Display only, no database change',
+        ]],
         ['version' => '2.104.1', 'date' => '2026-12-10 22:27', 'title' => 'Month bar: Submitted / Paid, and what is still in draft', 'type' => 'fix', 'notes' => [
             'Month bar: a finished month now says "Submitted" (every attendance approved, every sub-bill and tax invoice submitted), or "Paid" once every bill is paid - before it said "Done". A month stays blue "Draft" while even one attendance, sub-bill or tax invoice of that month is still in draft; holding the mouse over the month says how many and of what',
             'Clicking the month opens its panel, which now lists by name the items still in draft (e.g. Sub-bill SW/024/26-27(HKP), Tax invoice SW/024/26-27), each a link to open and submit it. Display only, no database change',

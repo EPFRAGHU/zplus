@@ -520,3 +520,7 @@ a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,[t
 .pp-table td.pp-status .small{white-space:nowrap}
 .pp-table .num{text-align:right;font-variant-numeric:tabular-nums}
 .pp-table tfoot td{white-space:nowrap}
+/* Payments, work order-wise tab (owner, 10 Dec 2026): work order header row, sub-total row under each work order. */
+.pw-table .pw-group td{border-top:2px solid #c9d6ee}
+.pw-table tr.pw-sub td{background:#f8fafc;font-weight:700;border-bottom:2px solid #c9d6ee}
+.pw-table td.small a{white-space:nowrap}
