@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.104.1 (2026-12-10): Month bar: Submitted / Paid, and what is still in draft
+
+- Month bar: a finished month now says "Submitted" (every attendance approved, every sub-bill and tax invoice submitted), or "Paid" once every bill is paid - before it said "Done". A month stays blue "Draft" while even one attendance, sub-bill or tax invoice of that month is still in draft; holding the mouse over the month says how many and of what
+- Clicking the month opens its panel, which now lists by name the items still in draft (e.g. Sub-bill SW/024/26-27(HKP), Tax invoice SW/024/26-27), each a link to open and submit it. Display only, no database change
+
 ## 2.104.0 (2026-12-09): Tax invoice and direct bill as Excel
 
 - Green "Tax invoice (Excel)" button on every tax invoice page (SWACHHA and Z Plus, regular bills made from sub-bills) and "Bill (Excel)" on the new direct bills of Z Plus work orders: the same invoice as the PDF in an Excel sheet - agency heading, invoice no / reference / date, contract, FROM / TO, posts (manpower, days, rate, amount), EPF / ESI / service charge / CPOH lines and lines added by hand, GST, grand total, rounding off, words, bank details and signature

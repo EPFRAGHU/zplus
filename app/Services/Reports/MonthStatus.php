@@ -39,10 +39,35 @@ final class MonthStatus
             $key = $m->format('Y-m');
             $figures = $this->figures($m, $sheets->get($key, collect()), $bills->get($key, collect()), $taxes->get($key, collect()), $projects);
             $months[] = ['key' => $key, 'label' => $m->format('M'), 'year' => $m->format('Y'), 'status' => $figures['status'],
-                'text' => self::LABELS[$figures['status']].($figures['paid'] && $figures['paid'] === $figures['bills'] ? ' · paid' : '')];
+                'short' => self::short($figures), 'text' => self::explain($figures)];
         }
 
         return $months;
+    }
+
+    /** Word under the month (owner, 10 Dec 2026): a finished month says Submitted, or Paid once every bill is paid. */
+    public static function short(array $f): string
+    {
+        return match ($f['status']) {
+            'done' => $f['bills'] && $f['paid'] === $f['bills'] ? 'Paid' : 'Submitted',
+            default => self::LABELS[$f['status']],
+        };
+    }
+
+    /** Hover text: what keeps the month from being finished. */
+    public static function explain(array $f): string
+    {
+        $why = array_filter([
+            $f['sheetDraft'] ? $f['sheetDraft'].' attendance being entered' : null,
+            $f['billDraft'] ? $f['billDraft'].' sub-bill'.($f['billDraft'] > 1 ? 's' : '').' in draft' : null,
+            $f['taxDraft'] ? $f['taxDraft'].' tax invoice'.($f['taxDraft'] > 1 ? 's' : '').' in draft' : null,
+            $f['notStarted'] ? $f['notStarted'].' project'.($f['notStarted'] > 1 ? 's' : '').' not started' : null,
+            $f['sheetWaiting'] ? $f['sheetWaiting'].' attendance waiting for approval' : null,
+            $f['lockedNoBill'] ? $f['lockedNoBill'].' approved without a sub-bill' : null,
+            $f['noTax'] ? $f['noTax'].' sub-bill'.($f['noTax'] > 1 ? 's' : '').' not in a tax invoice' : null,
+        ]);
+
+        return self::short($f).($why ? ': '.implode(', ', $why) : '');
     }
 
     /** Everything the month panel shows. */
@@ -53,6 +78,13 @@ final class MonthStatus
         $bills = Invoice::query()->where('month', $month->toDateString())->get(['id', 'invoice_no', 'attendance_sheet_id', 'tax_invoice_id', 'month', 'status', 'rounded_total']);
         $taxes = TaxInvoice::query()->where('month', $month->toDateString())->orderBy('number')->get(['id', 'number', 'month', 'status', 'invoice_date', 'rounded_total']);
         $figures = $this->figures($month, $sheets, $bills, $taxes, $this->projects());
+        // The items still in draft, by name, so the month can be finished (owner, 10 Dec 2026).
+        $codes = Project::query()->whereIn('id', $sheets->pluck('project_id')->all() ?: [0])->pluck('code', 'id');
+        $drafts = collect()
+            ->merge($sheets->where('status', 'draft')->map(fn ($x) => ['what' => 'Attendance '.($codes[$x->project_id] ?? ''), 'url' => route('attendance.show', $x->id)]))
+            ->merge($bills->whereIn('status', ['draft', 'approved'])->map(fn ($b) => ['what' => 'Sub-bill '.$b->invoice_no, 'url' => route('invoices.show', $b->id)]))
+            ->merge($taxes->where('status', 'draft')->map(fn ($t) => ['what' => 'Tax invoice '.$t->number, 'url' => route('tax-invoices.show', $t->id)]))
+            ->values();
 
         // History: the latest steps on this month's attendance, sub-bills and tax invoices (ids already agency-scoped).
         $history = ActivityLog::query()
@@ -63,7 +95,7 @@ final class MonthStatus
             ->whereIn('action', ['created', 'status', 'updated'])
             ->latest('created_at')->latest('id')->limit(8)->get(['action', 'section', 'subject_label', 'user_name', 'note', 'created_at']);
 
-        return $figures + ['month' => $month, 'taxes' => $taxes, 'history' => $history,
+        return $figures + ['month' => $month, 'taxes' => $taxes, 'history' => $history, 'drafts' => $drafts,
             'billed' => $bills->sum(fn ($b) => (float) $b->rounded_total), 'taxTotal' => $taxes->sum(fn ($t) => (float) $t->rounded_total)];
     }
 

@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.104.1', 'date' => '2026-12-10 22:27', 'title' => 'Month bar: Submitted / Paid, and what is still in draft', 'type' => 'fix', 'notes' => [
+            'Month bar: a finished month now says "Submitted" (every attendance approved, every sub-bill and tax invoice submitted), or "Paid" once every bill is paid - before it said "Done". A month stays blue "Draft" while even one attendance, sub-bill or tax invoice of that month is still in draft; holding the mouse over the month says how many and of what',
+            'Clicking the month opens its panel, which now lists by name the items still in draft (e.g. Sub-bill SW/024/26-27(HKP), Tax invoice SW/024/26-27), each a link to open and submit it. Display only, no database change',
+        ]],
         ['version' => '2.104.0', 'date' => '2026-12-09 13:52', 'title' => 'Tax invoice and direct bill as Excel', 'type' => 'feature', 'notes' => [
             'Green "Tax invoice (Excel)" button on every tax invoice page (SWACHHA and Z Plus, regular bills made from sub-bills) and "Bill (Excel)" on the new direct bills of Z Plus work orders: the same invoice as the PDF in an Excel sheet - agency heading, invoice no / reference / date, contract, FROM / TO, posts (manpower, days, rate, amount), EPF / ESI / service charge / CPOH lines and lines added by hand, GST, grand total, rounding off, words, bank details and signature',
             'Amounts are numbers with 2 decimals in Indian grouping (1,46,561.43), each one the bill\'s own exact figure, so the sheet agrees with the PDF to the paisa. Admin / Accounts logins; downloads are recorded in the Activity log. No database change',

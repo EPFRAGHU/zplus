@@ -9,7 +9,7 @@
   let fy = parseInt(bar.dataset.fy, 10);
   let selected = bar.dataset.selected;
   const pinned = bar.dataset.pinned;
-  const names = {done: 'Done', pending: 'Pending', draft: 'Draft', none: 'No work'};
+  const names = {done: 'Submitted', pending: 'Pending', draft: 'Draft', none: 'No work'};
   const thisMonth = new Date().toISOString().slice(0, 7);
 
   function message(text, retry) {
@@ -45,7 +45,7 @@
           b.innerHTML = '<span class="mb-m"></span><span class="mb-y"></span><span class="mb-s"></span>';
           b.querySelector('.mb-m').textContent = (m.key === pinned ? '📌 ' : '') + m.label;
           b.querySelector('.mb-y').textContent = m.year;
-          b.querySelector('.mb-s').textContent = names[m.status] || '';
+          b.querySelector('.mb-s').textContent = m.short || names[m.status] || '';
           b.addEventListener('click', () => { if (!moved) open(m.key); });
           track.appendChild(b);
         });

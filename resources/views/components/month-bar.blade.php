@@ -21,6 +21,6 @@
       @else<span class="text-muted">No month pinned</span>@endif
     </div>
   </div>
-  <div class="mb-legend small text-muted"><span><i class="mb-dot done"></i>Done</span><span><i class="mb-dot pending"></i>Pending</span><span><i class="mb-dot draft"></i>Draft</span><span><i class="mb-dot none"></i>No work</span></div>
+  <div class="mb-legend small text-muted"><span><i class="mb-dot done"></i>Submitted / paid</span><span><i class="mb-dot pending"></i>Pending</span><span><i class="mb-dot draft"></i>Draft</span><span><i class="mb-dot none"></i>No work</span></div>
   <div class="mb-panel" hidden></div>
 </section>

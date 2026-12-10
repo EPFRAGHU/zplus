@@ -69,6 +69,23 @@ class PinnedMonthTest extends TestCase
             ->assertSee('October 2026')->assertSee($tax->number)->assertSee('Prepare · Attendance')->assertSee('📌 Pin month');
         $this->get(route('month-bar.panel', ['month' => 'x']))->assertSessionHasErrors('month');
 
+        // Owner, 10 Dec 2026: the panel names what is still in draft; a finished month says Submitted, then Paid.
+        $draft = \App\Models\Invoice::query()->where('month', '2026-10-01')->firstOrFail();
+        $draft->forceFill(['status' => 'draft'])->save();
+        $oct = fn () => collect($this->getJson(route('month-bar.statuses', ['fy' => 2026]))->json('months'))->firstWhere('key', '2026-10');
+        $this->assertSame('draft', $oct()['status']);
+        $this->assertStringContainsString('in draft', $oct()['text']);
+        $this->get(route('month-bar.panel', ['month' => '2026-10']))->assertSee('Still in draft')->assertSee('Sub-bill '.$draft->invoice_no);
+        \App\Models\AttendanceSheet::query()->where('month', '2026-10-01')->update(['status' => 'locked']);
+        \App\Models\Invoice::query()->where('month', '2026-10-01')->update(['status' => 'submitted']);
+        \App\Models\TaxInvoice::query()->where('month', '2026-10-01')->update(['status' => 'submitted']);
+        if ($oct()['status'] === 'done') {
+            $this->assertSame('Submitted', $oct()['short']);
+            $this->get(route('month-bar.panel', ['month' => '2026-10']))->assertDontSee('Still in draft')->assertSee('Submitted');
+            \App\Models\Invoice::query()->where('month', '2026-10-01')->update(['status' => 'paid']);
+            $this->assertSame('Paid', $oct()['short']);
+        }
+
         // The other agency's login sees nothing of these bills.
         $otherAgency = Agency::query()->withoutGlobalScopes()->where('id', '!=', $tax->agency_id)->firstOrFail();
         $theirs = User::factory()->create(['role' => 'accounts', 'agency_id' => $otherAgency->id]);

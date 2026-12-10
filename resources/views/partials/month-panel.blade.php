@@ -7,7 +7,7 @@
 @endphp
 <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
   <h2 class="h6 fw-bold mb-0">{{ $m->format('F Y') }}</h2>
-  <span class="badge text-bg-{{ $colour }}">{{ \App\Services\Reports\MonthStatus::LABELS[$d['status']] }}</span>
+  <span class="badge text-bg-{{ $colour }}">{{ \App\Services\Reports\MonthStatus::short($d) }}</span>
   @if($isPinned)<span class="badge rounded-pill text-bg-light border">📌 Pinned</span>@endif
   <div class="ms-auto d-flex gap-2 flex-wrap">
     <form method="post" action="{{ route('pinned-month') }}" class="d-inline">@csrf
@@ -17,6 +17,11 @@
     <button type="button" class="btn btn-sm btn-outline-secondary" data-mb-close aria-label="Close">✕</button>
   </div>
 </div>
+@if($d['drafts']->isNotEmpty())
+<div class="alert alert-primary py-2 px-3 small mb-2"><b>Still in draft ({{ $d['drafts']->count() }}):</b>
+  @foreach($d['drafts']->take(12) as $x)<a href="{{ $x['url'] }}" class="fw-semibold">{{ $x['what'] }}</a>{{ $loop->last ? '' : ' · ' }}@endforeach{{ $d['drafts']->count() > 12 ? ' …' : '' }}
+  <span class="text-muted">– submit or finish these and the month turns green.</span></div>
+@endif
 <div class="mb-steps">
   <a class="mb-step" href="{{ route('attendance.index', ['month' => $key]) }}">
     <div class="mb-step-h"><span class="mb-n">1</span>Prepare · Attendance</div>
