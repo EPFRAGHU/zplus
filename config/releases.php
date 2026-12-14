@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.108.0', 'date' => '2026-12-14 20:02', 'title' => 'Wage slip for one employee', 'type' => 'feature', 'notes' => [
+            'Wage slips can now be downloaded for one employee at a time: on the employee\'s page (column "Wage slip" in "Where this employee is used", one PDF / Word per approved month), in Employee Management (the employee\'s month-wise table and the slip icon next to Net paid in the list) and in the Register of wages (slip icon next to each name). File name wage-slip-EMPID-YYYY-MM',
+            'All employees at once, work order-wise and project-wise slips stay as they were (Bank Letter card and Register of wages, following the work order / project chosen). Admin / Accounts logins. No database change',
+        ]],
         ['version' => '2.107.0', 'date' => '2026-12-14 19:46', 'title' => 'Salary paid project-wise or work order-wise; wage slips before the lock', 'type' => 'feature', 'notes' => [
             'Bank Letter → Salary payment: the salary is now marked paid for the projects chosen on the page - one project, one work order (choose it in the Work order / Project filters or Choose projects) or everything at once. A project whose attendance is not approved yet (e.g. TOXI) no longer stops the others: it is left out and listed, and marked later in its own batch with its own date and SBI / NEFT reference',
             'Each batch is listed on the card (paid on, how, references, projects, employees, amount, proof, who marked it). Only the projects in a batch are locked (attendance, sub-bill or direct bill, and the tax invoice holding them); the submission date skips their bills. A Super Admin can reopen one batch with a reason; its projects open again and can be marked paid again',

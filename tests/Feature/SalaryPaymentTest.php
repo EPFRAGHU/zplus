@@ -171,4 +171,32 @@ class SalaryPaymentTest extends TestCase
         $this->assertTrue(\App\Services\Payroll\SalaryLock::isProjectPaid($this->sheet->project_id, '2026-10-01'));
         $this->assertSame('NEFTREF3', \App\Services\Payroll\SalaryLock::batchFor($this->sheet->project_id, '2026-10-01')->neft_reference);
     }
+
+    /** Owner, 14 Dec 2026: one employee's slip, from the employee page, Employee Management and the Register of wages. */
+    public function test_one_employees_wage_slip(): void
+    {
+        $this->actingAs($this->accounts);
+        [$one, $two] = Employee::query()->whereIn('name', ['Worker One (sample)', 'Worker Two (sample)'])->orderBy('name')->get()->all();
+        $q = $this->q(['employee' => $one->id]);
+        $pdf = $this->get(route('wage-register.slips', $q))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString('wage-slip-'.$one->emp_code.'-2026-10', (string) $pdf->headers->get('content-disposition'));
+        $word = $this->get(route('wage-register.slips', $q + ['format' => 'word']))->assertOk();
+        preg_match('/Content-Location: file:\/\/\/C:\/document\.htm\r\n\r\n(.+?)\r\n--/s', $word->getContent(), $m);
+        $html = base64_decode(preg_replace('/\s+/', '', $m[1]));
+        $this->assertStringContainsString('Worker One (sample)', $html);
+        $this->assertStringNotContainsString('Worker Two (sample)', $html);
+        $this->assertSame(1, substr_count($html, 'Net wages paid'));
+
+        // A month without attendance for the employee: refused with the reason; an unknown employee: not found.
+        $this->get(route('wage-register.slips', ['agency' => $q['agency'], 'month' => '2026-09', 'employee' => $one->id]))->assertNotFound();
+        $this->get(route('wage-register.slips', $this->q(['employee' => 999999])))->assertNotFound();
+
+        // Links where the employee is seen.
+        $slip = e(route('wage-register.slips', $q));
+        $this->get(route('employees.show', $one))->assertOk()->assertSee($slip, false);
+        $this->get(route('staff.index', ['employee' => $one->id, 'month' => '2026-10']))->assertOk()->assertSee($slip, false);
+        $this->get(route('wage-register.show', $this->q()))->assertOk()->assertSee($slip, false)->assertSee(e(route('wage-register.slips', $this->q(['employee' => $two->id]))), false);
+        // Work order-wise and project-wise slips stay as they were.
+        $this->get(route('wage-register.slips', $this->q(['contract' => $this->sheet->project->gem_contract_id, 'project' => $this->sheet->project_id])))->assertOk();
+    }
 }

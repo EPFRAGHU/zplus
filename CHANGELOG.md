@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.108.0 (2026-12-14): Wage slip for one employee
+
+- Wage slips can now be downloaded for one employee at a time: on the employee's page (column "Wage slip" in "Where this employee is used", one PDF / Word per approved month), in Employee Management (the employee's month-wise table and the slip icon next to Net paid in the list) and in the Register of wages (slip icon next to each name). File name wage-slip-EMPID-YYYY-MM
+- All employees at once, work order-wise and project-wise slips stay as they were (Bank Letter card and Register of wages, following the work order / project chosen). Admin / Accounts logins. No database change
+
 ## 2.107.0 (2026-12-14): Salary paid project-wise or work order-wise; wage slips before the lock
 
 - Bank Letter → Salary payment: the salary is now marked paid for the projects chosen on the page - one project, one work order (choose it in the Work order / Project filters or Choose projects) or everything at once. A project whose attendance is not approved yet (e.g. TOXI) no longer stops the others: it is left out and listed, and marked later in its own batch with its own date and SBI / NEFT reference

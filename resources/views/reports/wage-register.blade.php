@@ -67,7 +67,8 @@
                 @foreach($money as $label)<th class="num">{{ $label }}</th>@endforeach<th>A/c no.</th></tr></thead>
               <tbody>
               @foreach($p['rows'] as $n => $row)
-                <tr><td>{{ $n + 1 }}</td><td class="mono">{{ $row['employee']->emp_code }}</td><td><a href="{{ route('employees.show', $row['employee']) }}">{{ $row['employee']->name }}</a></td>
+                <tr><td>{{ $n + 1 }}</td><td class="mono">{{ $row['employee']->emp_code }}</td><td><a href="{{ route('employees.show', $row['employee']) }}">{{ $row['employee']->name }}</a>
+                  <a class="ms-1 text-danger" href="{{ route('wage-register.slips', ['agency' => $agency->id, 'month' => $month->format('Y-m'), 'employee' => $row['employee']->id]) }}" target="_blank" title="Wage slip of {{ $row['employee']->name }} (PDF)"><i class="bi bi-file-earmark-person"></i></a></td>
                   <td>{{ $row['post'] }}</td><td class="num">{{ number_format((float) $row['rate'], 2) }}</td><td class="num">{{ $days($row['days']) }}</td>
                   @foreach(array_keys($money) as $k)<td class="num">{{ $rs($row[$k]) }}</td>@endforeach
                   <td class="mono">{{ $row['employee']->maskedAccount() }}</td></tr>

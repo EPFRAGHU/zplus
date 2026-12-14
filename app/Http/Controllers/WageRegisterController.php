@@ -55,7 +55,10 @@ class WageRegisterController extends Controller
         Gate::authorize('billing');
         $f = $this->filters($request);
         abort_unless($f['agency'], 404);
-        [$f, $data] = $this->data($request, $register, 'wage slips PDF');
+        // One employee's slip (owner, 14 Dec 2026): from the employee page / Employee Management / Register of wages.
+        $employee = $request->integer('employee') ? \App\Models\Employee::query()->findOrFail($request->integer('employee')) : null;
+        abort_if($employee && (int) $employee->agency_id !== (int) $f['agency']->id, 404);
+        [$f, $data] = $this->data($request, $register, $employee ? 'wage slip of '.$employee->emp_code : 'wage slips PDF');
         $full = Gate::allows('view-bank-details');
         $slips = [];
         $batches = [];
@@ -65,14 +68,22 @@ class WageRegisterController extends Controller
                 $batch = $batches[$p['project']->id] ??= (\App\Services\Payroll\SalaryLock::batchFor($p['project']->id, $f['month']) ?? false);
                 foreach ($p['rows'] as $r) {
                     $e = $r['employee'];
+                    if ($employee && (int) $e->id !== (int) $employee->id) {
+                        continue;
+                    }
                     $daily = $g['contract']->isDaily() || $e->post?->man_day_rate;
                     $slips[] = $r + ['contract' => $g['contract'], 'project' => $p['project'], 'per' => $daily ? 'day' : 'month', 'batch' => $batch && $batch->isPaid() ? $batch : null,
                         'account' => $e->account_number ? ($full ? $e->account_number : '••••'.substr((string) $e->account_number, -4)) : '—'];
                 }
             }
         }
+        if ($employee && $slips === []) {
+            return back()->withErrors(['salary_paid' => "No approved attendance for {$employee->emp_code} {$employee->name} in {$f['month']->format('F Y')}."]);
+        }
+
         return \App\Support\Documents\Document::respond('pdf.wage-slips', $f + ['slips' => $slips],
-            str_replace('register-of-wages', 'wage-slips', $this->fileName($f)).'.pdf');
+            $employee ? 'wage-slip-'.preg_replace('/[^A-Za-z0-9-]+/', '-', $employee->emp_code).'-'.$f['month']->format('Y-m').'.pdf'
+                : str_replace('register-of-wages', 'wage-slips', $this->fileName($f)).'.pdf');
     }
 
     public function excel(Request $request, WageRegister $register): StreamedResponse

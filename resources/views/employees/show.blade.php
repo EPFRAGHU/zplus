@@ -75,9 +75,12 @@
         @if($used)
         <div class="row g-0">
           <div class="col-lg-6"><div class="table-responsive"><table class="table table-sm align-middle m-0">
-            <thead><tr><th>Attendance month</th><th>Project</th><th class="num">Paid days</th><th>Sheet</th></tr></thead>
+            <thead><tr><th>Attendance month</th><th>Project</th><th class="num">Paid days</th><th>Sheet</th><th>Wage slip</th></tr></thead>
             <tbody>@forelse($usage['attendance'] as $en)<tr><td>{{ $en->sheet->month->format('M Y') }}</td><td><span class="wo-code">{{ $en->sheet->project?->code }}</span></td><td class="num">{{ $en->paid_days }}</td>
-              <td><a href="{{ route('attendance.show', $en->sheet) }}">{{ ucfirst($en->sheet->status) }}</a></td></tr>@empty<tr><td colspan="4" class="text-secondary small">No attendance.</td></tr>@endforelse</tbody>
+              <td><a href="{{ route('attendance.show', $en->sheet) }}">{{ ucfirst($en->sheet->status) }}</a></td>
+              {{-- Wage slip of the month (owner, 14 Dec 2026), once the attendance is approved. --}}
+              <td class="text-nowrap">@if($en->sheet->status === 'locked')@can('billing')<a class="btn btn-sm wo-btn-pdf py-0 px-2" href="{{ route('wage-register.slips', ['agency' => $employee->agency_id, 'month' => $en->sheet->month->format('Y-m'), 'employee' => $employee->id]) }}" target="_blank"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+                <a class="btn btn-sm wo-btn-word py-0 px-2" href="{{ route('wage-register.slips', ['agency' => $employee->agency_id, 'month' => $en->sheet->month->format('Y-m'), 'employee' => $employee->id, 'format' => 'word']) }}" title="Word"><i class="bi bi-file-earmark-word"></i></a>@endcan @else<span class="small text-secondary">—</span>@endif</td></tr>@empty<tr><td colspan="5" class="text-secondary small">No attendance.</td></tr>@endforelse</tbody>
           </table></div></div>
           <div class="col-lg-6 border-start"><div class="table-responsive"><table class="table table-sm align-middle m-0">
             <thead><tr><th>Sub-bill</th><th>Month</th><th class="num">Days</th><th class="num">Amount</th></tr></thead>
