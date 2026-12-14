@@ -72,13 +72,12 @@
       <div class="d-flex align-items-center flex-wrap gap-2 px-3 pt-3 pb-2">
         <h2 class="h6 fw-bold m-0"><i class="bi bi-cash-stack me-1"></i>Salary payment · {{ $agency->code }} · {{ $month->format('F Y') }}</h2>
         <span class="badge {{ $salaryToMark->isEmpty() && $chosenPaid ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $chosenPaid }} of {{ count($chosen) }} projects in the letter paid</span>
-        @if($salaryPaidIds)
+        {{-- Wage slips as soon as the bank letter data is ready, before and after the salary is locked (owner, 14 Dec 2026). --}}
           <span class="ms-auto d-flex gap-2">
             <a class="btn btn-sm wo-btn-pdf" href="{{ route('wage-register.slips', $slipQ) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Wage slips (PDF)</a>
             <x-word-button :href="route('wage-register.slips', $slipQ)" label="Wage slips (Word)" :small="true" />
             <a class="btn btn-sm wo-btn-blue" href="{{ route('wage-register.show', $slipQ) }}"><i class="bi bi-journal-text me-1"></i>Register of wages</a>
           </span>
-        @endif
       </div>
       <div class="px-3 pb-3">
         @foreach($salaryBatches as $sp)
@@ -115,6 +114,7 @@
             <div class="col-6 col-md-2"><label class="form-label small mb-0">NEFT reference ({{ $salaryToMarkLetter['neft']->count() }})</label><input name="neft_reference" class="form-control form-control-sm" value="{{ old('neft_reference') }}" maxlength="80" placeholder="UTR / batch no."></div>
             <div class="col-6 col-md-2"><label class="form-label small mb-0">Proof (optional)</label><input type="file" name="proof" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png"></div>
             <div class="col-6 col-md-2"><label class="form-label small mb-0">Remarks</label><input name="remarks" class="form-control form-control-sm" value="{{ old('remarks') }}" maxlength="500"></div>
+            <div class="col-12 small text-secondary">Wage slips can be printed now (above); after marking paid they also show the date paid and the references.</div>
             <div class="col-12 d-flex align-items-center gap-2 flex-wrap">
               <button class="btn wo-btn-primary btn-sm"><i class="bi bi-check2-circle me-1"></i>Mark salary paid and lock ({{ $salaryToMark->count() }} {{ $salaryToMark->count() === 1 ? 'project' : 'projects' }})</button>
               <span class="small text-secondary">{{ $salaryToMarkLetter['sbi']->count() + $salaryToMarkLetter['neft']->count() }} employees · {{ inr($salaryToMarkLetter['total'] / 100, true) }}. After this their wage slips can be issued.</span>

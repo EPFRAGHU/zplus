@@ -2,11 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
-## 2.107.0 (2026-12-14): Salary paid project-wise or work order-wise
+## 2.107.0 (2026-12-14): Salary paid project-wise or work order-wise; wage slips before the lock
 
 - Bank Letter → Salary payment: the salary is now marked paid for the projects chosen on the page - one project, one work order (choose it in the Work order / Project filters or Choose projects) or everything at once. A project whose attendance is not approved yet (e.g. TOXI) no longer stops the others: it is left out and listed, and marked later in its own batch with its own date and SBI / NEFT reference
 - Each batch is listed on the card (paid on, how, references, projects, employees, amount, proof, who marked it). Only the projects in a batch are locked (attendance, sub-bill or direct bill, and the tax invoice holding them); the submission date skips their bills. A Super Admin can reopen one batch with a reason; its projects open again and can be marked paid again
-- Wage slips cover the paid projects only, each slip with its own batch's date and reference. Database: new table salary_payment_projects and a label column on salary_payments; the one-per-month rule on salary_payments is removed (an index, no data); a batch already marked company-wide keeps all the projects it covered
+- Wage slips can be printed as soon as the bank letter data is ready (attendance approved), before the salary is locked: dated today with the line "Salary to be credited to the bank account above (not yet marked paid)". Once a project is marked paid its slips carry that batch's date paid and SBI / NEFT reference instead. Buttons on the Bank Letter card at all times and on the Register of wages page. Database: new table salary_payment_projects and a label column on salary_payments; the one-per-month rule on salary_payments is removed (an index, no data); a batch already marked company-wide keeps all the projects it covered
 
 ## 2.106.0 (2026-12-14): Salary paid, month lock and wage slips (Form VIII-C)
 

@@ -70,7 +70,14 @@ class SalaryPaymentTest extends TestCase
     {
         $this->actingAs($this->accounts);
         // Before: no slips; the Bank Letter page offers "Mark salary paid".
-        $this->from(route('wage-register.show', $this->q()))->get(route('wage-register.slips', $this->q()))->assertSessionHasErrors('salary_paid');
+        // Wage slips as soon as the bank letter data is ready (owner, 14 Dec 2026): dated today, "not yet marked paid".
+        $early = $this->get(route('wage-register.slips', $this->q(['format' => 'word'])))->assertOk();
+        preg_match('/Content-Location: file:\/\/\/C:\/document\.htm\r\n\r\n(.+?)\r\n--/s', $early->getContent(), $m0);
+        $earlyHtml = base64_decode(preg_replace('/\s+/', '', $m0[1]));
+        $this->assertStringContainsString('not yet marked paid', $earlyHtml);
+        $this->assertStringContainsString(now()->timezone('Asia/Kolkata')->format('d.m.Y'), $earlyHtml);
+        $this->assertSame(2, substr_count($earlyHtml, 'Net wages paid'));
+        $this->get(route('bank-letters.index', $this->q()))->assertSee('Wage slips (PDF)');
         $this->get(route('bank-letters.index', $this->q()))->assertOk()->assertSee('Mark salary paid and lock (1 project)')->assertSee('0 of 1 projects in the letter paid');
 
         $this->markPaid(['sbi_reference' => '', 'neft_reference' => ''])->assertSessionHasErrors('sbi_reference');
@@ -112,6 +119,7 @@ class SalaryPaymentTest extends TestCase
         preg_match('/Content-Location: file:\/\/\/C:\/document\.htm\r\n\r\n(.+?)\r\n--/s', $word->getContent(), $m);
         $html = base64_decode(preg_replace('/\s+/', '', $m[1]));
         $lines = app(SalaryPayoutSheet::class)->lines($this->sheet)->all();
+        $this->assertStringNotContainsString('not yet marked paid', $html);
         foreach (['FORM – VIII-C', 'SECTION 50(3) OF CODE ON WAGES, 2019', 'Worker One (sample)', 'Worker Two (sample)', 'Father 0', '100000000000', '30000000000',
             'Paid on 05.11.2026 by SBI DCR + NEFT', 'M/S Z PLUS SURAKHYA SEVA', '01.10.2026 to 31.10.2026', number_format($lines[0]['net'] / 100, 2)] as $text) {
             $this->assertStringContainsString($text, $html);
