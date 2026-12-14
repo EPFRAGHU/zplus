@@ -106,19 +106,40 @@
             onsubmit="return confirm('Mark the salary for {{ $month->format('F Y') }} paid for {{ $salaryToMark->count() }} project(s)? Their attendance and bills will be locked for changes.')">@csrf
             <input type="hidden" name="agency" value="{{ $agency->id }}"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
             @foreach($salaryToMark as $s)<input type="hidden" name="projects[]" value="{{ $s->project_id }}">@endforeach
-            <div class="col-12 small"><b>To mark paid now ({{ $salaryToMark->count() }}):</b> {{ $salaryToMark->map(fn ($s) => $s->project->code)->implode(', ') }}
-              <span class="text-secondary">– the projects chosen above (use Work order / Project / Choose projects to pay one work order or project).</span></div>
-            <div class="col-6 col-md-2"><label class="form-label small mb-0">Paid on</label><input type="date" name="paid_on" class="form-control form-control-sm" value="{{ old('paid_on', now()->timezone('Asia/Kolkata')->toDateString()) }}" max="{{ now()->timezone('Asia/Kolkata')->toDateString() }}" required></div>
-            <div class="col-6 col-md-2"><label class="form-label small mb-0">Paid by</label><select name="mode" class="form-select form-select-sm">@foreach(\App\Models\SalaryPayment::MODES as $k => $l)<option value="{{ $k }}" @selected(old('mode', 'mixed') === $k)>{{ $l }}</option>@endforeach</select></div>
-            <div class="col-6 col-md-2"><label class="form-label small mb-0">SBI reference ({{ $salaryToMarkLetter['sbi']->count() }})</label><input name="sbi_reference" class="form-control form-control-sm" value="{{ old('sbi_reference') }}" maxlength="80" placeholder="DCR / cheque / ref no."></div>
-            <div class="col-6 col-md-2"><label class="form-label small mb-0">NEFT reference ({{ $salaryToMarkLetter['neft']->count() }})</label><input name="neft_reference" class="form-control form-control-sm" value="{{ old('neft_reference') }}" maxlength="80" placeholder="UTR / batch no."></div>
-            <div class="col-6 col-md-2"><label class="form-label small mb-0">Proof (optional)</label><input type="file" name="proof" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png"></div>
-            <div class="col-6 col-md-2"><label class="form-label small mb-0">Remarks</label><input name="remarks" class="form-control form-control-sm" value="{{ old('remarks') }}" maxlength="500"></div>
-            <div class="col-12 small text-secondary">Wage slips can be printed now (above); after marking paid they also show the date paid and the references.</div>
-            <div class="col-12 d-flex align-items-center gap-2 flex-wrap">
-              <button class="btn wo-btn-primary btn-sm"><i class="bi bi-check2-circle me-1"></i>Mark salary paid and lock ({{ $salaryToMark->count() }} {{ $salaryToMark->count() === 1 ? 'project' : 'projects' }})</button>
-              <span class="small text-secondary">{{ $salaryToMarkLetter['sbi']->count() + $salaryToMarkLetter['neft']->count() }} employees · {{ inr($salaryToMarkLetter['total'] / 100, true) }}. After this their wage slips can be issued.</span>
+            {{-- Two even rows (owner, 14 Dec 2026): payment details, then proof, remarks and the button. --}}
+            <div class="col-12">
+              <div class="sp-summary small">
+                <span><b>To mark paid now:</b> {{ $salaryToMark->count() }} {{ $salaryToMark->count() === 1 ? 'project' : 'projects' }}</span>
+                <span class="sp-sep">·</span><span>{{ $salaryToMarkLetter['sbi']->count() + $salaryToMarkLetter['neft']->count() }} employees</span>
+                <span class="sp-sep">·</span><span class="fw-semibold">{{ inr($salaryToMarkLetter['total'] / 100, true) }}</span>
+                <details class="sp-projects"><summary>show projects</summary>
+                  <div class="d-flex flex-wrap gap-1 mt-1">@foreach($salaryToMark as $s)<span class="wo-code">{{ $s->project->code }}</span>@endforeach</div>
+                  <div class="text-secondary mt-1">To pay one work order or project, choose it in the filters above (Work order / Project / Choose projects).</div>
+                </details>
+              </div>
             </div>
+            <div class="col-6 col-lg-3"><label class="form-label sp-label">Paid on <span class="text-success fw-normal" id="sp-paid-said"></span></label>
+              <input type="date" name="paid_on" id="sp-paid-on" class="form-control form-control-sm" data-no-said value="{{ old('paid_on', now()->timezone('Asia/Kolkata')->toDateString()) }}" max="{{ now()->timezone('Asia/Kolkata')->toDateString() }}" required></div>
+            <div class="col-6 col-lg-3"><label class="form-label sp-label">Paid by</label>
+              <select name="mode" class="form-select form-select-sm">@foreach(\App\Models\SalaryPayment::MODES as $k => $l)<option value="{{ $k }}" @selected(old('mode', 'mixed') === $k)>{{ $l }}</option>@endforeach</select></div>
+            <div class="col-6 col-lg-3"><label class="form-label sp-label">SBI reference <span class="text-secondary fw-normal">({{ $salaryToMarkLetter['sbi']->count() }} staff)</span></label>
+              <input name="sbi_reference" class="form-control form-control-sm" value="{{ old('sbi_reference') }}" maxlength="80" placeholder="DCR / cheque / ref no."></div>
+            <div class="col-6 col-lg-3"><label class="form-label sp-label">NEFT reference <span class="text-secondary fw-normal">({{ $salaryToMarkLetter['neft']->count() }} staff)</span></label>
+              <input name="neft_reference" class="form-control form-control-sm" value="{{ old('neft_reference') }}" maxlength="80" placeholder="UTR / batch no."></div>
+            <div class="col-6 col-lg-3"><label class="form-label sp-label">Proof <span class="text-secondary fw-normal">(optional)</span></label>
+              <input type="file" name="proof" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png"></div>
+            <div class="col-6 col-lg-6"><label class="form-label sp-label">Remarks <span class="text-secondary fw-normal">(optional)</span></label>
+              <input name="remarks" class="form-control form-control-sm" value="{{ old('remarks') }}" maxlength="500"></div>
+            <div class="col-12 col-lg-3"><button class="btn wo-btn-primary btn-sm w-100 sp-submit"><i class="bi bi-check2-circle me-1"></i>Mark salary paid and lock</button></div>
+            <script>
+              (function () { // the date in words beside the label, so 12/01 cannot be read as 1 December by mistake
+                const i = document.getElementById('sp-paid-on'), o = document.getElementById('sp-paid-said');
+                const say = () => { const d = i.value ? new Date(i.value + 'T00:00:00') : null;
+                  o.textContent = d && !isNaN(d) ? '= ' + d.toLocaleDateString('en-IN', {weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'}) : ''; };
+                i.addEventListener('input', say); say();
+              })();
+            </script>
+            <div class="col-12 small text-secondary">Wage slips can be printed now (buttons above); after marking paid they also show the date paid and the references. The chosen projects' attendance and bills are then locked.</div>
           </form>
           @else
             <div class="small text-secondary">The Accounts login or a Super Admin marks the salary paid after the bank transfer.</div>

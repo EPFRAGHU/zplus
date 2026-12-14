@@ -78,7 +78,7 @@ class SalaryPaymentTest extends TestCase
         $this->assertStringContainsString(now()->timezone('Asia/Kolkata')->format('d.m.Y'), $earlyHtml);
         $this->assertSame(2, substr_count($earlyHtml, 'Net wages paid'));
         $this->get(route('bank-letters.index', $this->q()))->assertSee('Wage slips (PDF)');
-        $this->get(route('bank-letters.index', $this->q()))->assertOk()->assertSee('Mark salary paid and lock (1 project)')->assertSee('0 of 1 projects in the letter paid');
+        $this->get(route('bank-letters.index', $this->q()))->assertOk()->assertSee('Mark salary paid and lock')->assertSee('<b>To mark paid now:</b> 1 project', false)->assertSee('0 of 1 projects in the letter paid');
 
         $this->markPaid(['sbi_reference' => '', 'neft_reference' => ''])->assertSessionHasErrors('sbi_reference');
         $this->markPaid(['paid_on' => '2026-09-30'])->assertSessionHasErrors('paid_on');
