@@ -197,13 +197,13 @@
       {{-- Clicking a figure box above shows only that list (owner, 4 Dec 2026); display only, the letter and files keep everyone. --}}
       <div class="px-3 pb-2 small bl-showing" hidden><i class="bi bi-funnel me-1"></i>Showing <b class="bl-showing-what"></b> only (the letter and files still have everyone). <a href="#" class="bl-show-all">Show all</a></div>
       <div class="table-responsive bl-table"><table class="table align-middle wo-table mb-0">
-        <thead><tr><th>Emp ID</th><th>Employee (name as per bank)</th><th>Project</th><th>Bank</th><th>Account no.</th><th>IFSC</th><th class="num">Net salary</th><th>Paid by</th></tr></thead>
+        <thead><tr><th>Emp ID</th><th>Employee (name as per bank)</th><th>Project</th><th>Bank</th><th>Account no.</th><th>IFSC</th><th class="num">Net salary</th><th>Paid by</th><th class="text-center">Wage slip</th></tr></thead>
         <tbody>
         {{-- SBI accounts first, then other banks by NEFT, as in the letter (owner, 4 Dec 2026). --}}
         @php($bankWait = \App\Services\Approvals\StaffChanges::pendingBank($letter['sbi']->concat($letter['neft'])->concat($letter['missing'])->map(fn ($l) => $l['employee']->id)))
         @foreach(['sbi' => 'A. SBI accounts', 'neft' => 'B. Other banks by NEFT'] as $part => $heading)
           @continue($letter[$part]->isEmpty())
-          <tr class="table-light" data-part="{{ $part }}"><td colspan="8" class="fw-semibold">{{ $heading }} ({{ $letter[$part]->count() }})</td></tr>
+          <tr class="table-light" data-part="{{ $part }}"><td colspan="9" class="fw-semibold">{{ $heading }} ({{ $letter[$part]->count() }})</td></tr>
           @foreach($letter[$part] as $l)
             @php($e = $l['employee'])
             @php($isSbi = $part === 'sbi')
@@ -218,15 +218,17 @@
                 @can('manage-masters')@if(\App\Services\Payroll\BankLetter::hasSbinIfsc($e) && ! \App\Services\Payroll\BankLetter::isSbiSponsored($e->ifsc))
                   <button type="submit" form="neft-{{ $e->id }}" class="btn btn-sm py-0 px-2 ms-1 {{ $isSbi ? 'wo-btn-blue' : 'btn-outline-secondary' }}"
                     title="{{ $isSbi ? 'IFSC starts with SBIN but the account is with another bank: pay by NEFT' : 'Back to the SBI list' }}" onclick="return confirm('{{ $isSbi ? 'Pay '.$e->emp_code.' by NEFT (account with another bank)?' : 'Pay '.$e->emp_code.' through SBI again?' }}')">{{ $isSbi ? 'Pay by NEFT' : 'SBI' }}</button>
-                @endif @endcan</td></tr>
-            @if($w)<tr class="bank-pending-row" data-part="{{ $part }}"><td></td><td colspan="7" class="pt-0 border-top-0"><x-bank-pending :changes="$w" class="mt-0" /></td></tr>@endif
+                @endif @endcan</td>
+              {{-- This employee's wage slip of the month, to open and print (owner, 14 Dec 2026). --}}
+              <td class="text-center text-nowrap">@can('billing')<a class="btn btn-sm wo-btn-pdf py-0 px-2" href="{{ route('wage-register.slips', ['agency' => $agency->id, 'month' => $month->format('Y-m'), 'employee' => $e->id]) }}" target="_blank" title="Wage slip of {{ $e->name }}, {{ $month->format('M Y') }} (PDF, to print)"><i class="bi bi-file-earmark-pdf me-1"></i>Slip</a>@endcan</td></tr>
+            @if($w)<tr class="bank-pending-row" data-part="{{ $part }}"><td></td><td colspan="8" class="pt-0 border-top-0"><x-bank-pending :changes="$w" class="mt-0" /></td></tr>@endif
           @endforeach
         @endforeach
         </tbody>
         <tfoot>
-          <tr data-part="sbi"><td colspan="6">SBI ({{ $letter['sbi']->count() }})</td><td class="num">{{ $rs((int) $letter['sbi']->sum('net')) }}</td><td></td></tr>
-          <tr data-part="neft"><td colspan="6">Other banks by NEFT ({{ $letter['neft']->count() }})</td><td class="num">{{ $rs((int) $letter['neft']->sum('net')) }}</td><td></td></tr>
-          <tr class="fw-bold" data-part="total"><td colspan="6">Total to be debited</td><td class="num">{{ $rs($letter['total']) }}</td><td></td></tr>
+          <tr data-part="sbi"><td colspan="6">SBI ({{ $letter['sbi']->count() }})</td><td class="num">{{ $rs((int) $letter['sbi']->sum('net')) }}</td><td></td><td></td></tr>
+          <tr data-part="neft"><td colspan="6">Other banks by NEFT ({{ $letter['neft']->count() }})</td><td class="num">{{ $rs((int) $letter['neft']->sum('net')) }}</td><td></td><td></td></tr>
+          <tr class="fw-bold" data-part="total"><td colspan="6">Total to be debited</td><td class="num">{{ $rs($letter['total']) }}</td><td></td><td></td></tr>
         </tfoot>
       </table></div>
       @if($letter['missing']->isNotEmpty())

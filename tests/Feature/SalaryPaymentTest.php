@@ -195,6 +195,7 @@ class SalaryPaymentTest extends TestCase
         $slip = e(route('wage-register.slips', $q));
         $this->get(route('employees.show', $one))->assertOk()->assertSee($slip, false);
         $this->get(route('staff.index', ['employee' => $one->id, 'month' => '2026-10']))->assertOk()->assertSee($slip, false);
+        $this->get(route('bank-letters.index', $this->q()))->assertOk()->assertSee($slip, false)->assertSee('Wage slip');   // per row on the Bank Letter list
         $this->get(route('wage-register.show', $this->q()))->assertOk()->assertSee($slip, false)->assertSee(e(route('wage-register.slips', $this->q(['employee' => $two->id]))), false);
         // Work order-wise and project-wise slips stay as they were.
         $this->get(route('wage-register.slips', $this->q(['contract' => $this->sheet->project->gem_contract_id, 'project' => $this->sheet->project_id])))->assertOk();

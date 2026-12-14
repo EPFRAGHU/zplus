@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.108.2', 'date' => '2026-12-14 20:31', 'title' => 'Wage slip on each Bank Letter row', 'type' => 'fix', 'notes' => [
+            'Bank Letter list: new column "Wage slip" after "Paid by" - a red "Slip" button on every employee (SBI and NEFT lists) opens that employee\'s wage slip of the month as a PDF, ready to print. Same slip as on the employee page and in the Register of wages. Admin / Accounts. No database change',
+        ]],
         ['version' => '2.108.1', 'date' => '2026-12-14 20:08', 'title' => 'Salary payment form tidied', 'type' => 'fix', 'notes' => [
             'Bank Letter → Salary payment: the form is now in two even rows - Paid on, Paid by, SBI reference, NEFT reference; then Proof, Remarks and the "Mark salary paid and lock" button - with the same label height, so every box lines up. The projects to be marked are summed up in one line (projects · employees · amount) with "show projects" to see the codes; the date paid is written in words beside its label. Display only, no change to what is saved',
         ]],
