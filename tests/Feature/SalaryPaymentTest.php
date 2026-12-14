@@ -63,7 +63,7 @@ class SalaryPaymentTest extends TestCase
 
     private function markPaid(array $extra = []): \Illuminate\Testing\TestResponse
     {
-        return $this->post(route('salary-payments.store'), $this->q($extra + ['paid_on' => '2026-11-05', 'mode' => 'mixed', 'sbi_reference' => 'SBIREF1', 'neft_reference' => 'NEFTREF2']));
+        return $this->post(route('salary-payments.store'), $this->q($extra + ['paid_on' => '2026-11-05', 'mode' => 'mixed', 'sbi_reference' => 'SBIREF1', 'neft_reference' => 'NEFTREF2', 'projects' => [$this->sheet->project_id]]));
     }
 
     public function test_salary_paid_locks_the_month_except_payments_and_opens_wage_slips(): void
@@ -71,7 +71,7 @@ class SalaryPaymentTest extends TestCase
         $this->actingAs($this->accounts);
         // Before: no slips; the Bank Letter page offers "Mark salary paid".
         $this->from(route('wage-register.show', $this->q()))->get(route('wage-register.slips', $this->q()))->assertSessionHasErrors('salary_paid');
-        $this->get(route('bank-letters.index', $this->q()))->assertOk()->assertSee('Mark salary paid and lock Oct 2026')->assertSee('Not marked paid');
+        $this->get(route('bank-letters.index', $this->q()))->assertOk()->assertSee('Mark salary paid and lock (1 project)')->assertSee('0 of 1 projects in the letter paid');
 
         $this->markPaid(['sbi_reference' => '', 'neft_reference' => ''])->assertSessionHasErrors('sbi_reference');
         $this->markPaid(['paid_on' => '2026-09-30'])->assertSessionHasErrors('paid_on');
@@ -80,8 +80,11 @@ class SalaryPaymentTest extends TestCase
         $this->assertTrue($paid->isPaid());
         $this->assertSame(2, $paid->employees);
         $this->assertSame('Paid on 05.11.2026 by SBI DCR + NEFT (SBI ref SBIREF1, NEFT ref NEFTREF2)', $paid->instrument());
-        $this->markPaid()->assertSessionHasErrors('salary_paid');   // only once
-        $this->get(route('bank-letters.index', $this->q()))->assertOk()->assertSee('Paid · month locked')->assertSee('Wage slips (PDF)')->assertDontSee('Reopen month');
+        $this->assertSame([$this->sheet->project_id], $paid->projects()->pluck('project_id')->all());
+        $this->assertStringContainsString('ASI-US-I', (string) $paid->scope);
+        $this->markPaid()->assertSessionHasErrors('salary_paid');   // only once per project
+        $this->get(route('bank-letters.index', $this->q()))->assertOk()->assertSee('Paid · locked')->assertSee('Wage slips (PDF)')
+            ->assertSee('1 of 1 projects in the letter paid')->assertSee('Every project in the letter above is marked paid')->assertDontSee('>Reopen<', false);
 
         // Locked: attendance and bill changes are refused, with the reason.
         $this->post(route('attendance.unlock', $this->sheet), ['remarks' => 'correct a day'])->assertSessionHasErrors('salary_paid');
@@ -116,30 +119,48 @@ class SalaryPaymentTest extends TestCase
         $this->assertSame(2, substr_count($html, 'Net wages paid'));
     }
 
-    public function test_only_a_super_admin_reopens_and_open_attendance_blocks_marking(): void
+    public function test_project_wise_batches_and_only_a_super_admin_reopens(): void
     {
         $this->actingAs($this->accounts);
-        // Another project's attendance still open: the month cannot be marked paid.
-        $other = AgencyContext::unscoped(fn () => Project::query()->where('code', 'ASI-US-II')->firstOrFail());
-        $open = app(AttendanceService::class)->open($other, CarbonImmutable::parse('2026-10-01'));
-        $this->markPaid()->assertSessionHasErrors('salary_paid');
-        $this->assertSame(0, SalaryPayment::query()->count());
-        $open->delete();
+        // Another project (ASI-US-II) is still open: marking pays ASI-US-I only and leaves US-II for later.
+        $other = AgencyContext::unscoped(fn () => Project::query()->with('posts', 'contract')->where('code', 'ASI-US-II')->firstOrFail());
+        Employee::query()->create(['name' => 'Worker Three (sample)', 'emp_code' => Employee::nextCode(), 'agency_id' => $other->contract->agency_id,
+            'client_id' => $other->contract->client_id, 'post_id' => $other->posts->first()->id, 'joining_date' => '2026-10-01', 'status' => 'active',
+            'bank_name' => 'State Bank of India', 'account_number' => '30000000009', 'ifsc' => 'SBIN0000001']);
+        $service = app(AttendanceService::class);
+        $open = $service->open($other, CarbonImmutable::parse('2026-10-01'));
+        $this->get(route('bank-letters.index', $this->q()))->assertSee('Attendance not approved yet (mark later, on its own): ASI-US-II');
+        $this->markPaid(['projects' => [$this->sheet->project_id, $other->id]])->assertSessionHasNoErrors()
+            ->assertSessionHas('status', fn ($m) => str_contains($m, 'Not included (attendance not approved yet): ASI-US-II'));
+        $first = SalaryPayment::query()->firstOrFail();
+        $this->assertSame([$this->sheet->project_id], $first->projects()->pluck('project_id')->all());
+        // US-II is not locked: its attendance can still be approved, and then paid in a second batch with its own references.
+        $service->lock($open, User::factory()->create(['role' => 'admin']), null);
+        $this->post(route('attendance.unlock', $open->fresh()), ['remarks' => 'correct a day'])->assertSessionDoesntHaveErrors('salary_paid');
+        $service->lock($open->fresh(), User::factory()->create(['role' => 'admin']), null);
+        $this->markPaid(['projects' => [$other->id], 'paid_on' => '2026-11-10', 'neft_reference' => 'NEFTLATER'])->assertSessionHasNoErrors();
+        $this->assertSame(2, SalaryPayment::query()->count());
+        $this->post(route('attendance.unlock', $open->fresh()), ['remarks' => 'correct a day'])->assertSessionHasErrors('salary_paid');
+        // Wage slips: each slip with its own batch's date and reference.
+        $word = $this->get(route('wage-register.slips', $this->q(['format' => 'word'])))->assertOk();
+        preg_match('/Content-Location: file:\/\/\/C:\/document\.htm\r\n\r\n(.+?)\r\n--/s', $word->getContent(), $m);
+        $html = base64_decode(preg_replace('/\s+/', '', $m[1]));
+        $this->assertStringContainsString('NEFT ref NEFTREF2', $html);
+        $this->assertStringContainsString('NEFT ref NEFTLATER', $html);
+        $this->assertSame(3, substr_count($html, 'Net wages paid'));
 
-        $this->markPaid()->assertSessionHasNoErrors();
-        $paid = SalaryPayment::query()->firstOrFail();
-        $this->post(route('salary-payments.reopen', $paid), ['reason' => 'wrong UTR'])->assertForbidden();
-
+        // Reopen: only a Super Admin; the batch's projects open again, the other batch stays locked.
+        $this->post(route('salary-payments.reopen', $first), ['reason' => 'wrong UTR'])->assertForbidden();
         $owner = $this->makeDeveloper(User::factory()->create(['name' => 'Owner']));
-        $this->actingAs($owner)->get(route('bank-letters.index', $this->q()))->assertSee('Reopen month');
-        $this->post(route('salary-payments.reopen', $paid), ['reason' => 'x'])->assertSessionHasErrors('reason');
-        $this->post(route('salary-payments.reopen', $paid), ['reason' => 'Wrong NEFT reference entered'])->assertSessionHasNoErrors();
-        $this->assertSame('reopened', $paid->fresh()->status);
-        // Open again: a line can be added; slips wait for the salary to be marked paid again.
+        $this->actingAs($owner)->get(route('bank-letters.index', $this->q()))->assertSee('>Reopen<', false);
+        $this->post(route('salary-payments.reopen', $first), ['reason' => 'x'])->assertSessionHasErrors('reason');
+        $this->post(route('salary-payments.reopen', $first), ['reason' => 'Wrong NEFT reference entered'])->assertSessionHasNoErrors();
+        $this->assertSame(['reopened', 0], [$first->fresh()->status, $first->projects()->count()]);
         $this->post(route('invoices.extra-lines.store', $this->bill), ['description' => 'Uniform', 'amount' => '100'])->assertSessionDoesntHaveErrors('salary_paid');
         $this->assertSame(1, $this->bill->extraLines()->count());
-        $this->get(route('wage-register.slips', $this->q()))->assertSessionHasErrors('salary_paid');
+        $this->post(route('attendance.unlock', $open->fresh()), ['remarks' => 'correct a day'])->assertSessionHasErrors('salary_paid');
         $this->markPaid(['neft_reference' => 'NEFTREF3'])->assertSessionHasNoErrors();
-        $this->assertSame(['paid', 'NEFTREF3'], [$paid->fresh()->status, $paid->fresh()->neft_reference]);
+        $this->assertTrue(\App\Services\Payroll\SalaryLock::isProjectPaid($this->sheet->project_id, '2026-10-01'));
+        $this->assertSame('NEFTREF3', \App\Services\Payroll\SalaryLock::batchFor($this->sheet->project_id, '2026-10-01')->neft_reference);
     }
 }

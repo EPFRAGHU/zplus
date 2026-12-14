@@ -12,9 +12,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Salary paid lock (owner, 14 Dec 2026): every action that changes a month's attendance or bills is refused once the
- * company's salary for that month is marked paid. Payments received, sending a bill to the client (status), e-mail,
- * signed copies and making a tax invoice from the sub-bills stay open, as they do not change any figure.
+ * Salary paid lock (owner, 14 Dec 2026), project by project: every action that changes a project's attendance or bills
+ * of a month is refused once that project's salary for the month is marked paid (a tax invoice is locked when any of its
+ * sub-bills is). Payments received, sending a bill to the client (status), e-mail, signed copies and making a tax
+ * invoice from the sub-bills stay open, as they change no figure. The submission date skips locked bills by itself.
  */
 class RefuseInPaidSalaryMonth
 {
@@ -23,52 +24,50 @@ class RefuseInPaidSalaryMonth
         'attendance.open', 'attendance.update', 'attendance.lock', 'attendance.unlock', 'attendance.reset', 'attendance.extras.update',
         'pi.start', 'pi.save', 'pi.submit',
         'invoices.store', 'invoices.undo-submit', 'invoices.number', 'invoices.recalculate', 'invoices.destroy',
-        'invoices.extra-lines.store', 'invoices.extra-lines.destroy', 'invoices.bill-details', 'submission-date',
+        'invoices.extra-lines.store', 'invoices.extra-lines.destroy', 'invoices.bill-details',
         'tax-invoices.undo-submit', 'tax-invoices.number', 'tax-invoices.recalculate', 'tax-invoices.destroy',
     ];
 
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->isMethod('GET') && in_array($request->route()?->getName(), self::ROUTES, true)) {
-            [$agencyId, $month] = $this->subject($request);
-            if ($month && SalaryLock::isPaid($agencyId, $month)) {
-                return back()->withErrors(['salary_paid' => SalaryLock::message($month)])->withInput();
+            [$projectIds, $month] = $this->subject($request);
+            foreach ($projectIds as $id) {
+                if ($month && $id && SalaryLock::isProjectPaid((int) $id, $month)) {
+                    return back()->withErrors(['salary_paid' => SalaryLock::message($month, Project::query()->withoutGlobalScopes()->whereKey($id)->value('code'))])->withInput();
+                }
             }
         }
 
         return $next($request);
     }
 
-    /** @return array{0: ?int, 1: mixed} company and month the request is about */
+    /** @return array{0: array<int, int|null>, 1: mixed} the projects and the month the request is about */
     private function subject(Request $request): array
     {
         $route = $request->route();
-        foreach (['sheet', 'invoice', 'taxInvoice'] as $name) {
+        $models = ['sheet' => AttendanceSheet::class, 'invoice' => Invoice::class, 'taxInvoice' => TaxInvoice::class];
+        foreach ($models as $name => $class) {
             $model = $route->parameter($name);
             if (is_scalar($model)) {
-                $model = ['sheet' => AttendanceSheet::class, 'invoice' => Invoice::class, 'taxInvoice' => TaxInvoice::class][$name]::query()->find($model);
+                $model = $class::query()->find($model);
             }
-            if ($model instanceof AttendanceSheet) {
-                return [$model->project?->contract?->agency_id, $model->month];
+            if ($model instanceof AttendanceSheet || $model instanceof Invoice) {
+                return [[$model->project_id], $model->month];
             }
-            if ($model instanceof Invoice || $model instanceof TaxInvoice) {
-                return [$model->agency_id, $model->month];
+            if ($model instanceof TaxInvoice) {
+                return [$model->subBills()->pluck('project_id')->all(), $model->month];
             }
         }
-        $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month')) ? $request->input('month').'-01' : null;
         if ($request->filled('attendance_sheet_id')) {
             $sheet = AttendanceSheet::query()->find($request->integer('attendance_sheet_id'));
 
-            return [$sheet?->project?->contract?->agency_id, $sheet?->month];
+            return [[$sheet?->project_id], $sheet?->month];
         }
-        $project = $route->parameter('project') ?? ($request->filled('project_id') ? Project::query()->find($request->integer('project_id')) : null);
-        if (is_scalar($project)) {
-            $project = Project::query()->find($project);
-        }
-        if ($project instanceof Project) {
-            return [$project->contract?->agency_id, $month];
-        }
+        $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month')) ? $request->input('month').'-01' : null;
+        $project = $route->parameter('project') ?? $request->input('project_id');
+        $project = $project instanceof Project ? $project->id : (is_numeric($project) ? (int) $project : null);
 
-        return [$request->integer('agency') ?: null, $month];
+        return [[$project], $month];
     }
 }

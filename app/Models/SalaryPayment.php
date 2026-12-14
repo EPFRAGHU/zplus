@@ -8,9 +8,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A company's salary of one month marked paid into the bank (owner, 14 Dec 2026): locks the month, opens the wage slips. */
+/** Salary of one month marked paid into the bank for some projects of a company (owner, 14 Dec 2026): locks those projects' month and opens their wage slips. */
 #[Fillable(['agency_id', 'month', 'status', 'paid_on', 'mode', 'sbi_reference', 'neft_reference', 'remarks', 'employees', 'total_paise',
-    'proof_path', 'proof_name', 'marked_by', 'reopened_by', 'reopened_at', 'reopen_reason'])]
+    'proof_path', 'proof_name', 'marked_by', 'reopened_by', 'reopened_at', 'reopen_reason', 'scope'])]
 class SalaryPayment extends Model
 {
     use LogsActivity, ScopedToAgency;
@@ -25,6 +25,11 @@ class SalaryPayment extends Model
     public function agency(): BelongsTo
     {
         return $this->belongsTo(Agency::class);
+    }
+
+    public function projects(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(SalaryPaymentProject::class);
     }
 
     public function markedBy(): BelongsTo

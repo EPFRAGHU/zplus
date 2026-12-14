@@ -40,11 +40,14 @@ class BankLetterController extends Controller
             [$locked, $pending] = [$locked->filter($fits)->values(), $pending->filter($fits)->values()];
             $chosen = $request->has('projects') ? $locked->whereIn('project_id', array_map('intval', (array) $request->input('projects')))->values() : $locked;
             $data = ['letter' => $this->letters->build($agency, $month, $chosen), 'pending' => $pending, 'all' => $locked, 'chosen' => $chosen->pluck('project_id')->all()] + $data;
-            // Salary paid for the whole company and month (owner, 14 Dec 2026): unfiltered, as the lock covers every project.
-            [$allLocked, $allOpen] = $this->letters->sheets($agency, $month);
-            $data['salaryPaid'] = \App\Services\Payroll\SalaryLock::record($agency->id, $month);
-            $data['salaryOpenSheets'] = $allOpen;
-            $data['salaryLetter'] = $allLocked->isNotEmpty() ? $this->letters->build($agency, $month, $allLocked) : null;
+            // Salary paid project-wise / work order-wise (owner, 14 Dec 2026): the projects chosen above whose salary is not yet
+            // marked paid are marked together; earlier batches of the month are listed with their projects.
+            $paidIds = \App\Services\Payroll\SalaryLock::paidProjectIds($agency->id, $month);
+            $toMark = $chosen->reject(fn ($s) => in_array((int) $s->project_id, $paidIds, true))->values();
+            $data['salaryBatches'] = \App\Services\Payroll\SalaryLock::batches($agency->id, $month);
+            $data['salaryPaidIds'] = $paidIds;
+            $data['salaryToMark'] = $toMark;
+            $data['salaryToMarkLetter'] = $toMark->isNotEmpty() ? $this->letters->build($agency, $month, $toMark) : null;
         }
 
         return view('bank-letters.index', $data);

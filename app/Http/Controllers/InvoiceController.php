@@ -233,8 +233,12 @@ class InvoiceController extends Controller
         $date = \Carbon\CarbonImmutable::parse($data['date'])->toDateString();
         $agency = \App\Models\Agency::query()->findOrFail($data['agency']);
         \App\Models\SubmissionDate::query()->updateOrCreate(['agency_id' => $agency->id, 'month' => $month->toDateString()], ['date' => $date, 'set_by' => $request->user()->id]);
-        $bills = Invoice::query()->where('agency_id', $agency->id)->where('month', $month->toDateString())->where('status', '!=', 'paid')->update(['invoice_date' => $date]);
-        $taxes = \App\Models\TaxInvoice::query()->where('agency_id', $agency->id)->where('month', $month->toDateString())->where('status', '!=', 'paid')->update(['invoice_date' => $date]);
+        // Bills of projects whose salary is marked paid keep their date (locked, owner 14 Dec 2026).
+        $locked = \App\Services\Payroll\SalaryLock::paidProjectIds($agency->id, $month);
+        $bills = Invoice::query()->where('agency_id', $agency->id)->where('month', $month->toDateString())->where('status', '!=', 'paid')
+            ->when($locked, fn ($q) => $q->whereNotIn('project_id', $locked))->update(['invoice_date' => $date]);
+        $taxes = \App\Models\TaxInvoice::query()->where('agency_id', $agency->id)->where('month', $month->toDateString())->where('status', '!=', 'paid')
+            ->when($locked, fn ($q) => $q->whereDoesntHave('subBills', fn ($b) => $b->whereIn('project_id', $locked)))->update(['invoice_date' => $date]);
         $shown = \Carbon\CarbonImmutable::parse($date)->format('d/m/Y');
         \App\Support\Activity\Activity::log('updated', null, [], "Submission date of {$agency->name}, {$month->format('F Y')} set to {$shown}: {$bills} sub-bills and {$taxes} tax invoices (not paid) now dated {$shown}", section: 'Sub-bills', label: $agency->code.' '.$month->format('M Y'));
 

@@ -34,7 +34,7 @@
       <tr><td colspan="5" class="t1">ANNEXURE – II</td></tr>
       <tr><td colspan="5" class="t2">ISSUANCE OF WAGE SLIP UNDER SECTION 50(3) OF CODE ON WAGES, 2019</td></tr>
       <tr><td colspan="5" class="t3">FORM – VIII-C &nbsp;|&nbsp; (See Rule 156) &nbsp;|&nbsp; FORMAT FOR WAGE SLIP</td></tr>
-      <tr><td colspan="2" class="b">Date of issue:</td><td colspan="3">{{ $paid->paid_on->format('d.m.Y') }}</td></tr>
+      <tr><td colspan="2" class="b">Date of issue:</td><td colspan="3">{{ $r['batch']->paid_on->format('d.m.Y') }}</td></tr>
       <tr><td colspan="2" class="b">Name of the Establishment:</td><td colspan="3" class="b">{{ $firm }}</td></tr>
       <tr><td colspan="2" class="b">Address:</td><td colspan="2">{{ $address }}</td><td><b>Period:</b> {{ $month->format('F Y') }}</td></tr>
       <tr><td class="k">1.</td><td class="l">Name of the Employee:</td><td colspan="3" class="b">{{ $e->name }} <span style="font-weight:normal">({{ $e->emp_code }})</span></td></tr>
@@ -52,7 +52,7 @@
       <tr><td class="k" rowspan="2">11.</td><td class="l" rowspan="2">Total deductions</td><td class="h">a) PF (₹)</td><td class="h">b) ESI (₹)</td><td class="h">c) Others (₹)</td></tr>
       <tr><td class="n">{{ $rs($r['epf']) }}</td><td class="n">{{ $rs($r['esic']) }}</td><td class="n">{{ $rs($r['other'] + $r['recovery']) }}</td></tr>
       <tr><td class="k">12.</td><td class="l b">Net wages paid (₹)</td><td colspan="3" class="n b" style="font-size:9.6px">{{ $rs($r['net']) }}</td></tr>
-      <tr><td colspan="5" class="pay">{{ $paid->instrument() }}@if($r['other'] > 0) · Others: TDS {{ $rs($r['other']) }}@endif @if($r['recovery'] > 0) · Recovery {{ $rs($r['recovery']) }}{{ $r['recovery_reason'] ? ' ('.$r['recovery_reason'].')' : '' }}@endif</td></tr>
+      <tr><td colspan="5" class="pay">{{ $r['batch']->instrument() }}@if($r['other'] > 0) · Others: TDS {{ $rs($r['other']) }}@endif @if($r['recovery'] > 0) · Recovery {{ $rs($r['recovery']) }}{{ $r['recovery_reason'] ? ' ('.$r['recovery_reason'].')' : '' }}@endif</td></tr>
       <tr><td colspan="5" class="sig"><b>For {{ $firm }}</b><br><br>Employer / Pay-in-charge signature</td></tr>
     </table>
   </div>

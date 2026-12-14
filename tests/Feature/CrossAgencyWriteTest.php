@@ -26,7 +26,7 @@ class CrossAgencyWriteTest extends TestCase
     use RefreshDatabase;
 
     private const TABLES = ['agencies', 'clients', 'gem_contracts', 'projects', 'posts', 'employees', 'employee_documents',
-        'attendance_sheets', 'attendance_entries', 'invoices', 'invoice_lines', 'tax_invoices', 'users', 'project_user', 'project_incharges', 'signed_documents', 'sent_emails', 'monthly_papers', 'approvals', 'payment_receipts', 'payment_receipt_lines', 'post_replacements', 'wage_rules', 'wage_rule_posts', 'wage_extras', 'invoice_extra_lines', 'salary_payments'];
+        'attendance_sheets', 'attendance_entries', 'invoices', 'invoice_lines', 'tax_invoices', 'users', 'project_user', 'project_incharges', 'signed_documents', 'sent_emails', 'monthly_papers', 'approvals', 'payment_receipts', 'payment_receipt_lines', 'post_replacements', 'wage_rules', 'wage_rule_posts', 'wage_extras', 'invoice_extra_lines', 'salary_payments', 'salary_payment_projects'];
 
     private User $owner;
 
@@ -92,6 +92,7 @@ class CrossAgencyWriteTest extends TestCase
 
         // Salary marked paid (owner, 14 Dec 2026), for a month with no other records so nothing else is locked.
         $salary = \App\Models\SalaryPayment::query()->create(['agency_id' => $agency->id, 'month' => '2026-06-01', 'paid_on' => '2026-07-05', 'mode' => 'neft', 'neft_reference' => "NEFT{$code}"]);
+        $salary->projects()->create(['agency_id' => $agency->id, 'project_id' => $project->id, 'month' => '2026-06-01']);
 
         return compact('salary', 'direct', 'extraLine', 'agency', 'client', 'contract', 'project', 'post', 'employee', 'document', 'open', 'locked', 'invoice', 'tax', 'admin', 'accounts', 'pi', 'incharge', 'paper', 'approval', 'payment');
     }
@@ -151,7 +152,8 @@ class CrossAgencyWriteTest extends TestCase
             'change pay rules of their work order' => fn () => $this->put("/contracts/{$o['contract']->id}/pay-rules", ['day_cap' => '0', 'epf_base' => 'per_day', 'epf_per_day' => '1', 'posts' => [$o['post']->id => ['bonus_monthly' => '99999']]]),
             'remove pay rules of their work order' => fn () => $this->delete("/contracts/{$o['contract']->id}/pay-rules"),
             'enter extra hours / recovery on their month' => fn () => $this->put("/attendance/{$o['locked']->id}/extras", ['rows' => [$o['employee']->id => ['extra_hours' => '50', 'recovery' => '5000', 'recovery_reason' => 'x']]]),
-            'mark their salary paid' => fn () => $this->post('/salary-payments', ['agency' => $o['agency']->id, 'month' => '2026-09', 'paid_on' => '2026-10-05', 'mode' => 'neft', 'neft_reference' => 'HACK']),
+            'mark their salary paid' => fn () => $this->post('/salary-payments', ['agency' => $o['agency']->id, 'month' => '2026-09', 'paid_on' => '2026-10-05', 'mode' => 'neft', 'neft_reference' => 'HACK', 'projects' => [$o['project']->id]]),
+            'mark their project paid under my company' => fn () => $this->post('/salary-payments', ['agency' => $this->mine['agency']->id, 'month' => '2026-09', 'paid_on' => '2026-10-05', 'mode' => 'neft', 'neft_reference' => 'HACK', 'projects' => [$o['project']->id]]),
             'reopen their salary month' => fn () => $this->post("/salary-payments/{$o['salary']->id}/reopen", ['reason' => 'not mine to reopen']),
             'add a line to their direct bill' => fn () => $this->post("/invoices/{$o['direct']->id}/extra-lines", ['description' => 'Hacked', 'quantity' => '1', 'rate' => '99999']),
             'remove a line from their direct bill' => fn () => $this->delete("/invoices/{$o['direct']->id}/extra-lines/{$o['extraLine']->id}"),

@@ -54,25 +54,34 @@ class WageRegisterController extends Controller
         Gate::authorize('billing');
         $f = $this->filters($request);
         abort_unless($f['agency'], 404);
-        $paid = \App\Services\Payroll\SalaryLock::record($f['agency']->id, $f['month']);
-        if (! $paid?->isPaid()) {
+        // Only projects whose salary is marked paid (project-wise / work order-wise, owner 14 Dec 2026); each slip carries its batch.
+        $paidIds = \App\Services\Payroll\SalaryLock::paidProjectIds($f['agency']->id, $f['month']);
+        if ($paidIds === []) {
             return back()->withErrors(['salary_paid' => 'Wage slips are issued after the salary for '.$f['month']->format('F Y').' is marked paid on the Bank Letter page.']);
         }
         [$f, $data] = $this->data($request, $register, 'wage slips PDF');
         $full = Gate::allows('view-bank-details');
         $slips = [];
+        $batches = [];
         foreach ($data['groups'] as $g) {
             foreach ($g['projects'] as $p) {
+                if (! in_array((int) $p['project']->id, $paidIds, true)) {
+                    continue;
+                }
+                $batch = $batches[$p['project']->id] ??= \App\Services\Payroll\SalaryLock::batchFor($p['project']->id, $f['month']);
                 foreach ($p['rows'] as $r) {
                     $e = $r['employee'];
                     $daily = $g['contract']->isDaily() || $e->post?->man_day_rate;
-                    $slips[] = $r + ['contract' => $g['contract'], 'project' => $p['project'], 'per' => $daily ? 'day' : 'month',
+                    $slips[] = $r + ['contract' => $g['contract'], 'project' => $p['project'], 'per' => $daily ? 'day' : 'month', 'batch' => $batch,
                         'account' => $e->account_number ? ($full ? $e->account_number : '••••'.substr((string) $e->account_number, -4)) : '—'];
                 }
             }
         }
+        if ($slips === []) {
+            return back()->withErrors(['salary_paid' => 'The salary of the chosen work order / project for '.$f['month']->format('F Y').' is not marked paid yet.']);
+        }
 
-        return \App\Support\Documents\Document::respond('pdf.wage-slips', $f + ['slips' => $slips, 'paid' => $paid],
+        return \App\Support\Documents\Document::respond('pdf.wage-slips', $f + ['slips' => $slips],
             str_replace('register-of-wages', 'wage-slips', $this->fileName($f)).'.pdf');
     }
 

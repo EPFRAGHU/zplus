@@ -55,7 +55,7 @@ final class InvoiceGenerator
      */
     public function recalculate(Invoice $invoice, User $user, bool $keepNumbers = false): array
     {
-        \App\Services\Payroll\SalaryLock::assertOpen($invoice->agency_id, $invoice->month);   // salary paid: month locked (owner, 14 Dec 2026)
+        \App\Services\Payroll\SalaryLock::assertProjectsOpen([$invoice->project_id], $invoice->month);   // salary paid: project's month locked (owner, 14 Dec 2026)
         if ($invoice->status === 'paid') {
             throw new RuntimeException("Bill {$invoice->invoice_no} is already paid, so it cannot be changed.");
         }
