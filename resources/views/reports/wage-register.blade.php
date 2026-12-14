@@ -48,6 +48,12 @@
           <a class="btn wo-btn-pdf" href="{{ route('wage-register.pdf', $base) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Register of wages PDF</a>
           <x-word-button :href="route('wage-register.pdf', $base)" label="Word" />
           <a class="btn wo-btn-excel" href="{{ route('wage-register.excel', $base) }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+          {{-- Wage slips (Form VIII-C), once the salary is marked paid on the Bank Letter page (owner, 14 Dec 2026). --}}
+          @if(\App\Services\Payroll\SalaryLock::isPaid($agency->id, $month))
+            <a class="btn wo-btn-pdf" href="{{ route('wage-register.slips', $base) }}" target="_blank"><i class="bi bi-file-earmark-person me-1"></i>Wage slips PDF</a>
+          @else
+            <span class="small text-secondary align-self-center" title="Mark the salary paid on the Bank Letter page first">Wage slips: after salary is marked paid</span>
+          @endif
         </div>
       @endif
 

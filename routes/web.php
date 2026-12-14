@@ -147,6 +147,9 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::get('month-documents.zip', [\App\Http\Controllers\SignedDocumentController::class, 'zip'])->middleware('throttle:20,1')->name('month-documents.zip');
     Route::post('invoices/{invoice}/signed', [\App\Http\Controllers\SignedDocumentController::class, 'storeForInvoice'])->name('invoices.signed');
     Route::post('tax-invoices/{taxInvoice}/signed', [\App\Http\Controllers\SignedDocumentController::class, 'storeForTaxInvoice'])->name('tax-invoices.signed');
+    Route::post('salary-payments', [\App\Http\Controllers\SalaryPaymentController::class, 'store'])->name('salary-payments.store');
+    Route::post('salary-payments/{salaryPayment}/reopen', [\App\Http\Controllers\SalaryPaymentController::class, 'reopen'])->name('salary-payments.reopen');
+    Route::get('salary-payments/{salaryPayment}/proof', [\App\Http\Controllers\SalaryPaymentController::class, 'proof'])->name('salary-payments.proof');
     Route::post('bank-letters/signed', [\App\Http\Controllers\SignedDocumentController::class, 'storeForBankLetter'])->name('bank-letters.signed');
     Route::post('invoices/{invoice}/email', [\App\Http\Controllers\AgencyEmailController::class, 'invoice'])->middleware('throttle:10,1')->name('invoices.email');
     Route::post('tax-invoices/{taxInvoice}/email', [\App\Http\Controllers\AgencyEmailController::class, 'taxInvoice'])->middleware('throttle:10,1')->name('tax-invoices.email');
@@ -224,6 +227,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::get('statutory/{kind}/excel', [\App\Http\Controllers\StatutoryReportController::class, 'excel'])->whereIn('kind', ['epf', 'esic', 'tds'])->name('statutory.excel');
     Route::get('wage-register', [\App\Http\Controllers\WageRegisterController::class, 'show'])->name('wage-register.show');
     Route::get('wage-register/pdf', [\App\Http\Controllers\WageRegisterController::class, 'pdf'])->name('wage-register.pdf');
+    Route::get('wage-register/slips', [\App\Http\Controllers\WageRegisterController::class, 'slips'])->name('wage-register.slips');
     Route::get('wage-register/excel', [\App\Http\Controllers\WageRegisterController::class, 'excel'])->name('wage-register.excel');
 
     // Tax invoices (combine a client's sub-bills for a month)

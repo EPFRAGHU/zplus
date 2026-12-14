@@ -72,6 +72,7 @@ final class DirectBill
     /** Works an open direct bill out again (rules, attendance, lines added by hand); number, date, period and reference stay. */
     public function refresh(Invoice $invoice): void
     {
+        \App\Services\Payroll\SalaryLock::assertOpen($invoice->agency_id, $invoice->month);   // salary paid: month locked (owner, 14 Dec 2026)
         if ($invoice->status === 'paid') {
             throw new RuntimeException("Bill {$invoice->invoice_no} is already paid, so it cannot be changed.");
         }

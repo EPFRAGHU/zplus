@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.106.0 (2026-12-14): Salary paid, month lock and wage slips (Form VIII-C)
+
+- Bank Letter page: new card "Salary payment". After the bank transfer, the Accounts login (or a Super Admin) enters the date paid, how it was paid (SBI DCR, NEFT, RTGS, cheque or SBI DCR + NEFT), the SBI and / or NEFT reference (UTR / batch / cheque no.), remarks and an optional proof, and presses "Mark salary paid and lock". Once per company and month, after every project's attendance of that month is approved; it records the employees and the total paid
+- The month is then locked for that company: attendance (edit, approve, Unlock to correct, Reset, extra hours), sub-bills, tax invoices and direct bills (Recalculate, number, date, lines added, delete, Undo submit, submission date) are refused with the reason. Payments received, sending a bill to the client, e-mail and signed copies stay open. A Super Admin can "Reopen month" with a reason (Activity log); mark paid again when done
+- Wage slips in the owner's Annexure II layout, Form VIII-C (Rule 156), issued under Section 50(3) of the Code on Wages 2019: one per employee, two to an A4 page with a cut line - date of issue (= date paid), establishment and address, period, name, father's name, designation, UAN, full bank account number, wage period, rate (basic, D.A. 0, other allowances), amount payable, attendance, overtime, gross, PF / ESI / others (TDS + recovery), net wages paid and the payment line "Paid on … by … (refs)". Same figures as the register of wages and bank letter. Buttons on the Bank Letter card (whole company, or the chosen work order / project) and on the Register of wages page; PDF and Word; only after the salary is marked paid
+- Database: one new table (salary_payments); nothing existing changed
+
 ## 2.105.1 (2026-12-10): Payments: menu keeps your choice, figure boxes say what they count
 
 - Left menu "Payments received" now opens the page as you last left it - same tab, client, bill month, work order and dates - instead of starting again from all (per company, until you sign out). "Show all months and work orders" above the figure boxes clears the choice

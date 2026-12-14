@@ -273,6 +273,7 @@ final class TaxInvoiceBuilder
 
     public function refresh(TaxInvoice $tax, bool $keepNumber = false): array
     {
+        \App\Services\Payroll\SalaryLock::assertOpen($tax->agency_id, $tax->month);   // salary paid: month locked (owner, 14 Dec 2026)
         if ($tax->status === 'paid') {
             throw new RuntimeException("Tax invoice {$tax->number} is already paid, so it cannot be changed.");
         }

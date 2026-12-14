@@ -63,6 +63,66 @@
   @include('partials.approval-box', ['type' => 'payout', 'subject' => ['agency' => $agency, 'month' => $month], 'sendAction' => route('approvals.send.payout'),
     'sendFields' => ['agency' => $agency->id, 'month' => $month->format('Y-m')], 'canSend' => auth()->user()->can('view-bank-details')])
   @endif
+  @if($agency && ($salaryLetter ?? null))
+    {{-- Salary paid (owner, 14 Dec 2026): after the transfer, mark the month paid with the instrument; the month locks and wage slips open. --}}
+    @php($sp = $salaryPaid ?? null)
+    @php($slipQ = ['agency' => $agency->id, 'month' => $month->format('Y-m'), 'contract' => $filters['contract'], 'project' => $filters['project']])
+    <div class="wo-card mb-3 sp-card {{ $sp?->isPaid() ? 'sp-paid' : '' }}">
+      <div class="d-flex align-items-center flex-wrap gap-2 px-3 pt-3 pb-2">
+        <h2 class="h6 fw-bold m-0"><i class="bi bi-cash-stack me-1"></i>Salary payment · {{ $agency->code }} · {{ $month->format('F Y') }}</h2>
+        @if($sp?->isPaid())
+          <span class="badge text-bg-success">Paid · month locked</span>
+        @elseif($sp)
+          <span class="badge text-bg-warning">Reopened</span>
+        @else
+          <span class="badge text-bg-secondary">Not marked paid</span>
+        @endif
+      </div>
+      <div class="px-3 pb-3">
+      @if($sp?->isPaid())
+        <div class="small mb-2"><b>{{ $sp->instrument() }}</b> · {{ $sp->employees }} employees · {{ inr($sp->total_paise / 100, true) }}
+          @if($sp->remarks)<span class="text-secondary"> · {{ $sp->remarks }}</span>@endif
+          · marked by {{ $sp->markedBy?->name ?? '—' }}
+          @if($sp->proof_path) · <a href="{{ route('salary-payments.proof', $sp) }}"><i class="bi bi-paperclip"></i>{{ $sp->proof_name ?: 'proof' }}</a>@endif</div>
+        <div class="small text-secondary mb-2">Attendance, sub-bills, tax invoices and direct bills of {{ $month->format('F Y') }} are locked; payments received can still be entered.</div>
+        <div class="d-flex flex-wrap gap-2 align-items-start">
+          <a class="btn wo-btn-pdf" href="{{ route('wage-register.slips', array_filter($slipQ)) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Wage slips (PDF)</a>
+          <x-word-button :href="route('wage-register.slips', array_filter($slipQ))" label="Wage slips (Word)" />
+          <a class="btn wo-btn-blue" href="{{ route('wage-register.show', array_filter($slipQ)) }}"><i class="bi bi-journal-text me-1"></i>Register of wages</a>
+          @if(\App\Services\Approvals\Approvals::canApprove(auth()->user()))
+            <form method="post" action="{{ route('salary-payments.reopen', $sp) }}" class="d-flex gap-2 ms-auto" onsubmit="return confirm('Reopen {{ $month->format('F Y') }} for changes? Attendance and bills can then be changed again.')">@csrf
+              <input name="reason" class="form-control form-control-sm" style="min-width:240px" placeholder="Reason for reopening (at least 5 letters)" required minlength="5">
+              <button class="btn btn-sm btn-outline-danger text-nowrap">Reopen month</button>
+            </form>
+          @endif
+        </div>
+      @else
+        @if($sp)<div class="alert alert-warning small py-2">Reopened on {{ $sp->reopened_at?->timezone('Asia/Kolkata')->format('d.m.Y H:i') }}: {{ $sp->reopen_reason }}. Mark the salary paid again when the changes are done.</div>@endif
+        @if($salaryOpenSheets->isNotEmpty())
+          <div class="small text-warning-emphasis mb-2"><i class="bi bi-exclamation-triangle me-1"></i>Approve the attendance of every project first: {{ $salaryOpenSheets->map(fn ($s) => $s->project->code)->implode(', ') }} still open.</div>
+        @endif
+        @can('maker-change')
+        <form method="post" action="{{ route('salary-payments.store') }}" enctype="multipart/form-data" class="row g-2 align-items-end"
+          onsubmit="return confirm('Mark the salary for {{ $month->format('F Y') }} paid? The month\'s attendance and bills will be locked for changes.')">@csrf
+          <input type="hidden" name="agency" value="{{ $agency->id }}"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
+          <div class="col-6 col-md-2"><label class="form-label small mb-0">Paid on</label><input type="date" name="paid_on" class="form-control form-control-sm" value="{{ old('paid_on', now()->timezone('Asia/Kolkata')->toDateString()) }}" max="{{ now()->timezone('Asia/Kolkata')->toDateString() }}" required></div>
+          <div class="col-6 col-md-2"><label class="form-label small mb-0">Paid by</label><select name="mode" class="form-select form-select-sm">@foreach(\App\Models\SalaryPayment::MODES as $k => $l)<option value="{{ $k }}" @selected(old('mode', 'mixed') === $k)>{{ $l }}</option>@endforeach</select></div>
+          <div class="col-6 col-md-2"><label class="form-label small mb-0">SBI reference ({{ $salaryLetter['sbi']->count() }})</label><input name="sbi_reference" class="form-control form-control-sm" value="{{ old('sbi_reference') }}" maxlength="80" placeholder="DCR / cheque / ref no."></div>
+          <div class="col-6 col-md-2"><label class="form-label small mb-0">NEFT reference ({{ $salaryLetter['neft']->count() }})</label><input name="neft_reference" class="form-control form-control-sm" value="{{ old('neft_reference') }}" maxlength="80" placeholder="UTR / batch no."></div>
+          <div class="col-6 col-md-2"><label class="form-label small mb-0">Proof (optional)</label><input type="file" name="proof" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png"></div>
+          <div class="col-6 col-md-2"><label class="form-label small mb-0">Remarks</label><input name="remarks" class="form-control form-control-sm" value="{{ old('remarks') }}" maxlength="500"></div>
+          <div class="col-12 d-flex align-items-center gap-2 flex-wrap">
+            <button class="btn wo-btn-primary btn-sm" @disabled($salaryOpenSheets->isNotEmpty())><i class="bi bi-check2-circle me-1"></i>Mark salary paid and lock {{ $month->format('M Y') }}</button>
+            <span class="small text-secondary">{{ $salaryLetter['sbi']->count() + $salaryLetter['neft']->count() }} employees · {{ inr($salaryLetter['total'] / 100, true) }} (all projects of the company). After this the wage slips can be issued.</span>
+          </div>
+        </form>
+        @else
+          <div class="small text-secondary">The Accounts login or a Super Admin marks the salary paid after the bank transfer.</div>
+        @endcan
+      @endif
+      </div>
+    </div>
+  @endif
   @if($letter)
     @php($rs = fn (int $paise) => inr($paise / 100, true))
     @if($pending->isNotEmpty())

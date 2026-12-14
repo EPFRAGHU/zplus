@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Shared PCs: signed-in responses are never cached; a password change signs out every other session.
         $middleware->appendToGroup('web', \App\Http\Middleware\NoStoreWhenSignedIn::class);
         $middleware->appendToGroup('web', \Illuminate\Session\Middleware\AuthenticateSession::class);
+        // Salary paid: the month's attendance and bills are locked (owner, 14 Dec 2026).
+        $middleware->appendToGroup('web', \App\Http\Middleware\RefuseInPaidSalaryMonth::class);
         $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class, 'active' => \App\Http\Middleware\EnsureActiveAccount::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

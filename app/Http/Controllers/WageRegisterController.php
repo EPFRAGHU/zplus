@@ -44,6 +44,38 @@ class WageRegisterController extends Controller
             $this->fileName($f).'.pdf', 'landscape');
     }
 
+    /**
+     * Wage slips, Form VIII-C (Rule 156), Section 50(3) Code on Wages 2019 (owner, 14 Dec 2026): one per employee, two to
+     * an A4 page, for the agency and month (or a work order / project), issued only after the salary is marked paid on
+     * the Bank Letter page. Same figures as the register, payout sheet and bank letter.
+     */
+    public function slips(Request $request, WageRegister $register): Response|\Illuminate\Http\RedirectResponse
+    {
+        Gate::authorize('billing');
+        $f = $this->filters($request);
+        abort_unless($f['agency'], 404);
+        $paid = \App\Services\Payroll\SalaryLock::record($f['agency']->id, $f['month']);
+        if (! $paid?->isPaid()) {
+            return back()->withErrors(['salary_paid' => 'Wage slips are issued after the salary for '.$f['month']->format('F Y').' is marked paid on the Bank Letter page.']);
+        }
+        [$f, $data] = $this->data($request, $register, 'wage slips PDF');
+        $full = Gate::allows('view-bank-details');
+        $slips = [];
+        foreach ($data['groups'] as $g) {
+            foreach ($g['projects'] as $p) {
+                foreach ($p['rows'] as $r) {
+                    $e = $r['employee'];
+                    $daily = $g['contract']->isDaily() || $e->post?->man_day_rate;
+                    $slips[] = $r + ['contract' => $g['contract'], 'project' => $p['project'], 'per' => $daily ? 'day' : 'month',
+                        'account' => $e->account_number ? ($full ? $e->account_number : '••••'.substr((string) $e->account_number, -4)) : '—'];
+                }
+            }
+        }
+
+        return \App\Support\Documents\Document::respond('pdf.wage-slips', $f + ['slips' => $slips, 'paid' => $paid],
+            str_replace('register-of-wages', 'wage-slips', $this->fileName($f)).'.pdf');
+    }
+
     public function excel(Request $request, WageRegister $register): StreamedResponse
     {
         Gate::authorize('billing');
