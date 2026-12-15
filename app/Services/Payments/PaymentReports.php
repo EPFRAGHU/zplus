@@ -194,7 +194,27 @@ class PaymentReports
             ->map(fn (Collection $gs) => ['client' => $gs->first()['contract']?->client, 'agency' => $gs->first()['contract']?->agency] + $line($gs))
             ->sortByDesc(fn ($c) => (float) $c['due'])->values();
 
-        return ['clients' => $clients, 'total' => $line($wo['groups'])];
+        // Drill down in the same style (owner, 15 Dec 2026): a client → one row per work order; a work order → one row per sub-bill.
+        $level = $contractId ? 'subbills' : ($clientId ? 'workorders' : 'clients');
+        $items = match ($level) {
+            'clients' => $clients,
+            'workorders' => $wo['groups']->map(fn ($g) => ['contract' => $g['contract'],
+                'projects' => $g['rows']->map(fn ($r) => $r['bill']->project?->code)->filter()->unique()->values()->all()] + $line(collect([$g])))
+                ->sortByDesc(fn ($c) => (float) $c['due'])->values(),
+            'subbills' => $wo['groups']->flatMap(fn ($g) => $g['rows'])->map(function ($r) {
+                $billed = (float) $r['billed'];
+
+                return ['bill' => $r['bill'], 'state' => $r['state'], 'payments' => $r['payments'], 'billed' => $r['billed'], 'received' => $r['received'],
+                    'tds' => $r['tds'], 'gst_tds' => $r['gst_tds'], 'other' => $r['other'],
+                    'deducted' => Exact::money(Exact::of($r['tds'])->plus(Exact::of($r['gst_tds']))->plus(Exact::of($r['other']))),
+                    'due' => $r['due'], 'waiting' => $r['waiting'], 'paid' => $r['state'] === 'paid' ? 1 : 0, 'open' => $r['state'] === 'paid' ? 0 : 1,
+                    'percent' => $billed > 0 ? round(100 * ($billed - (float) $r['due']) / $billed, 1) : 0.0];
+            })->sortBy(fn ($r) => [$r['bill']->month->format('Y-m'), $r['bill']->invoice_no])->values(),
+        };
+
+        return ['level' => $level, 'items' => $items, 'clients' => $clients, 'total' => $line($wo['groups']),
+            'client' => $clientId ? \App\Models\Client::query()->find($clientId) : null,
+            'contract' => $contractId ? \App\Models\GemContract::query()->find($contractId) : null];
     }
 
     public const STATES = ['paid' => 'Paid', 'part' => 'Part paid', 'waiting' => 'Entered, waiting for approval', 'pending' => 'Pending'];

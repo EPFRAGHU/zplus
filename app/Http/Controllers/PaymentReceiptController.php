@@ -53,7 +53,7 @@ class PaymentReceiptController extends Controller
             'allReceipts' => $receipts,
             'receipts' => $this->byStatus($receipts, $f, $reports),
             'outstanding' => $reports->outstanding($f['contract']?->id, $f['client']?->id, $f['month']),
-            'byClient' => $f['tab'] === 'clients' ? $reports->clients($f['month'], $f['client']?->id, $f['contract']?->id) : null,
+            'byClient' => $f['tab'] === 'clients' ? $reports->clients($f['month'], $f['client']?->id ?? $f['contract']?->client_id, $f['contract']?->id) : null,
             'byWorkOrder' => $f['tab'] === 'workorder' ? $reports->workOrders($f['month'], $f['client']?->id, $f['contract']?->id) : null,
             'monthStatus' => $f['tab'] === 'month' ? $reports->monthStatus($f['month'], $f['client']?->id, $f['contract']?->id) : null,
             'clients' => \App\Models\Client::query()->with('agency:id,code')->orderBy('name')->get(['id', 'name', 'agency_id']),
@@ -216,7 +216,7 @@ class PaymentReceiptController extends Controller
         abort_unless(isset(self::TABS[$tab]) && in_array($format, ['xlsx', 'pdf'], true), 404);
         $f = $this->filters($request);
         $data = match ($tab) {
-            'clients' => $reports->clients($f['month'], $f['client']?->id, $f['contract']?->id),
+            'clients' => $reports->clients($f['month'], $f['client']?->id ?? $f['contract']?->client_id, $f['contract']?->id),
             'workorder' => $reports->workOrders($f['month'], $f['client']?->id, $f['contract']?->id),
             'receipts' => $this->byStatus($reports->receipts($f['from'], $f['to'], $f['contract']?->id, $f['client']?->id, $f['month']), $f, $reports),
             'month' => $reports->monthStatus($f['month'], $f['client']?->id, $f['contract']?->id),
@@ -292,7 +292,13 @@ class PaymentReceiptController extends Controller
                 'GST TDS' => 'money', 'Other deduction' => 'money', 'Pending' => 'money', 'Waiting for approval' => 'money', 'Paid / not paid' => 'text', '% settled' => 'text'];
             $row = fn ($c, string $name) => [$name, (string) $c['work_orders'], (string) $c['sub_bills'], $c['billed'], $c['received'], $c['tds'], $c['gst_tds'], $c['other'],
                 $c['due'], $c['waiting'], $c['paid'].' / '.$c['open'], $c['percent'].'%'];
-            $rows = $data['clients']->map(fn ($c) => $row($c, (string) $c['client']?->name))->all();
+            $name = fn ($c) => match ($data['level']) {
+                'clients' => (string) $c['client']?->name,
+                'workorders' => (string) $c['contract']?->contract_no,
+                default => $c['bill']->invoice_no.' ('.$c['bill']->month->format('M Y').')',
+            };
+            $head = array_merge([['clients' => 'Client', 'workorders' => 'Work order', 'subbills' => 'Sub-bill'][$data['level']] => 'text'], array_slice($head, 1, null, true));
+            $rows = $data['items']->map(fn ($c) => $row($c + ['work_orders' => $c['work_orders'] ?? 1, 'sub_bills' => $c['sub_bills'] ?? 1], $name($c)))->all();
 
             return [$head, $rows, $row($data['total'], 'Total')];
         }

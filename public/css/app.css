@@ -543,3 +543,4 @@ a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,[t
 .wo-tabs a{background:#e6eefb;color:#1e4b8f;font-weight:500}
 .wo-tabs a:hover{background:#d3e1f7;color:#163a70}
 .wo-tabs a.on,.wo-tabs a.on:hover{background:var(--z-navy);color:#fff;font-weight:600;box-shadow:0 1px 2px rgba(15,42,92,.25)}
+.pc-path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.9rem}.pc-path a{text-decoration:none;font-weight:600}.pc-path .bi-chevron-right{color:#94a3b8;font-size:.75rem}

@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.110.3', 'date' => '2026-12-15 21:42', 'title' => 'Client-wise: click through to work orders and sub-bills', 'type' => 'feature', 'notes' => [
+            'Payments received → Client-wise: clicking a client (or Open) now shows that client\'s work orders in the same simple style - one row per work order with its projects, sub-bills, billed (due), received, TDS + GST TDS + other, pending, settled bar and paid / not paid, oldest unpaid bill and a total row. Clicking a work order shows one row per sub-bill the same way (project, month, bill date, amounts, settled bar, status, Enter payment for the unpaid ones, Open for the sub-bill). A path line "All clients › client › work order" goes back up; the figure boxes follow the level shown. Excel / PDF / Word follow the level too. Display only',
+        ]],
         ['version' => '2.110.2', 'date' => '2026-12-15 21:28', 'title' => 'Merge duplicate clients by choice', 'type' => 'fix', 'notes' => [
             'Clients → "Merge into one client" (developer login): choose the client to Keep and tick only the duplicate client(s) to Merge into it (the same client entered two or three times, e.g. "AO,. ICMR-NIHR (RMRCBB), Bhubaneswar", "The Administrative Officer", "AO, ICMR-NIHR (RMRCBB), Bhubaneswar"); write the name it should have. Clients not ticked (ASI, CPWD, CRPF …) stay as they are. Before, the page merged every client of the company into one',
             'Payments received now move with the work orders, employees and tax invoices (before, a client with payments could not be merged). Type MERGE to confirm; bill amounts and numbers do not change; every move is in the Activity log. No database change',

@@ -273,7 +273,24 @@ class PaymentReceiptTest extends TestCase
 
         // The default tab, with a link into the client's work orders; Excel / PDF of the same.
         $this->get(route('payments.index'))->assertOk()->assertSee('Client-wise')->assertSee('Billed (due)')->assertSee('Pending')
-            ->assertSee($this->contract->client->name)->assertSee(e(route('payments.index', ['tab' => 'workorder', 'client' => $this->contract->client_id])), false);
+            ->assertSee($this->contract->client->name)->assertSee(e(route('payments.index', ['tab' => 'clients', 'client' => $this->contract->client_id])), false);
+
+        // Drill down in the same style (owner, 15 Dec 2026): client → one row per work order → one row per sub-bill.
+        $level2 = $reports->clients(null, $this->contract->client_id);
+        $this->assertSame('workorders', $level2['level']);
+        $row = $level2['items']->firstWhere(fn ($w) => $w['contract']?->id === $this->contract->id);
+        $this->assertSame(2, $row['sub_bills']);
+        $this->assertSame([1, 1], [$row['paid'], $row['open']]);
+        $this->get(route('payments.index', ['tab' => 'clients', 'client' => $this->contract->client_id]))->assertOk()
+            ->assertSee('All clients')->assertSee($this->contract->contract_no)->assertSee('Projects')
+            ->assertSee(e(route('payments.index', ['tab' => 'clients', 'client' => $this->contract->client_id, 'contract' => $this->contract->id])), false);
+        $level3 = $reports->clients(null, $this->contract->client_id, $this->contract->id);
+        $this->assertSame('subbills', $level3['level']);
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $level3['items']->map(fn ($r) => $r['bill']->id)->all());
+        $this->assertSame($level3['total']['due'], $row['due']);
+        $this->get(route('payments.index', ['tab' => 'clients', 'client' => $this->contract->client_id, 'contract' => $this->contract->id]))->assertOk()
+            ->assertSee('Work order '.$this->contract->contract_no)->assertSee($a->invoice_no)->assertSee($b->invoice_no)->assertSee('Enter payment');
+        $this->get(route('payments.export', ['tab' => 'clients', 'format' => 'xlsx', 'client' => $this->contract->client_id, 'contract' => $this->contract->id]))->assertOk();
         $this->get(route('payments.export', ['tab' => 'clients', 'format' => 'xlsx']))->assertOk();
         $this->get(route('payments.export', ['tab' => 'clients', 'format' => 'pdf']))->assertOk()->assertHeader('content-type', 'application/pdf');
     }
