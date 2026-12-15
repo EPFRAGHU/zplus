@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.110.2 (2026-12-15): Merge duplicate clients by choice
+
+- Clients → "Merge into one client" (developer login): choose the client to Keep and tick only the duplicate client(s) to Merge into it (the same client entered two or three times, e.g. "AO,. ICMR-NIHR (RMRCBB), Bhubaneswar", "The Administrative Officer", "AO, ICMR-NIHR (RMRCBB), Bhubaneswar"); write the name it should have. Clients not ticked (ASI, CPWD, CRPF …) stay as they are. Before, the page merged every client of the company into one
+- Payments received now move with the work orders, employees and tax invoices (before, a client with payments could not be merged). Type MERGE to confirm; bill amounts and numbers do not change; every move is in the Activity log. No database change
+
 ## 2.110.1 (2026-12-15): Coloured tabs
 
 - Tabs across the app (Payments received, Sub-bills, Employees, Attendance and the other lists): the chosen tab is solid navy with white text; every other tab is a light faded blue box with blue text, a little darker on hover, so the tabs stand out as buttons. Display only

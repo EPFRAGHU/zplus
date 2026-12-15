@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.110.2', 'date' => '2026-12-15 21:28', 'title' => 'Merge duplicate clients by choice', 'type' => 'fix', 'notes' => [
+            'Clients → "Merge into one client" (developer login): choose the client to Keep and tick only the duplicate client(s) to Merge into it (the same client entered two or three times, e.g. "AO,. ICMR-NIHR (RMRCBB), Bhubaneswar", "The Administrative Officer", "AO, ICMR-NIHR (RMRCBB), Bhubaneswar"); write the name it should have. Clients not ticked (ASI, CPWD, CRPF …) stay as they are. Before, the page merged every client of the company into one',
+            'Payments received now move with the work orders, employees and tax invoices (before, a client with payments could not be merged). Type MERGE to confirm; bill amounts and numbers do not change; every move is in the Activity log. No database change',
+        ]],
         ['version' => '2.110.1', 'date' => '2026-12-15 21:20', 'title' => 'Coloured tabs', 'type' => 'fix', 'notes' => [
             'Tabs across the app (Payments received, Sub-bills, Employees, Attendance and the other lists): the chosen tab is solid navy with white text; every other tab is a light faded blue box with blue text, a little darker on hover, so the tabs stand out as buttons. Display only',
         ]],

@@ -21,7 +21,7 @@ class ClientMergeController extends Controller
             'rows' => Agency::query()->orderBy('name')->get()->map(fn (Agency $a) => [
                 'agency' => $a, 'clients' => $merge->clients($a), 'suggested' => $merge->suggestedTarget($a),
             ])->filter(fn ($r) => $r['clients']->isNotEmpty())->values(),
-            'name' => ClientMerge::NAME,
+            'name' => null,
             'labels' => ClientMerge::labels(),
         ]);
     }
@@ -34,12 +34,18 @@ class ClientMergeController extends Controller
             'target_id' => ['required', new \App\Rules\ExistsInMyAgency(Client::class)],
             'name' => ['required', 'string', 'max:255'],
             'confirm' => ['required', 'in:MERGE'],
-        ], ['confirm.in' => 'Type MERGE in capitals to confirm.', 'confirm.required' => 'Type MERGE in capitals to confirm.']);
+            'merge' => ['required', 'array', 'min:1'],
+            'merge.*' => ['integer', new \App\Rules\ExistsInMyAgency(Client::class)],
+        ], ['merge.required' => 'Tick the client(s) to merge into the one you keep.', 'merge.min' => 'Tick the client(s) to merge into the one you keep.', 'confirm.in' => 'Type MERGE in capitals to confirm.', 'confirm.required' => 'Type MERGE in capitals to confirm.']);
         $agency = Agency::query()->findOrFail($data['agency_id']);
         $target = Client::query()->where('agency_id', $agency->id)->findOrFail($data['target_id']);
-        $moved = $merge->merge($agency, $target, trim($data['name']));
+        $only = array_values(array_diff(array_map('intval', $data['merge']), [(int) $target->id]));
+        if ($only === []) {
+            return back()->withErrors(['merge' => 'Tick at least one client other than the one you keep.'])->withInput();
+        }
+        $moved = $merge->merge($agency, $target, trim($data['name']), $only);
 
-        return redirect()->route('clients.merge')->with('status', sprintf('%s: now one client. Moved %d work orders, %d employees and %d tax invoices.',
-            $agency->name, $moved['gem_contracts'], $moved['employees'], $moved['tax_invoices']));
+        return redirect()->route('clients.merge')->with('status', sprintf('%s: %d client(s) merged into %s. Moved %d work orders, %d employees, %d tax invoices and %d payments.',
+            $agency->name, count($only), trim($data['name']), $moved['gem_contracts'], $moved['employees'], $moved['tax_invoices'], $moved['payment_receipts']));
     }
 }
