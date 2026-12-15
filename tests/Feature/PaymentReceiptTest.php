@@ -291,6 +291,12 @@ class PaymentReceiptTest extends TestCase
         $this->get(route('payments.index', ['tab' => 'clients', 'client' => $this->contract->client_id, 'contract' => $this->contract->id]))->assertOk()
             ->assertSee('Work order '.$this->contract->contract_no)->assertSee($a->invoice_no)->assertSee($b->invoice_no)->assertSee('Enter payment');
         $this->get(route('payments.export', ['tab' => 'clients', 'format' => 'xlsx', 'client' => $this->contract->client_id, 'contract' => $this->contract->id]))->assertOk();
+        // Each level shows its figure boxes and table once (owner, 15 Dec 2026: cards were shown twice).
+        foreach ([['tab' => 'clients'], ['tab' => 'clients', 'client' => $this->contract->client_id], ['tab' => 'clients', 'client' => $this->contract->client_id, 'contract' => $this->contract->id], []] as $q) {
+            $html = $this->get(route('payments.index', $q))->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, 'class="pc-kpis'), 'figure boxes once on '.json_encode($q));
+            $this->assertSame(1, substr_count($html, 'pc-table'), 'table once on '.json_encode($q));
+        }
         $this->get(route('payments.export', ['tab' => 'clients', 'format' => 'xlsx']))->assertOk();
         $this->get(route('payments.export', ['tab' => 'clients', 'format' => 'pdf']))->assertOk()->assertHeader('content-type', 'application/pdf');
     }

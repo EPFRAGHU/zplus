@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.110.4 (2026-12-15): Client-wise shown once
+
+- Payments received → Client-wise: the figure boxes and the client table were shown twice (the second copy an old version). Now shown once on every level - all clients, a client's work orders, a work order's sub-bills. Display only
+
 ## 2.110.3 (2026-12-15): Client-wise: click through to work orders and sub-bills
 
 - Payments received → Client-wise: clicking a client (or Open) now shows that client's work orders in the same simple style - one row per work order with its projects, sub-bills, billed (due), received, TDS + GST TDS + other, pending, settled bar and paid / not paid, oldest unpaid bill and a total row. Clicking a work order shows one row per sub-bill the same way (project, month, bill date, amounts, settled bar, status, Enter payment for the unpaid ones, Open for the sub-bill). A path line "All clients › client › work order" goes back up; the figure boxes follow the level shown. Excel / PDF / Word follow the level too. Display only
