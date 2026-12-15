@@ -538,3 +538,8 @@ a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,[t
 .pc-kpi .l{font-size:.78rem;color:#64748b;font-weight:600}.pc-kpi .v{font-size:1.35rem;font-weight:700;line-height:1.3}.pc-kpi .s{font-size:.75rem;color:#64748b}
 .pc-kpi.pc-green .v{color:#15803d}.pc-kpi.pc-red .v{color:#b91c1c}
 .pc-bar{height:8px;background:#fee2e2;border-radius:4px;overflow:hidden;margin-top:4px}.pc-bar span{display:block;height:100%;background:#16a34a}
+/* Tabs (owner, 15 Dec 2026): the chosen tab solid navy, the others a light faded blue. */
+.wo-tabs{gap:4px}
+.wo-tabs a{background:#e6eefb;color:#1e4b8f;font-weight:500}
+.wo-tabs a:hover{background:#d3e1f7;color:#163a70}
+.wo-tabs a.on,.wo-tabs a.on:hover{background:var(--z-navy);color:#fff;font-weight:600;box-shadow:0 1px 2px rgba(15,42,92,.25)}

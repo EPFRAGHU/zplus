@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.110.1', 'date' => '2026-12-15 21:20', 'title' => 'Coloured tabs', 'type' => 'fix', 'notes' => [
+            'Tabs across the app (Payments received, Sub-bills, Employees, Attendance and the other lists): the chosen tab is solid navy with white text; every other tab is a light faded blue box with blue text, a little darker on hover, so the tabs stand out as buttons. Display only',
+        ]],
         ['version' => '2.110.0', 'date' => '2026-12-15 21:07', 'title' => 'Client-wise payment dashboard', 'type' => 'feature', 'notes' => [
             'Payments received opens on a new first tab "Client-wise": five figure boxes (clients with their work orders and sub-bills, billed (due), received, pending with the sub-bills not paid and any amount waiting for approval, and % settled with a bar), then one row per client - work orders, sub-bills, billed (due), received, TDS + GST TDS + other (details on hover), pending (red), settled bar, paid / not paid counts, the oldest unpaid bill date and "Open" to see that client\'s work orders and sub-bills in the Work order-wise tab. Largest pending first; total row at the bottom',
             'Same figures as the Work order-wise tab (only approved payments count as received); bill month filter for one month, Excel / PDF / Word of the table. Display only, no database change',

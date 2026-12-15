@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.110.1 (2026-12-15): Coloured tabs
+
+- Tabs across the app (Payments received, Sub-bills, Employees, Attendance and the other lists): the chosen tab is solid navy with white text; every other tab is a light faded blue box with blue text, a little darker on hover, so the tabs stand out as buttons. Display only
+
 ## 2.110.0 (2026-12-15): Client-wise payment dashboard
 
 - Payments received opens on a new first tab "Client-wise": five figure boxes (clients with their work orders and sub-bills, billed (due), received, pending with the sub-bills not paid and any amount waiting for approval, and % settled with a bar), then one row per client - work orders, sub-bills, billed (due), received, TDS + GST TDS + other (details on hover), pending (red), settled bar, paid / not paid counts, the oldest unpaid bill date and "Open" to see that client's work orders and sub-bills in the Work order-wise tab. Largest pending first; total row at the bottom
