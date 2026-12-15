@@ -2,6 +2,7 @@
   // Wage slips, Form VIII-C (See Rule 156), issued under Section 50(3) of the Code on Wages 2019, in the owner's
   // Annexure II layout (owner, 14 Dec 2026): one per employee, two to an A4 page with a cut line between.
   // Figures are those of the register of wages / salary payout sheet / bank letter (amounts in paise).
+  // The wage rate includes HRA (owner, 15 Dec 2026): Basic = wage ÷ (1 + HRA%), HRA = the rest, under c) Other allowances.
   $rs = fn (int $paise) => number_format($paise / 100, 2);
   $days = fn ($d) => rtrim(rtrim(number_format((float) $d, 2, '.', ''), '0'), '.');
   $from = $month->copy()->startOfMonth()->format('d.m.Y');
@@ -43,9 +44,9 @@
       <tr><td class="k">4.</td><td class="l">UAN:</td><td colspan="3">{{ $e->uan ?: '—' }}</td></tr>
       <tr><td class="k">5.</td><td class="l">Bank Account Number:</td><td colspan="3">{{ $r['account'] }}@if($e->bank_name) <span style="color:#555">· {{ $e->bank_name }}</span>@endif @if($e->ifsc)<span style="color:#555"> · IFSC {{ $e->ifsc }}</span>@endif</td></tr>
       <tr><td class="k">6.</td><td class="l">Wage period:</td><td colspan="3">{{ $from }} to {{ $to }}</td></tr>
-      <tr><td class="k" rowspan="3">7.</td><td class="l">Rate of wages payable</td><td class="h" style="width:21%">a) Basic (₹)</td><td class="h" style="width:21%">b) D.A. (₹)</td><td class="h" style="width:21%">c) Other allowances (₹)</td></tr>
-      <tr><td class="l" style="color:#555">Rate</td><td class="n">{{ number_format((float) $r['rate'], 2) }} / {{ $r['per'] }}</td><td class="n">0.00</td><td class="n">{{ ($r['bonus'] + $r['allowance']) > 0 ? 'as below' : '0.00' }}</td></tr>
-      <tr><td class="l">Amount payable (₹):</td><td class="n">{{ $rs($r['basic']) }}</td><td class="n">{{ $rs($r['da']) }}</td><td class="n">{{ $rs($r['bonus'] + $r['allowance']) }}</td></tr>
+      <tr><td class="k" rowspan="3">7.</td><td class="l">Rate of wages payable</td><td class="h" style="width:21%">a) Basic (₹)</td><td class="h" style="width:21%">b) D.A. (₹)</td><td class="h" style="width:21%">c) Other allowances (₹)@if($r['hra_percent'] > 0)<br><span style="font-weight:normal;font-size:7.6px">HRA {{ rtrim(rtrim(number_format($r['hra_percent'], 2), '0'), '.') }}% of basic{{ ($r['bonus'] + $r['allowance']) > 0 ? ' + bonus / allowance' : '' }}</span>@endif</td></tr>
+      <tr><td class="l" style="color:#555">Rate</td><td class="n">{{ number_format((float) $r['rate_basic'], 2) }} / {{ $r['per'] }}</td><td class="n">0.00</td><td class="n">{{ $r['hra'] > 0 ? number_format((float) $r['rate_hra'], 2).' / '.$r['per'] : '0.00' }}{{ ($r['bonus'] + $r['allowance']) > 0 ? ' + as below' : '' }}</td></tr>
+      <tr><td class="l">Amount payable (₹):</td><td class="n">{{ $rs($r['basic_only']) }}</td><td class="n">{{ $rs($r['da']) }}</td><td class="n">{{ $rs($r['hra'] + $r['bonus'] + $r['allowance']) }}</td></tr>
       <tr><td class="k">8.</td><td class="l">Total attendance / unit of work done:</td><td colspan="3">{{ $days($r['days']) }} days @if((float) $r['ot_units'] > 0) · {{ $days($r['ot_units']) }} extra hours @endif</td></tr>
       <tr><td class="k">9.</td><td class="l">Overtime wages (₹)</td><td colspan="3" class="n">{{ $rs($r['overtime']) }}</td></tr>
       <tr><td class="k">10.</td><td class="l b">Gross wages payable (₹)</td><td colspan="3" class="n b">{{ $rs($r['gross']) }}</td></tr>

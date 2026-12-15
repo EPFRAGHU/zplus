@@ -42,7 +42,8 @@ final class WageRegister
             $rows = [];
             foreach ($this->payouts->lines($sheet) as $l) {
                 $e = $l['employee'];
-                $rows[] = [
+                $basicPaise = (int) ($l['basic'] ?? $l['earned']);
+                $rows[] = $this->hraSplit($agency, $basicPaise, (string) $l['rate']) + [
                     'employee' => $e, 'post' => $e->post?->designation, 'min_rate' => (string) ($e->post?->rate ?? $l['rate']), 'rate' => (string) $l['rate'],
                     'days' => $l['paid_days'], 'attended' => $l['attended_days'] ?? $l['paid_days'], 'ot_units' => $l['extra_hours'] ?? '0',
                     'basic' => $l['basic'] ?? $l['earned'], 'da' => 0, 'overtime' => $l['extra'] ?? 0, 'bonus' => $l['bonus'] ?? 0, 'allowance' => $l['allowance'] ?? 0,
@@ -63,6 +64,23 @@ final class WageRegister
         }
 
         return ['groups' => array_values($groups), 'total' => $total, 'people' => $people, 'sheets' => $sheets->count()];
+    }
+
+    /**
+     * HRA inside the wage rate (owner, 15 Dec 2026): HRA is a % of basic (20% for both agencies), so Basic = wage ÷ 1.20
+     * and HRA = the rest, to the paisa, so the two always add up to the same wage. Shown on the wage slip; no figure changes.
+     *
+     * @return array{hra_percent: float, basic_only: int, hra: int, rate_basic: string, rate_hra: string}
+     */
+    public function hraSplit(Agency $agency, int $basicPaise, string $rate): array
+    {
+        $p = (float) ($agency->hra_percent ?? 0);
+        $part = fn (int $paise) => $p > 0 ? (int) round($paise * 100 / (100 + $p)) : $paise;
+        $ratePaise = (int) round((float) $rate * 100);
+        $rateBasic = $part($ratePaise);
+
+        return ['hra_percent' => $p, 'basic_only' => $part($basicPaise), 'hra' => $basicPaise - $part($basicPaise),
+            'rate_basic' => number_format($rateBasic / 100, 2, '.', ''), 'rate_hra' => number_format(($ratePaise - $rateBasic) / 100, 2, '.', '')];
     }
 
     private function zero(): array

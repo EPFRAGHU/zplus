@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.109.0 (2026-12-15): Wage slip shows Basic + HRA 20%
+
+- The wage rates of Z Plus and SWACHHA already include HRA at 20% of basic, so the wage slip now splits each wage: Basic = wage ÷ 1.20 and HRA = the rest (to the paisa, so Basic + HRA = the same gross). Row 7 shows a) Basic, b) D.A. 0 and c) Other allowances = HRA 20% of basic (plus any bonus / allowance), for the rate and the amount payable; e.g. ₹15,012 → Basic ₹12,510 + HRA ₹2,502
+- Display only: gross, EPF, ESIC, TDS, net pay, the bank letter and the bills do not change. The percentage is set per company under Agencies → Edit ("HRA included in the wage rate", 20 for both; 0 = no split). Database: one new column agencies.hra_percent (default 20)
+
 ## 2.108.2 (2026-12-14): Wage slip on each Bank Letter row
 
 - Bank Letter list: new column "Wage slip" after "Paid by" - a red "Slip" button on every employee (SBI and NEFT lists) opens that employee's wage slip of the month as a PDF, ready to print. Same slip as on the employee page and in the Register of wages. Admin / Accounts. No database change

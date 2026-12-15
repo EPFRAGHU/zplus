@@ -20,6 +20,9 @@
       <x-field name="phone" label="Phone" :value="$agency->phone" col="col-md-2" />
       <x-field name="signatory_name" label="Signatory name" :value="$agency->signatory_name" col="col-md-3" />
       <x-field name="signatory_title" label="Signatory title" :value="$agency->signatory_title" col="col-md-3" hint="e.g. Managing Partner" />
+      {{-- HRA inside the wage rate (owner, 15 Dec 2026): shown on the wage slip only; amounts, EPF and bills do not change. --}}
+      <x-field name="hra_percent" label="HRA included in the wage rate (% of basic)" type="number" step="0.01" min="0" max="100" :value="$agency->exists ? (float) $agency->hra_percent : 20" col="col-md-3"
+        hint="20 → wage slip shows Basic = wage ÷ 1.20 and HRA = the rest; 0 = no split" />
     </div>
     </div>
     <div class="wo-card p-3 mb-3"><h2 class="wo-sec"><span>2</span>Letterhead</h2>

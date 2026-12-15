@@ -83,6 +83,16 @@ class AgencyController extends Controller
 
     private function validated(Request $request, ?Agency $agency = null): array
     {
+        $data = $this->rules($request, $agency);
+        if (array_key_exists('hra_percent', $data) && $data['hra_percent'] === null) {
+            $data['hra_percent'] = 0;   // left empty = no HRA split on the wage slip
+        }
+
+        return $data;
+    }
+
+    private function rules(Request $request, ?Agency $agency = null): array
+    {
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'code' => ['required', \App\Support\Codes::PATTERN, 'max:10', Rule::unique('agencies')->ignore($agency)],
@@ -94,6 +104,7 @@ class AgencyController extends Controller
             'pan' => ['nullable', 'regex:/^[A-Z]{5}\d{4}[A-Z]$/'],
             'signatory_name' => ['nullable', 'string', 'max:255'],
             'signatory_title' => ['nullable', 'string', 'max:255'],
+            'hra_percent' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
             'tagline' => ['nullable', 'string', 'max:255'],
             'registrations' => ['nullable', 'string', 'max:1000'],
             'letterhead_style' => ['sometimes', Rule::in(['classic', 'banner'])],

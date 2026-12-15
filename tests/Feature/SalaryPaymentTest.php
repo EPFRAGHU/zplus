@@ -125,6 +125,17 @@ class SalaryPaymentTest extends TestCase
             $this->assertStringContainsString($text, $html);
         }
         $this->assertSame(2, substr_count($html, 'Net wages paid'));
+        // HRA 20% of basic inside the wage (owner, 15 Dec 2026): 556 × 27 = 15,012.00 → Basic 12,510.00 + HRA 2,502.00; gross unchanged.
+        foreach (['HRA 20% of basic', '12,510.00', '2,502.00', '463.33 / day', '92.67 / day', '15,012.00'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        // HRA set to 0 for the agency: no split, the whole wage is basic.
+        $this->sheet->project->contract->agency->update(['hra_percent' => 0]);
+        $word = $this->get(route('wage-register.slips', $this->q(['format' => 'word'])))->assertOk();
+        preg_match('/Content-Location: file:\/\/\/C:\/document\.htm\r\n\r\n(.+?)\r\n--/s', $word->getContent(), $m);
+        $html = base64_decode(preg_replace('/\s+/', '', $m[1]));
+        $this->assertStringNotContainsString('HRA', $html);
+        $this->assertStringContainsString('556.00 / day', $html);
     }
 
     public function test_project_wise_batches_and_only_a_super_admin_reopens(): void
