@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.109.1 (2026-12-15): No company code after the work order
+
+- The company code (SWH / ZPS) in brackets after the work order number is removed from the drop-downs and headings: Payments received (work order and client), Enter payment, Post-wise summary, Month Check, Make tax invoice and the Client desk client list. The app already works for the company chosen at sign-in, shown at the top of every page. Display only
+
 ## 2.109.0 (2026-12-15): Wage slip shows Basic + HRA 20%
 
 - The wage rates of Z Plus and SWACHHA already include HRA at 20% of basic, so the wage slip now splits each wage: Basic = wage ÷ 1.20 and HRA = the rest (to the paisa, so Basic + HRA = the same gross). Row 7 shows a) Basic, b) D.A. 0 and c) Other allowances = HRA 20% of basic (plus any bonus / allowance), for the rate and the amount payable; e.g. ₹15,012 → Basic ₹12,510 + HRA ₹2,502

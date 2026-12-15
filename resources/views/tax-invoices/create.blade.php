@@ -12,7 +12,7 @@
 
   <form method="get" action="{{ route('tax-invoices.create') }}" class="wo-bar">
     <div class="wo-pick" style="min-width:320px"><label class="text-secondary m-0" for="c">Work order:</label>
-      <select id="c" name="contract" class="form-select" required><option value="">Choose work order</option>@foreach($contracts as $k)<option value="{{ $k->id }}" @selected($contract?->id === $k->id)>{{ $k->agency->numberPrefix() }} · {{ $k->contract_no }} ({{ $k->projects->pluck('code')->implode(', ') }}) · {{ $k->client->name }}</option>@endforeach</select></div>
+      <select id="c" name="contract" class="form-select" required><option value="">Choose work order</option>@foreach($contracts as $k)<option value="{{ $k->id }}" @selected($contract?->id === $k->id)>{{ $k->contract_no }} ({{ $k->projects->pluck('code')->implode(', ') }}) · {{ $k->client->name }}</option>@endforeach</select></div>
     <div class="wo-pick"><span>Month:</span><x-month-picker :value="$month->format('Y-m')" required /></div>
     <button class="btn wo-btn-primary">Show sub-bills</button>
   </form>
@@ -21,7 +21,7 @@
   <form method="post" action="{{ route('tax-invoices.store') }}" class="z-card wo-card">
     @csrf
     <input type="hidden" name="gem_contract_id" value="{{ $contract->id }}"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
-    <div class="z-card-h"><h2>Sub-bills of work order {{ $contract->contract_no }} ({{ $contract->agency->code }} · {{ $contract->client->name }}), {{ $month->format('F Y') }}</h2><span class="small text-secondary">Not yet in a tax invoice</span></div>
+    <div class="z-card-h"><h2>Sub-bills of work order {{ $contract->contract_no }} ({{ $contract->client->name }}), {{ $month->format('F Y') }}</h2><span class="small text-secondary">Not yet in a tax invoice</span></div>
     <div class="table-responsive"><table class="table align-middle wo-table m-0">
       <thead><tr><th></th><th>Sub-bill no.</th><th>Project</th><th>Work order</th><th class="num">Before GST</th><th class="num">GST</th><th class="num">Total</th><th>Status</th></tr></thead>
       <tbody>
