@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class PaymentReceiptController extends Controller
 {
-    public const TABS = ['workorder' => 'Work order-wise', 'receipts' => 'Receipts', 'month' => 'Paid / pending', 'outstanding' => 'Outstanding', 'tds' => 'TDS & GST TDS'];
+    public const TABS = ['clients' => 'Client-wise', 'workorder' => 'Work order-wise', 'receipts' => 'Receipts', 'month' => 'Paid / pending', 'outstanding' => 'Outstanding', 'tds' => 'TDS & GST TDS'];
 
     public function index(Request $request, PaymentReports $reports): View|RedirectResponse
     {
@@ -53,6 +53,7 @@ class PaymentReceiptController extends Controller
             'allReceipts' => $receipts,
             'receipts' => $this->byStatus($receipts, $f, $reports),
             'outstanding' => $reports->outstanding($f['contract']?->id, $f['client']?->id, $f['month']),
+            'byClient' => $f['tab'] === 'clients' ? $reports->clients($f['month'], $f['client']?->id, $f['contract']?->id) : null,
             'byWorkOrder' => $f['tab'] === 'workorder' ? $reports->workOrders($f['month'], $f['client']?->id, $f['contract']?->id) : null,
             'monthStatus' => $f['tab'] === 'month' ? $reports->monthStatus($f['month'], $f['client']?->id, $f['contract']?->id) : null,
             'clients' => \App\Models\Client::query()->with('agency:id,code')->orderBy('name')->get(['id', 'name', 'agency_id']),
@@ -215,16 +216,17 @@ class PaymentReceiptController extends Controller
         abort_unless(isset(self::TABS[$tab]) && in_array($format, ['xlsx', 'pdf'], true), 404);
         $f = $this->filters($request);
         $data = match ($tab) {
+            'clients' => $reports->clients($f['month'], $f['client']?->id, $f['contract']?->id),
             'workorder' => $reports->workOrders($f['month'], $f['client']?->id, $f['contract']?->id),
             'receipts' => $this->byStatus($reports->receipts($f['from'], $f['to'], $f['contract']?->id, $f['client']?->id, $f['month']), $f, $reports),
             'month' => $reports->monthStatus($f['month'], $f['client']?->id, $f['contract']?->id),
             'outstanding' => $reports->outstanding($f['contract']?->id, $f['client']?->id, $f['month']),
             'tds' => $reports->tds($f['from'], $f['to'], $f['contract']?->id, $request->boolean('pending')),
         };
-        $period = in_array($tab, ['month', 'workorder'], true) ? ($f['month'] ? 'bills of '.CarbonImmutable::parse($f['month'].'-01')->format('F Y') : 'all months').($f['client'] ? ' – '.$f['client']->name : '')
+        $period = in_array($tab, ['month', 'workorder', 'clients'], true) ? ($f['month'] ? 'bills of '.CarbonImmutable::parse($f['month'].'-01')->format('F Y') : 'all months').($f['client'] ? ' – '.$f['client']->name : '')
             : ($tab === 'outstanding' ? 'as on '.now()->timezone('Asia/Kolkata')->format('d.m.Y') : $f['from']->format('d.m.Y').' to '.$f['to']->format('d.m.Y'));
-        $title = ['workorder' => 'Payments work order-wise', 'receipts' => 'Payments received', 'month' => 'Paid and pending sub-bills', 'outstanding' => 'Outstanding sub-bills', 'tds' => 'TDS and GST TDS deducted'][$tab];
-        $file = \Illuminate\Support\Str::slug($title).'-'.(in_array($tab, ['month', 'workorder'], true) ? ($f['month'] ?? 'all-months') : ($tab === 'outstanding' ? now()->format('Y-m-d') : $f['from']->format('Y-m-d').'-to-'.$f['to']->format('Y-m-d')));
+        $title = ['clients' => 'Payments client-wise', 'workorder' => 'Payments work order-wise', 'receipts' => 'Payments received', 'month' => 'Paid and pending sub-bills', 'outstanding' => 'Outstanding sub-bills', 'tds' => 'TDS and GST TDS deducted'][$tab];
+        $file = \Illuminate\Support\Str::slug($title).'-'.(in_array($tab, ['month', 'workorder', 'clients'], true) ? ($f['month'] ?? 'all-months') : ($tab === 'outstanding' ? now()->format('Y-m-d') : $f['from']->format('Y-m-d').'-to-'.$f['to']->format('Y-m-d')));
         Activity::log('downloaded', null, [], "{$title} {$period} (".strtoupper($format).')', section: 'Payments received');
         [$head, $rows, $foot] = $this->table($tab, $data);
 
@@ -284,6 +286,15 @@ class PaymentReceiptController extends Controller
             $foot = ['Total of approved ('.$ok->count().')', '', '', '', '', '', '', '', $t['bill_amount'], $t['tds_it'], $m((float) $t['tds_cgst'] + (float) $t['tds_sgst'] + (float) $t['tds_igst']), $t['other_deduction'], $t['received'], ''];
 
             return [$head, $rows, $foot];
+        }
+        if ($tab === 'clients') {
+            $head = ['Client' => 'text', 'Work orders' => 'text', 'Sub-bills' => 'text', 'Billed (due)' => 'money', 'Received' => 'money', 'TDS' => 'money',
+                'GST TDS' => 'money', 'Other deduction' => 'money', 'Pending' => 'money', 'Waiting for approval' => 'money', 'Paid / not paid' => 'text', '% settled' => 'text'];
+            $row = fn ($c, string $name) => [$name, (string) $c['work_orders'], (string) $c['sub_bills'], $c['billed'], $c['received'], $c['tds'], $c['gst_tds'], $c['other'],
+                $c['due'], $c['waiting'], $c['paid'].' / '.$c['open'], $c['percent'].'%'];
+            $rows = $data['clients']->map(fn ($c) => $row($c, (string) $c['client']?->name))->all();
+
+            return [$head, $rows, $row($data['total'], 'Total')];
         }
         if ($tab === 'workorder') {
             $head = ['Agency' => 'text', 'Client' => 'text', 'Work order' => 'text', 'Sub-bill no.' => 'text', 'Project' => 'text', 'Month' => 'text', 'Bill date' => 'text',
@@ -381,8 +392,8 @@ class PaymentReceiptController extends Controller
     {
         [$fyFrom, $fyTo] = PaymentReports::financialYear(CarbonImmutable::today());
         $date = fn (string $k, CarbonImmutable $d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->input($k)) ? CarbonImmutable::parse($request->input($k)) : $d;
-        // Work order-wise is the first tab (owner, 10 Dec 2026): paid and pending sub-bills with their payments in one place.
-        $tab = isset(self::TABS[$request->input('tab')]) ? $request->input('tab') : (isset(PaymentReceipt::STATUSES[$request->input('status')]) ? 'receipts' : 'workorder');
+        // Client-wise dashboard first (owner, 15 Dec 2026), then work order-wise (10 Dec 2026): paid and pending in one place.
+        $tab = isset(self::TABS[$request->input('tab')]) ? $request->input('tab') : (isset(PaymentReceipt::STATUSES[$request->input('status')]) ? 'receipts' : 'clients');
 
         return ['tab' => $tab, 'from' => $date('from', $fyFrom), 'to' => $date('to', $fyTo),
             'contract' => $request->integer('contract') ? GemContract::query()->findOrFail($request->integer('contract')) : null,

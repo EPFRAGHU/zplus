@@ -37,7 +37,7 @@
           <a href="{{ route('payments.index', $q(['tab' => $k, 'status' => null])) }}" @class(['on' => $tab === $k])>{{ $label }}@if($k === 'outstanding') ({{ $outstanding['rows']->count() }})@elseif($k === 'receipts') ({{ $allReceipts->count() }})@endif</a>
         @endforeach
       </nav>
-      @if(! in_array($tab, ['outstanding', 'month', 'workorder'], true))
+      @if(! in_array($tab, ['outstanding', 'month', 'workorder', 'clients'], true))
         <label class="wo-pick"><span>From:</span><input type="date" class="form-control" name="from" value="{{ $from->format('Y-m-d') }}"></label>
         <label class="wo-pick"><span>To:</span><input type="date" class="form-control" name="to" value="{{ $to->format('Y-m-d') }}"></label>
       @endif
@@ -60,14 +60,57 @@
       </span>
     </form>
     <p class="small text-secondary mb-2">
-      @if($tab === 'workorder') Every sub-bill sent to the client{{ $month ? ' for '.\Carbon\CarbonImmutable::parse($month.'-01')->format('F Y') : ' (all months)' }}{{ $client ? ' – '.$client->name : '' }}{{ $contract ? ' – work order '.$contract->contract_no : '' }}, work order by work order, with each payment against it, the deductions, what is received and what is still due. Only approved payments count as received; payments waiting for approval are shown in amber.
+      @if($tab === 'clients') Every client{{ $month ? ', bills of '.\Carbon\CarbonImmutable::parse($month.'-01')->format('F Y') : ' (all months)' }}: how many work orders and sub-bills were sent, what was billed (due), received in the bank, deducted by the client (TDS, GST TDS, other) and is still pending. Only approved payments count; open a client to see its work orders and sub-bills.
+      @elseif($tab === 'workorder') Every sub-bill sent to the client{{ $month ? ' for '.\Carbon\CarbonImmutable::parse($month.'-01')->format('F Y') : ' (all months)' }}{{ $client ? ' – '.$client->name : '' }}{{ $contract ? ' – work order '.$contract->contract_no : '' }}, work order by work order, with each payment against it, the deductions, what is received and what is still due. Only approved payments count as received; payments waiting for approval are shown in amber.
       @elseif($tab === 'month') Every sub-bill sent to the client{{ $month ? ' for '.\Carbon\CarbonImmutable::parse($month.'-01')->format('F Y') : ' (all months)' }}{{ $client ? ' – '.$client->name : '' }}, client by client: paid, part paid, entered and waiting for approval, or pending. Only approved payments count as received.
       @elseif($tab === 'outstanding') Sub-bills submitted to the client and not yet paid in full, as on today (by bill date).
       @elseif($tab === 'receipts' && $status === 'pending') <b>Payments waiting for approval</b> (any credit date). <a href="{{ route('payments.index', $q(['status' => null])) }}">Show all payments</a>
       @else @if($tab === 'receipts' && $status === 'approved')<b>Approved payments only.</b> <a href="{{ route('payments.index', $q(['status' => null])) }}">Show all payments</a> · @endif Credited {{ $from->format('d M Y') }} – {{ $to->format('d M Y') }} (default: this financial year). Totals count approved payments only. @endif
     </p>
 
-    @if($tab === 'workorder')
+    @if($tab === 'clients')
+      {{-- Client-wise dashboard (owner, 15 Dec 2026): due, received and pending per client, from the same figures as Work order-wise. --}}
+      @php($cw = $byClient)
+      @php($t = $cw['total'])
+      <div class="pc-kpis mb-3">
+        <div class="pc-kpi"><div class="l">Clients</div><div class="v">{{ $cw['clients']->count() }}</div><div class="s">{{ $t['work_orders'] }} work orders · {{ $t['sub_bills'] }} sub-bills</div></div>
+        <div class="pc-kpi"><div class="l">Billed (due)</div><div class="v">{{ $money($t['billed']) }}</div><div class="s">bills sent to the clients</div></div>
+        <div class="pc-kpi pc-green"><div class="l">Received</div><div class="v">{{ $money($t['received']) }}</div><div class="s">+ {{ $money($t['deducted']) }} TDS / GST TDS / other</div></div>
+        <div class="pc-kpi pc-red"><div class="l">Pending</div><div class="v">{{ $money($t['due']) }}</div><div class="s">{{ $t['open'] }} sub-bills not paid @if((float) $t['waiting'] > 0)· {{ $money($t['waiting']) }} waiting for approval @endif</div></div>
+        <div class="pc-kpi"><div class="l">Settled</div><div class="v">{{ rtrim(rtrim(number_format($t['percent'], 1), '0'), '.') }}%</div>
+          <div class="pc-bar"><span style="width:{{ min(100, $t['percent']) }}%"></span></div></div>
+      </div>
+      <div class="wo-card"><div class="table-responsive"><table class="table align-middle wo-table m-0 bills-table pc-table">
+        <thead><tr><th>Client</th><th class="text-center">Work orders</th><th class="text-center">Sub-bills</th><th class="num">Billed (due)</th><th class="num">Received</th>
+          <th class="num">TDS + GST TDS + other</th><th class="num">Pending</th><th style="min-width:160px">Settled</th><th class="text-center">Paid / not paid</th><th></th></tr></thead>
+        <tbody>
+        @forelse($cw['clients'] as $c)
+          @php($open = route('payments.index', array_filter(['tab' => 'workorder', 'client' => $c['client']?->id, 'month' => $month])))
+          <tr>
+            <td><a class="fw-semibold text-decoration-none" href="{{ $open }}">{{ $c['client']?->name ?? '—' }}</a>
+              @if($c['oldest'])<div class="small text-secondary">oldest unpaid bill {{ \Carbon\CarbonImmutable::parse($c['oldest'])->format('d M Y') }}</div>@endif</td>
+            <td class="text-center">{{ $c['work_orders'] }}</td><td class="text-center">{{ $c['sub_bills'] }}</td>
+            <td class="num">{{ $money($c['billed']) }}</td>
+            <td class="num fw-semibold text-success">{{ $money($c['received']) }}</td>
+            <td class="num" title="TDS {{ $money($c['tds']) }} · GST TDS {{ $money($c['gst_tds']) }} · other {{ $money($c['other']) }}">{{ $money($c['deducted']) }}</td>
+            <td class="num fw-semibold {{ (float) $c['due'] > 0 ? 'text-danger' : '' }}">{{ (float) $c['due'] > 0 ? $money($c['due']) : '–' }}
+              @if((float) $c['waiting'] > 0)<div class="small text-warning-emphasis fw-normal">{{ $money($c['waiting']) }} waiting</div>@endif</td>
+            <td><div class="pc-bar"><span style="width:{{ min(100, $c['percent']) }}%"></span></div><div class="small text-secondary">{{ rtrim(rtrim(number_format($c['percent'], 1), '0'), '.') }}%</div></td>
+            <td class="text-center"><span class="badge text-bg-success">{{ $c['paid'] }}</span> <span class="badge {{ $c['open'] ? 'text-bg-danger' : 'text-bg-light border' }}">{{ $c['open'] }}</span></td>
+            <td class="text-end"><a class="btn btn-sm wo-btn-blue py-0" href="{{ $open }}">Open</a></td>
+          </tr>
+        @empty
+          <tr><td colspan="10" class="text-center text-secondary py-4">No bills sent to clients{{ $month ? ' for this month' : '' }} yet.</td></tr>
+        @endforelse
+        </tbody>
+        @if($cw['clients']->count() > 1)
+          <tfoot><tr class="bills-grand"><td>Total · {{ $cw['clients']->count() }} clients</td><td class="text-center">{{ $t['work_orders'] }}</td><td class="text-center">{{ $t['sub_bills'] }}</td>
+            <td class="num">{{ $money($t['billed']) }}</td><td class="num">{{ $money($t['received']) }}</td><td class="num">{{ $money($t['deducted']) }}</td><td class="num">{{ $money($t['due']) }}</td>
+            <td>{{ rtrim(rtrim(number_format($t['percent'], 1), '0'), '.') }}%</td><td class="text-center">{{ $t['paid'] }} / {{ $t['open'] }}</td><td></td></tr></tfoot>
+        @endif
+      </table></div></div>
+
+    @elseif($tab === 'workorder')
       @php($wo = $byWorkOrder)
       @php($stateCls = ['paid' => 'text-bg-success', 'part' => 'text-bg-warning', 'waiting' => 'text-bg-info', 'pending' => 'text-bg-danger'])
       <div class="d-flex flex-wrap gap-2 mb-2">

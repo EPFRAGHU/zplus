@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.110.0', 'date' => '2026-12-15 21:07', 'title' => 'Client-wise payment dashboard', 'type' => 'feature', 'notes' => [
+            'Payments received opens on a new first tab "Client-wise": five figure boxes (clients with their work orders and sub-bills, billed (due), received, pending with the sub-bills not paid and any amount waiting for approval, and % settled with a bar), then one row per client - work orders, sub-bills, billed (due), received, TDS + GST TDS + other (details on hover), pending (red), settled bar, paid / not paid counts, the oldest unpaid bill date and "Open" to see that client\'s work orders and sub-bills in the Work order-wise tab. Largest pending first; total row at the bottom',
+            'Same figures as the Work order-wise tab (only approved payments count as received); bill month filter for one month, Excel / PDF / Word of the table. Display only, no database change',
+        ]],
         ['version' => '2.109.3', 'date' => '2026-12-15 20:42', 'title' => 'GST TDS equal to TDS', 'type' => 'fix', 'notes' => [
             'Enter payment received: the GST TDS suggested for a sub-bill is now 2% of the value before GST rounded to the rupee once, the same as the income-tax TDS, and then split equally into CGST and SGST (e.g. TDS ₹991 → GST TDS ₹991 = ₹495.50 + ₹495.50; TDS ₹4,511 → GST TDS ₹4,511 = ₹2,255.50 + ₹2,255.50). Before, CGST and SGST were each rounded to the rupee, so the GST TDS could be ₹1 more or less than the TDS (₹992 / ₹4,510). IGST likewise rounded once',
             'Only the amounts suggested on new payment entries change (and so the net suggested by ₹1); payments already entered keep their figures, and any figure can still be typed as the client deducted it',

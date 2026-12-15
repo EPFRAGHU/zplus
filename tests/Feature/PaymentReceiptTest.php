@@ -219,7 +219,7 @@ class PaymentReceiptTest extends TestCase
         $this->enter($this->lines([$b]), ['utr_no' => 'UTRWAITING'])->assertSessionHasNoErrors();
 
         // The default tab, for one work order: both sub-bills in one list, one paid, one entered and waiting.
-        $res = $this->get(route('payments.index', ['contract' => $this->contract->id]))->assertOk()
+        $res = $this->get(route('payments.index', ['tab' => 'workorder', 'contract' => $this->contract->id]))->assertOk()
             ->assertSee('Work order-wise')->assertSee($this->contract->contract_no)->assertSee($a->invoice_no)->assertSee($b->invoice_no)
             ->assertSee('UTRPAIDONE')->assertSee('UTRWAITING')->assertSee('(waiting)', false)->assertSee('Total '.$this->contract->contract_no);
         $data = app(\App\Services\Payments\PaymentReports::class)->workOrders(null, null, $this->contract->id);
@@ -248,6 +248,34 @@ class PaymentReceiptTest extends TestCase
         $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['tab' => 'month', 'contract' => $this->contract->id, 'month' => '2026-10']));
         $this->get(route('payments.index', ['tab' => 'outstanding']))->assertOk();
         $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['tab' => 'outstanding']));
+    }
+
+    /** Owner, 15 Dec 2026: client-wise dashboard - work orders, sub-bills, billed (due), received, deducted, pending. */
+    public function test_client_wise_dashboard_totals_match_the_work_orders(): void
+    {
+        [$a, $b] = $this->bills()->all();
+        $this->actingAs($this->accounts);
+        $this->enter($this->lines([$a]), ['utr_no' => 'UTRCLIENT1'])->assertSessionHasNoErrors();
+        $this->actingAs($this->owner)->post(route('payments.approve', PaymentReceipt::query()->firstOrFail()))->assertSessionHasNoErrors();
+        $this->actingAs($this->accounts);
+
+        $reports = app(\App\Services\Payments\PaymentReports::class);
+        $cw = $reports->clients(null);
+        $wo = $reports->workOrders(null);
+        $this->assertSame($wo['total']['billed'], $cw['total']['billed']);
+        $this->assertSame($wo['total']['received'], $cw['total']['received']);
+        $this->assertSame($wo['total']['due'], $cw['total']['due']);
+        $this->assertSame($wo['groups']->count(), $cw['total']['work_orders']);
+        $mine = $cw['clients']->firstWhere(fn ($c) => $c['client']?->id === $this->contract->client_id);
+        $this->assertGreaterThanOrEqual(1, $mine['work_orders']);
+        $this->assertGreaterThanOrEqual(1, $mine['paid']);
+        $this->assertEqualsWithDelta((float) $mine['billed'], (float) $mine['received'] + (float) $mine['deducted'] + (float) $mine['due'], 0.01);
+
+        // The default tab, with a link into the client's work orders; Excel / PDF of the same.
+        $this->get(route('payments.index'))->assertOk()->assertSee('Client-wise')->assertSee('Billed (due)')->assertSee('Pending')
+            ->assertSee($this->contract->client->name)->assertSee(e(route('payments.index', ['tab' => 'workorder', 'client' => $this->contract->client_id])), false);
+        $this->get(route('payments.export', ['tab' => 'clients', 'format' => 'xlsx']))->assertOk();
+        $this->get(route('payments.export', ['tab' => 'clients', 'format' => 'pdf']))->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 
     public function test_wrong_entries_are_refused(): void
@@ -370,7 +398,7 @@ class PaymentReceiptTest extends TestCase
         $this->get(route('payments.index', $q + ['status' => 'pending']))->assertOk()->assertSee('WAITINGUTR2')->assertDontSee('APPROVEDUTR1')
             ->assertSee('Payments waiting for approval')->assertViewHas('kpi', fn ($k) => $k['waiting'] === 1);
         // Unknown status is ignored.
-        $this->get(route('payments.index', $q + ['status' => 'bogus']))->assertOk()->assertSee('APPROVEDUTR1');
+        $this->get(route('payments.index', $q + ['status' => 'bogus', 'tab' => 'receipts']))->assertOk()->assertSee('APPROVEDUTR1');
     }
 
     public function test_credit_date_before_the_bill_month_is_refused_but_before_the_bill_date_is_allowed(): void

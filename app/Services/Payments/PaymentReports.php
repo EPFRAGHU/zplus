@@ -165,6 +165,38 @@ class PaymentReports
         return ['groups' => $groups, 'total' => $sum($rows), 'counts' => collect(self::STATES)->map(fn ($l, $k) => $rows->where('state', $k)->count())->all()];
     }
 
+    /**
+     * Client-wise dashboard (owner, 15 Dec 2026): per client the number of work orders and sub-bills sent, what was billed
+     * (due), received in the bank, deducted (TDS, GST TDS, other), still pending and waiting for approval. Built from the
+     * work order-wise figures, so both tabs always agree.
+     *
+     * @return array{clients: Collection, total: array<string, mixed>}
+     */
+    public function clients(?string $month, ?int $clientId = null, ?int $contractId = null): array
+    {
+        $wo = $this->workOrders($month, $clientId, $contractId);
+        $add = fn (Collection $c, string $k) => Exact::money($c->reduce(fn ($t, $g) => $t->plus(Exact::of($g['total'][$k] ?? $g[$k])), Exact::zero()));
+        $line = function (Collection $groups) use ($add) {
+            $rows = $groups->flatMap(fn ($g) => $g['rows']);
+            $billed = (float) $add($groups, 'billed');
+
+            return ['work_orders' => $groups->count(), 'sub_bills' => $rows->count(),
+                'billed' => $add($groups, 'billed'), 'received' => $add($groups, 'received'),
+                'deducted' => Exact::money(Exact::of($add($groups, 'tds'))->plus(Exact::of($add($groups, 'gst_tds')))->plus(Exact::of($add($groups, 'other')))),
+                'tds' => $add($groups, 'tds'), 'gst_tds' => $add($groups, 'gst_tds'), 'other' => $add($groups, 'other'),
+                'due' => $add($groups, 'due'),
+                'waiting' => Exact::money($rows->reduce(fn ($t, $r) => $t->plus(Exact::of($r['waiting'])), Exact::zero())),
+                'paid' => $rows->where('state', 'paid')->count(), 'open' => $rows->where('state', '!=', 'paid')->count(),
+                'oldest' => $rows->where('state', '!=', 'paid')->map(fn ($r) => $r['bill']->invoice_date)->filter()->min(),
+                'percent' => $billed > 0 ? round(100 * ($billed - (float) $add($groups, 'due')) / $billed, 1) : 0.0];
+        };
+        $clients = $wo['groups']->groupBy(fn ($g) => $g['contract']?->client_id)
+            ->map(fn (Collection $gs) => ['client' => $gs->first()['contract']?->client, 'agency' => $gs->first()['contract']?->agency] + $line($gs))
+            ->sortByDesc(fn ($c) => (float) $c['due'])->values();
+
+        return ['clients' => $clients, 'total' => $line($wo['groups'])];
+    }
+
     public const STATES = ['paid' => 'Paid', 'part' => 'Part paid', 'waiting' => 'Entered, waiting for approval', 'pending' => 'Pending'];
 
     public function tds(CarbonImmutable $from, CarbonImmutable $to, ?int $contractId, bool $pendingOnly = false): Collection
