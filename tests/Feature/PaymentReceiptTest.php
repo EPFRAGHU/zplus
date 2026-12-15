@@ -80,10 +80,18 @@ class PaymentReceiptTest extends TestCase
         $e = app(Receipts::class)->expected($bill);
         $taxable = (float) $bill->taxable;
         $this->assertSame(number_format(round($taxable * 0.02), 2, '.', ''), $e['tds_it']);
-        $this->assertSame(number_format(round($taxable * 0.01), 2, '.', ''), $e['tds_cgst']);
-        $this->assertSame($e['tds_cgst'], $e['tds_sgst']);
+        // GST TDS rounded once, equal to the TDS, split in halves (owner, 15 Dec 2026).
+        $this->assertSame($e['tds_it'], number_format((float) $e['tds_cgst'] + (float) $e['tds_sgst'], 2, '.', ''));
+        $this->assertEqualsWithDelta((float) $e['tds_cgst'], (float) $e['tds_sgst'], 0.001);
         $this->assertSame('0.00', $e['tds_igst']);
-        $this->assertEqualsWithDelta((float) $bill->rounded_total - (float) $e['tds_it'] - 2 * (float) $e['tds_cgst'], (float) $e['received'], 0.001);
+        $this->assertEqualsWithDelta((float) $bill->rounded_total - 2 * (float) $e['tds_it'], (float) $e['received'], 0.001);
+
+        // The owner's two bills: before GST 49,566.10 → TDS 991, GST TDS 991 (495.50 + 495.50); 2,25,525.42 → 4,511 and 4,511.
+        foreach ([['49566.10', '991.00', '495.50'], ['225525.42', '4511.00', '2255.50']] as [$before, $tds, $half]) {
+            $bill->forceFill(['taxable' => $before, 'igst' => 0])->save();
+            $x = app(Receipts::class)->expected($bill->fresh());
+            $this->assertSame([$tds, $half, $half], [$x['tds_it'], $x['tds_cgst'], $x['tds_sgst']]);
+        }
     }
 
     public function test_maker_enters_owner_approves_and_the_sub_bills_and_tax_invoice_turn_paid(): void

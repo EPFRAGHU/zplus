@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.109.3', 'date' => '2026-12-15 20:42', 'title' => 'GST TDS equal to TDS', 'type' => 'fix', 'notes' => [
+            'Enter payment received: the GST TDS suggested for a sub-bill is now 2% of the value before GST rounded to the rupee once, the same as the income-tax TDS, and then split equally into CGST and SGST (e.g. TDS ₹991 → GST TDS ₹991 = ₹495.50 + ₹495.50; TDS ₹4,511 → GST TDS ₹4,511 = ₹2,255.50 + ₹2,255.50). Before, CGST and SGST were each rounded to the rupee, so the GST TDS could be ₹1 more or less than the TDS (₹992 / ₹4,510). IGST likewise rounded once',
+            'Only the amounts suggested on new payment entries change (and so the net suggested by ₹1); payments already entered keep their figures, and any figure can still be typed as the client deducted it',
+        ]],
         ['version' => '2.109.2', 'date' => '2026-12-15 20:35', 'title' => 'SWH / ZPS badges removed', 'type' => 'fix', 'notes' => [
             'The small SWH / ZPS badges are removed across the app: next to the company name in the group rows (Clients, Employees, Attendance, Sub-bills, Tax invoices, Dashboard, Bank Letter), in Payments received (work order rows, receipts, Paid / pending, Outstanding, TDS), on the client blocks, the dashboard reminders, Month Tracker and Replacements. The "Agency" column holding only the code is taken out of Approvals, Employee Management, the dashboard tables and Ready to bill. "Agency: M/S Z Plus Surakhya Seva (ZPS)" now reads "Agency: M/S Z Plus Surakhya Seva"',
             'Kept: the Agencies page (the short code is set there) and the Users list (which company a login belongs to). Display only',

@@ -65,14 +65,17 @@ class Receipts
         $left = fn (BigRational $want, string $f) => ($r = $want->minus($sum($f)))->isNegative() ? Exact::zero() : $r;
 
         $it = $left($taxable->multipliedBy(self::TDS_IT_PERCENT)->dividedBy(100), 'tds_it');
-        $gst = $taxable->multipliedBy(self::GST_TDS_PERCENT)->dividedBy(100);
+        // GST TDS is rounded to the rupee once, like the income-tax TDS (owner, 15 Dec 2026: TDS ₹991 → GST TDS ₹991, not
+        // ₹496 + ₹496), then split equally between CGST and SGST (an odd rupee gives ₹495.50 + ₹495.50).
+        $gst = Exact::of(Exact::rupees($taxable->multipliedBy(self::GST_TDS_PERCENT)->dividedBy(100)));
+        $half = Exact::of(Exact::money($gst->dividedBy(2)));
         $inter = (float) $bill->igst > 0;
         $out = ['tds_it' => Exact::rupees($it), 'tds_cgst' => '0.00', 'tds_sgst' => '0.00', 'tds_igst' => '0.00', 'other_deduction' => '0.00'];
         if ($inter) {
-            $out['tds_igst'] = Exact::rupees($left($gst, 'tds_igst'));
+            $out['tds_igst'] = Exact::money($left($gst, 'tds_igst'));
         } else {
-            $out['tds_cgst'] = Exact::rupees($left($gst->dividedBy(2), 'tds_cgst'));
-            $out['tds_sgst'] = Exact::rupees($left($gst->dividedBy(2), 'tds_sgst'));
+            $out['tds_cgst'] = Exact::money($left($half, 'tds_cgst'));
+            $out['tds_sgst'] = Exact::money($left($gst->minus($half), 'tds_sgst'));
         }
         $deducted = array_reduce($out, fn ($c, $v) => $c->plus(Exact::of($v)), Exact::zero());
         $net = $this->outstanding($bill, true, $except)->minus($deducted);
