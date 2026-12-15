@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.109.2 (2026-12-15): SWH / ZPS badges removed
+
+- The small SWH / ZPS badges are removed across the app: next to the company name in the group rows (Clients, Employees, Attendance, Sub-bills, Tax invoices, Dashboard, Bank Letter), in Payments received (work order rows, receipts, Paid / pending, Outstanding, TDS), on the client blocks, the dashboard reminders, Month Tracker and Replacements. The "Agency" column holding only the code is taken out of Approvals, Employee Management, the dashboard tables and Ready to bill. "Agency: M/S Z Plus Surakhya Seva (ZPS)" now reads "Agency: M/S Z Plus Surakhya Seva"
+- Kept: the Agencies page (the short code is set there) and the Users list (which company a login belongs to). Display only
+
 ## 2.109.1 (2026-12-15): No company code after the work order
 
 - The company code (SWH / ZPS) in brackets after the work order number is removed from the drop-downs and headings: Payments received (work order and client), Enter payment, Post-wise summary, Month Check, Make tax invoice and the Client desk client list. The app already works for the company chosen at sign-in, shown at the top of every page. Display only

@@ -63,7 +63,7 @@
           @php($group = $e->agency_id.'-'.$e->client_id)
           @php($cc = $clientCounts[$group] ?? null)
           <tr class="wo-group"><td colspan="10">
-            <i class="bi bi-buildings me-1"></i>@if($e->agency)<b>{{ $e->agency->name }}</b> <span class="wo-type off">{{ $e->agency->code }}</span>@else<b>No agency set</b>@endif
+            <i class="bi bi-buildings me-1"></i>@if($e->agency)<b>{{ $e->agency->name }}</b>@else<b>No agency set</b>@endif
             <span class="mx-2 text-secondary">›</span><i class="bi bi-bank me-1 text-secondary"></i><b>{{ $e->client?->name ?? 'Not assigned to a client yet' }}</b>
             @if($cc)<span class="wo-meta ms-2">{{ $cc->total }} {{ \Illuminate\Support\Str::plural('employee', $cc->total) }} · {{ $cc->placed }} placed on posts{{ $starts ? ' · continued from the previous page' : '' }}</span>@endif
           </td></tr>

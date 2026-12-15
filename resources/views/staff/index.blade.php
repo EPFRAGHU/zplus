@@ -155,8 +155,8 @@
     </form>
     <div class="table-responsive"><table class="table table-hover align-middle wo-table m-0 wo-staff em-table">
       <thead>
-        <tr class="em-group"><th colspan="7"></th><th colspan="7" class="text-center em-month">{{ $payMonth->format('F Y') }} · attendance and pay</th></tr>
-        <tr><th>{!! $sl('emp_code', 'Emp ID') !!}</th><th>{!! $sl('name', 'Name') !!}<div class="em-sub">Mobile</div></th><th>Agency</th>
+        <tr class="em-group"><th colspan="6"></th><th colspan="7" class="text-center em-month">{{ $payMonth->format('F Y') }} · attendance and pay</th></tr>
+        <tr><th>{!! $sl('emp_code', 'Emp ID') !!}</th><th>{!! $sl('name', 'Name') !!}<div class="em-sub">Mobile</div></th>
           <th>{!! $sl('post', 'Post') !!}<div class="em-sub">{!! $sl('project', 'Project') !!} · {!! $sl('pi', 'In-charge') !!}</div></th>
           <th>Bank<div class="em-sub">EPF / ESIC / TDS</div></th><th>Status</th>
           <th class="em-m">Attendance</th><th class="num em-m">Days</th><th class="num em-m">Earned</th><th class="num em-m">EPF</th><th class="num em-m">ESIC</th><th class="num em-m">TDS</th><th class="num em-m">Net paid</th><th class="em-m">Sub-bill</th></tr>
@@ -168,7 +168,6 @@
         <tr @class(['table-active' => $employee?->id === $e->id])>
           <td class="mono"><a href="{{ $link }}">{{ $e->emp_code }}</a></td>
           <td><a class="fw-semibold" href="{{ $link }}">{{ $e->name }}</a><div class="em-sub">@if($e->mobile)<i class="bi bi-telephone me-1"></i>{{ $e->mobile }}@else—@endif</div></td>
-          <td><span class="wo-type off">{{ $e->agency?->code }}</span></td>
           <td class="small"><div class="fw-semibold">{{ $e->post?->designation ?? '—' }}</div>
             <div class="em-sub">@if($e->post)<span class="wo-code" title="{{ $e->post->project->name }}">{{ $e->post->project->code }}</span>@endif {{ \App\Http\Controllers\StaffController::inchargeName($e) ?? '' }}</div></td>
           <td class="small"><div class="text-truncate" title="{{ $e->bank_name }}">{{ $e->bank_name ?? '—' }} <span class="mono">{{ $e->maskedAccount() }}</span></div>
@@ -193,7 +192,7 @@
       @endforeach
       </tbody>
       @if($mrows->contains(fn ($r) => $r['pay']))
-      <tfoot><tr class="fw-semibold"><td colspan="8">Total paid for {{ $payMonth->format('F Y') }} (locked months)</td>
+      <tfoot><tr class="fw-semibold"><td colspan="7">Total paid for {{ $payMonth->format('F Y') }} (locked months)</td>
         <td class="num">{{ $rs($mt['earned']) }}</td><td class="num">{{ $rs($mt['epf']) }}</td><td class="num">{{ $rs($mt['esic']) }}</td><td class="num">{{ $rs($mt['tds']) }}</td><td class="num">{{ $rs($mt['net']) }}</td><td></td></tr></tfoot>
       @endif
     </table></div>

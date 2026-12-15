@@ -48,7 +48,7 @@
       @if($agencyBlock !== $t->agency_id)
         @php($agencyBlock = $t->agency_id) @php($clientBlock = false)
         @php($inAgency = $taxInvoices->where('agency_id', $t->agency_id))
-        <tr class="table-secondary"><td colspan="{{ $cols }}" class="py-2"><b class="fs-6">{{ $t->agency->name }}</b> <span class="badge text-bg-dark">{{ $t->agency->code }}</span>
+        <tr class="table-secondary"><td colspan="{{ $cols }}" class="py-2"><b class="fs-6">{{ $t->agency->name }}</b>
           <span class="small text-secondary ms-2">{{ $inAgency->count() }} {{ \Illuminate\Support\Str::plural('tax invoice', $inAgency->count()) }} · {{ inr($inAgency->sum(fn ($x) => (float) $x->rounded_total)) }}</span></td></tr>
       @endif
       @if($clientBlock !== $t->client_id)

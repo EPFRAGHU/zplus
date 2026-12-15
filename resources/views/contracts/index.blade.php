@@ -76,7 +76,7 @@
                   <span @class(['wo-type', 'off' => $c->contract_type === 'offline'])>{{ $c->typeLabel() }}</span>
                   @if($row['state'] === 'completed')<span class="badge text-bg-secondary">Completed</span>@elseif($row['state'] === 'draft')<span class="badge text-bg-light border">Draft: no projects</span>@endif
                   @include('contracts._expiry', ['c' => $c])</span>
-                <span class="wo-meta d-block">@if($c->bid_no)Bid: <b>{{ $c->bid_no }}</b> <span class="mx-1">|</span>@endif Agency: <b>{{ $c->agency->name }} ({{ $c->agency->code }})</b> <span class="mx-1">|</span> {{ $row['projectCount'] }} {{ \Illuminate\Support\Str::plural('project', $row['projectCount']) }}</span>
+                <span class="wo-meta d-block">@if($c->bid_no)Bid: <b>{{ $c->bid_no }}</b> <span class="mx-1">|</span>@endif Agency: <b>{{ $c->agency->name }}</b> <span class="mx-1">|</span> {{ $row['projectCount'] }} {{ \Illuminate\Support\Str::plural('project', $row['projectCount']) }}</span>
               </span>
             </button>
             @php($m = $row['money'])

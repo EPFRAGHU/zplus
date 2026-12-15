@@ -85,7 +85,7 @@
           <tbody>
           <tr class="wo-group pw-group"><td colspan="11">
             <div class="d-flex flex-wrap align-items-center gap-2">
-              <i class="bi bi-file-earmark-text"></i> Work order <span class="wo-code">{{ $g['contract']?->agency?->code }}</span>
+              <i class="bi bi-file-earmark-text"></i> Work order 
               <a class="mono fw-bold text-decoration-none" href="{{ route('contracts.show', $g['contract']) }}">{{ $g['contract']?->contract_no }}</a>
               <span class="small text-secondary">{{ $g['contract']?->client?->name }} · {{ $g['rows']->count() }} sub-bills · billed {{ $money($g['total']['billed']) }} · {{ $g['paid'] }} paid · {{ $g['open'] }} not paid</span>
               @if((float) $g['total']['due'] > 0)<span class="small">due <b class="text-danger">{{ $money($g['total']['due']) }}</b></span>
@@ -135,7 +135,7 @@
           @php($t = \App\Services\Payments\PaymentReports::lineTotals($r->lines))
           <tr>
             <td><a class="fw-semibold text-decoration-none" href="{{ route('payments.show', $r) }}">{{ $r->credit_date->format('d M Y') }}</a></td>
-            <td><span class="wo-code">{{ $r->agency?->code }}</span> <span class="mono small">{{ $r->contract?->contract_no }}</span></td>
+            <td><span class="mono small">{{ $r->contract?->contract_no }}</span></td>
             <td>{{ \App\Models\PaymentReceipt::MODES[$r->mode] ?? $r->mode }} <span class="mono small">{{ $r->reference() }}</span></td>
             <td class="small mono">{{ $r->lines->map(fn ($l) => $l->invoice?->invoice_no)->implode(', ') }}</td>
             <td class="num">{{ $money($t['bill_amount']) }}</td><td class="num">{{ $money($t['tds_it']) }}</td>
@@ -178,7 +178,7 @@
             @foreach($g['rows'] as $r)
               <tr>
                 <td title="{{ $r['bill']->invoice_no }}"><a class="mono fw-semibold text-decoration-none" href="{{ route('invoices.show', $r['bill']) }}">{{ $r['bill']->invoice_no }}</a></td>
-                <td title="{{ $r['bill']->contract?->contract_no }}"><span class="wo-code">{{ $r['bill']->contract?->agency?->code }}</span> <span class="mono small">{{ $r['bill']->contract?->contract_no }}</span></td>
+                <td title="{{ $r['bill']->contract?->contract_no }}"><span class="mono small">{{ $r['bill']->contract?->contract_no }}</span></td>
                 <td>{{ $r['bill']->month->format('M Y') }}</td><td>{{ $r['bill']->invoice_date?->format('d M Y') }}</td>
                 <td class="mono small">@if($r['bill']->taxInvoice)<a class="text-decoration-none" href="{{ route('tax-invoices.show', $r['bill']->taxInvoice) }}">{{ $r['bill']->taxInvoice->number }}</a>@else – @endif</td>
                 <td class="num">{{ $money($r['billed']) }}</td><td class="num">{{ $money($r['settled']) }}</td><td class="num fw-semibold">{{ (float) $r['due'] > 0 ? $money($r['due']) : '–' }}</td>
@@ -207,7 +207,7 @@
         @forelse($outstanding['rows'] as $r)
           <tr @class(['wo-over' => $r['age'] === '90+'])>
             <td><a class="mono fw-semibold text-decoration-none" href="{{ route('invoices.show', $r['bill']) }}">{{ $r['bill']->invoice_no }}</a></td>
-            <td><span class="wo-code">{{ $r['bill']->contract?->agency?->code }}</span> <span class="mono small">{{ $r['bill']->contract?->contract_no }}</span></td>
+            <td><span class="mono small">{{ $r['bill']->contract?->contract_no }}</span></td>
             <td>{{ $r['bill']->month->format('M Y') }}</td><td>{{ $r['bill']->invoice_date?->format('d M Y') }}</td><td class="text-center">{{ $r['days'] }}</td>
             <td class="num">{{ $money($r['billed']) }}</td><td class="num">{{ $money($r['settled']) }}</td><td class="num fw-semibold">{{ $money($r['due']) }}</td>
             <td style="min-width:170px">
@@ -239,7 +239,7 @@
         @forelse($tds as $l)
           <tr>
             <td><a class="text-decoration-none" href="{{ route('payments.show', $l->payment_receipt_id) }}">{{ $l->receipt->credit_date->format('d M Y') }}</a></td>
-            <td class="mono">{{ $l->invoice?->invoice_no }}</td><td><span class="wo-code">{{ $l->receipt->agency?->code }}</span> <span class="mono small">{{ $l->receipt->contract?->contract_no }}</span></td>
+            <td class="mono">{{ $l->invoice?->invoice_no }}</td><td><span class="mono small">{{ $l->receipt->contract?->contract_no }}</span></td>
             <td class="mono small">{{ $l->receipt->reference() }}</td>
             <td class="num">{{ $money($l->taxable) }}</td><td class="num">{{ $money($l->tds_it) }}</td><td class="num">{{ $money($l->tds_cgst) }}</td><td class="num">{{ $money($l->tds_sgst) }}</td><td class="num">{{ $money($l->tds_igst) }}</td>
             <td class="text-center">{!! (float) $l->tds_it > 0 ? ($l->form16a_seen ? '<i class="bi bi-check-circle-fill text-success"></i>' : '<i class="bi bi-circle text-danger" title="Not yet seen"></i>') : '–' !!}</td>

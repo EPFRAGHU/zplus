@@ -14,7 +14,7 @@
     <thead><tr><th>Work order ({{ $c['month']->format('M Y') }} wages)</th><th>Salary paid (bank proof)</th><th>EPF challan</th><th>ESIC challan</th><th></th></tr></thead>
     <tbody>
     @foreach($c['rows'] as $r)
-      <tr><td><span class="badge text-bg-dark">{{ $r['contract']->agency->code }}</span> <span class="mono">{{ $r['contract']->contract_no }}</span> <span class="small text-secondary">{{ $r['contract']->client->name }}</span></td>
+      <tr><td><span class="mono">{{ $r['contract']->contract_no }}</span> <span class="small text-secondary">{{ $r['contract']->client->name }}</span></td>
         @foreach(['salary_proof', 'epf_challan', 'esi_challan'] as $k)
           <td>@if($r[$k] === null)<span class="small text-secondary">Not needed</span>@elseif($r[$k])<span class="badge text-bg-success">Done ✓</span>@else<span class="badge text-bg-warning">Not uploaded</span>@endif</td>
         @endforeach
@@ -27,7 +27,7 @@
   <ul class="list-group list-group-flush small">
     @foreach($ending as $k)
       <li class="list-group-item d-flex flex-wrap gap-2 align-items-center"><i class="bi bi-hourglass-split text-danger"></i>
-        Work order <a class="mono" href="{{ route('contracts.show', $k) }}">{{ $k->contract_no }}</a> ({{ $k->agency->code }}, {{ $k->client->name }}) @include('contracts._expiry', ['c' => $k])
+        Work order <a class="mono" href="{{ route('contracts.show', $k) }}">{{ $k->contract_no }}</a> ({{ $k->client->name }}) @include('contracts._expiry', ['c' => $k])
         <span class="text-secondary">– ask the client about extension / a new contract, or set it Closed.</span></li>
     @endforeach
     @foreach($overPosts as $p)

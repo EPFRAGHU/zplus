@@ -11,7 +11,7 @@
     <span class="small text-secondary">Client</span>
     @if($client)
       <b>{{ $client->name }}</b>
-      @if($client->agency)<span class="badge text-bg-light border">{{ $client->agency->code }}</span>@endif
+      
     @else
       <b>Not assigned to a client yet</b>
     @endif

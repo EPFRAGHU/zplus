@@ -115,8 +115,8 @@ class EmployeePlacementTest extends TestCase
 
         $html = $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/employees')->assertOk()->getContent();
         // Work Orders style (owner, 23 Nov 2026): a light group row per agency › client inside one table.
-        $zpsHead = strpos($html, '<b>M/S Z Plus Surakhya Seva</b> <span class="wo-type off">ZPS</span>');
-        $swhHead = strpos($html, '<b>SWACHHA</b> <span class="wo-type off">SWH</span>');
+        $zpsHead = strpos($html, '<i class="bi bi-buildings me-1"></i><b>M/S Z Plus Surakhya Seva</b>');
+        $swhHead = strpos($html, '<i class="bi bi-buildings me-1"></i><b>SWACHHA</b>');
         $this->assertNotFalse($zpsHead);
         $this->assertNotFalse($swhHead);
         $this->assertStringContainsString('2 employees', $html);
@@ -125,6 +125,7 @@ class EmployeePlacementTest extends TestCase
         $this->assertGreaterThan($zpsHead, strpos($html, 'Amit Kumar (sample)'));
         $this->assertLessThan($swhHead, strpos($html, 'Ritu Panda (sample)'));
         $this->assertGreaterThan($swhHead, strpos($html, 'Aaron Swachha'));
-        $this->assertSame(1, substr_count($html, '<b>SWACHHA</b> <span class="wo-type off">SWH</span>'));
+        $this->assertSame(1, substr_count($html, '<i class="bi bi-buildings me-1"></i><b>SWACHHA</b>'));
+        $this->assertStringNotContainsString('<span class="wo-type off">SWH</span>', $html);   // no SWH / ZPS badge (owner, 15 Dec 2026)
     }
 }

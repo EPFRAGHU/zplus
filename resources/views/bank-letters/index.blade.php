@@ -70,7 +70,7 @@
     @php($chosenPaid = collect($chosen)->filter(fn ($id) => in_array((int) $id, $salaryPaidIds, true))->count())
     <div class="wo-card mb-3 sp-card {{ $salaryToMark->isEmpty() && $chosenPaid ? 'sp-paid' : '' }}">
       <div class="d-flex align-items-center flex-wrap gap-2 px-3 pt-3 pb-2">
-        <h2 class="h6 fw-bold m-0"><i class="bi bi-cash-stack me-1"></i>Salary payment · {{ $agency->code }} · {{ $month->format('F Y') }}</h2>
+        <h2 class="h6 fw-bold m-0"><i class="bi bi-cash-stack me-1"></i>Salary payment · {{ $month->format('F Y') }}</h2>
         <span class="badge {{ $salaryToMark->isEmpty() && $chosenPaid ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $chosenPaid }} of {{ count($chosen) }} projects in the letter paid</span>
         {{-- Wage slips as soon as the bank letter data is ready, before and after the salary is locked (owner, 14 Dec 2026). --}}
           <span class="ms-auto d-flex gap-2">
@@ -165,7 +165,7 @@
     @else
     <form method="get" action="{{ route('bank-letters.pdf') }}" target="_blank" class="wo-card mb-3">
       <input type="hidden" name="agency" value="{{ $agency->id }}"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
-      <div class="d-flex align-items-center flex-wrap gap-2 px-3 pt-3 pb-2"><h2 class="h5 fw-bold m-0"><span class="wo-code me-1">{{ $agency->code }}</span>{{ $agency->name }} · {{ $month->format('F Y') }}</h2>
+      <div class="d-flex align-items-center flex-wrap gap-2 px-3 pt-3 pb-2"><h2 class="h5 fw-bold m-0">{{ $agency->name }} · {{ $month->format('F Y') }}</h2>
         <span class="small text-secondary">{{ $letter['sbi']->count() + $letter['neft']->count() }} employees · total <b>{{ $rs($letter['total']) }}</b></span></div>
       {{-- All file buttons in one row under the heading (owner, 4 Dec 2026); on a narrow screen the row scrolls sideways. --}}
       <div class="d-flex flex-nowrap align-items-center gap-2 px-3 pb-2 overflow-auto bl-actions">

@@ -9,7 +9,7 @@
     <form method="post" action="{{ route('clients.merge.store') }}" class="z-card mb-3">
       @csrf
       <input type="hidden" name="agency_id" value="{{ $a->id }}">
-      <div class="z-card-h"><h2>{{ $a->name }} <span class="badge text-bg-dark">{{ $a->code }}</span></h2>
+      <div class="z-card-h"><h2>{{ $a->name }}</h2>
         <span class="small text-secondary">{{ $r['clients']->count() }} {{ \Illuminate\Support\Str::plural('client', $r['clients']->count()) }}</span></div>
       <div class="table-responsive"><table class="table table-sm mb-0">
         <thead><tr><th style="width:9%">Keep</th><th>Client now</th>@foreach($labels as $label)<th class="num">{{ ucfirst($label) }}</th>@endforeach</tr></thead>

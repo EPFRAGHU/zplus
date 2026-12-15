@@ -43,9 +43,9 @@
         @php($t = $blockTotals[$c->agency_id] ?? null)
         <tr class="table-secondary"><td colspan="7" class="py-2">
           @if($c->agency)
-            <b class="fs-6">{{ $c->agency->name }}</b> <span class="badge text-bg-dark">{{ $c->agency->code }}</span>
+            <b class="fs-6">{{ $c->agency->name }}</b>
             <span class="small text-secondary ms-2">{{ $t->clients_count }} {{ \Illuminate\Support\Str::plural('client', $t->clients_count) }} · {{ $t->contracts_count }} {{ \Illuminate\Support\Str::plural('contract', $t->contracts_count) }} · {{ $t->employees_count }} {{ \Illuminate\Support\Str::plural('employee', $t->employees_count) }}</span>
-            @can('manage-masters')<a class="small ms-2" href="{{ route('clients.create', ['agency' => $c->agency_id]) }}"><i class="bi bi-plus"></i>Add client to {{ $c->agency->code }}</a>@endcan
+            @can('manage-masters')<a class="small ms-2" href="{{ route('clients.create', ['agency' => $c->agency_id]) }}"><i class="bi bi-plus"></i>Add client</a>@endcan
           @else
             <b class="fs-6">No agency set</b>
           @endif

@@ -32,7 +32,7 @@
       <label class="wo-pick"><span>Agency:</span>
         <select name="agency" class="form-select" onchange="this.form.submit()"><option value="">All</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId == $a->id)>{{ $a->name }}</option>@endforeach</select></label>
       <label class="wo-pick"><span>Project In-charge:</span>
-        <select name="pi" class="form-select" aria-label="Project In-charge" onchange="this.form.submit()"><option value="">All Project In-charges</option>@foreach($piOptions as $o)<option value="{{ $o->id }}" @selected($piId === $o->id)>{{ $o->name }}@unless($agencyId || \App\Support\Agency\AgencyContext::id()) ({{ $o->agency?->code }})@endunless</option>@endforeach</select></label>
+        <select name="pi" class="form-select" aria-label="Project In-charge" onchange="this.form.submit()"><option value="">All Project In-charges</option>@foreach($piOptions as $o)<option value="{{ $o->id }}" @selected($piId === $o->id)>{{ $o->name }}</option>@endforeach</select></label>
       <div class="wo-pick"><span>Month:</span><x-month-picker id="pi-month" :value="$month->format('Y-m')" /></div>
       <div class="wo-search"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ request('q') }}" placeholder="Search by name, mobile or e-mail" aria-label="Search"></div>
       @if(request()->query())<a class="btn btn-link px-1" href="{{ route('incharges.index') }}">Clear</a>@endif
@@ -41,7 +41,7 @@
 
     @if($unallotted->isNotEmpty())
       <div class="alert alert-warning small"><b>{{ $unallotted->count() }} {{ \Illuminate\Support\Str::plural('project', $unallotted->count()) }} without a Project In-charge:</b>
-        {{ $unallotted->map(fn ($p) => $p->name.' ('.$p->code.', '.$p->contract->agency->code.')')->implode(', ') }}</div>
+        {{ $unallotted->map(fn ($p) => $p->name.' ('.$p->code.')')->implode(', ') }}</div>
     @endif
 
     @forelse($incharges as $i)
@@ -54,7 +54,7 @@
               <span class="d-flex align-items-center gap-2 flex-wrap"><span class="wo-no">{{ $i->name }}</span>
                 @if($i->designation)<span class="wo-type off">{{ $i->designation }}</span>@endif
                 @if($i->status !== 'active')<span class="badge text-bg-secondary">Inactive</span>@endif</span>
-              <span class="wo-meta d-block">Agency: <b>{{ $i->agency->name }} ({{ $i->agency->code }})</b>@if($i->mobile) <span class="mx-1">|</span><i class="bi bi-telephone"></i> <b>{{ $i->mobile }}</b>@endif @if($i->email) <span class="mx-1">|</span><i class="bi bi-envelope"></i> <b>{{ $i->email }}</b>@endif @if($i->user) <span class="mx-1">|</span>PI login: <b>{{ $i->user->email }}</b>@endif</span>
+              <span class="wo-meta d-block">Agency: <b>{{ $i->agency->name }}</b>@if($i->mobile) <span class="mx-1">|</span><i class="bi bi-telephone"></i> <b>{{ $i->mobile }}</b>@endif @if($i->email) <span class="mx-1">|</span><i class="bi bi-envelope"></i> <b>{{ $i->email }}</b>@endif @if($i->user) <span class="mx-1">|</span>PI login: <b>{{ $i->user->email }}</b>@endif</span>
             </span>
           </button>
           @php($st = $stats[$i->id])

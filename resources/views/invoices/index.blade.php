@@ -63,10 +63,10 @@
   <div class="wo-card mb-3">
     <div class="px-3 pt-3 pb-2 d-flex align-items-center gap-2"><i class="bi bi-lightning-charge text-success"></i><b>Ready to bill</b><span class="badge text-bg-light border">{{ $ready->count() }}</span><span class="small text-secondary ms-2">Locked attendance without a bill</span></div>
     <div class="table-responsive"><table class="table align-middle wo-table m-0">
-      <thead><tr><th>Agency</th><th>Client</th><th>Work order</th><th>Project</th><th>Month</th><th class="text-end">Action</th></tr></thead>
+      <thead><tr><th>Client</th><th>Work order</th><th>Project</th><th>Month</th><th class="text-end">Action</th></tr></thead>
       <tbody>
       @foreach($ready as $s)
-        <tr><td><span class="wo-code">{{ $s->project->contract->agency->code }}</span></td><td>{{ $s->project->contract->client->name }}</td><td class="mono small">{{ $s->project->contract->contract_no }}</td>
+        <tr><td>{{ $s->project->contract->client->name }}</td><td class="mono small">{{ $s->project->contract->contract_no }}</td>
           <td class="fw-semibold">{{ $s->project->name }}</td><td>{{ $s->month->format('F Y') }}</td>
           <td class="text-end">@can('billing')<form method="post" action="{{ route('invoices.store') }}">@csrf<input type="hidden" name="attendance_sheet_id" value="{{ $s->id }}"><button class="btn btn-sm wo-btn-make">Make bill</button></form>@endcan</td></tr>
       @endforeach
@@ -86,7 +86,7 @@
       <div class="small text-secondary mb-1">Attendance started but not locked yet:</div>
       <ul class="list-group list-group-flush small">
         @foreach($drafts as $s)
-          <li class="list-group-item d-flex gap-2 align-items-center px-0"><span class="wo-code">{{ $s->project->contract->agency->code }}</span><span>{{ $s->project->contract->client->name }}</span><span class="mono small text-secondary">{{ $s->project->contract->contract_no }}</span><b>{{ $s->project->name }}</b><span class="text-secondary">{{ $s->month->format('F Y') }}</span>
+          <li class="list-group-item d-flex gap-2 align-items-center px-0"><span>{{ $s->project->contract->client->name }}</span><span class="mono small text-secondary">{{ $s->project->contract->contract_no }}</span><b>{{ $s->project->name }}</b><span class="text-secondary">{{ $s->month->format('F Y') }}</span>
             <a class="btn btn-sm wo-btn-line ms-auto" href="{{ route('attendance.show', $s) }}">Open and lock</a></li>
         @endforeach
       </ul>
@@ -141,7 +141,7 @@
         @php($block = $i->agency_id)
         @php($t = $blockTotals[$i->agency_id] ?? null)
         <tr class="table-secondary"><td colspan="{{ $cols }}" class="py-2">
-          <b class="fs-6">{{ $i->contract->agency->name }}</b> <span class="badge text-bg-dark">{{ $i->contract->agency->code }}</span>
+          <b class="fs-6">{{ $i->contract->agency->name }}</b>
           @if($t)<span class="small text-secondary ms-2">{{ $t->bills }} {{ \Illuminate\Support\Str::plural('bill', $t->bills) }} · {{ inr($t->billed) }} billed · {{ inr($t->unpaid) }} awaiting payment{{ $continued ? ' · continued from the previous page' : '' }}</span>@endif
         </td></tr>
       @endif

@@ -58,7 +58,7 @@
           <div class="col-md-6 col-xl-4"><div class="form-check border rounded p-2 ps-4">
             <input class="form-check-input" type="checkbox" name="projects[]" value="{{ $p->id }}" id="p-{{ $p->id }}" @checked(in_array($p->id, $chosen))>
             <label class="form-check-label" for="p-{{ $p->id }}"><b>{{ $p->name }}</b>@if($p->pi_name) · {{ $p->pi_name }}@endif<br>
-              <span class="small text-secondary">{{ $p->contract->agency->code }} · {{ $p->contract->client->name }} · {{ $p->contract->contract_no }}</span></label>
+              <span class="small text-secondary">{{ $p->contract->client->name }} · {{ $p->contract->contract_no }}</span></label>
           </div></div>
         @endforeach
       </div>

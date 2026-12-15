@@ -17,7 +17,7 @@
       <thead><tr><th>Agency / work order</th><th>Post</th><th>Left</th><th>Last working day</th><th>Reason</th><th>Replaced by</th><th>Joined</th><th>Entered</th></tr></thead>
       <tbody>
       @forelse($rows as $x)
-        <tr><td class="small">{{ $x->post?->project->contract->agency->code }} · {{ $x->post?->project->contract->contract_no }}</td>
+        <tr><td class="small">{{ $x->post?->project->contract->contract_no }}</td>
           <td><a href="{{ route('posts.history', $x->post) }}" class="fw-semibold text-decoration-none">{{ $x->post?->designation }}</a> <span class="badge text-bg-light border">{{ $x->post?->project->code }}</span></td>
           <td>@if($x->oldEmployee)<a href="{{ route('employees.show', $x->oldEmployee) }}">{{ $x->oldEmployee->name }}</a> <span class="small text-secondary">{{ $x->oldEmployee->emp_code }}</span>@endif</td>
           <td>{{ $x->last_working_day->format('d.m.Y') }}</td>

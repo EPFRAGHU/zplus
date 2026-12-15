@@ -83,9 +83,9 @@
             <div class="px-2 pb-2">@include('approvals._new-staff-table', ['items' => $newStaff])</div>
           @else
             <div class="table-responsive"><table class="table align-middle wo-table m-0 ap-table">
-              <thead><tr><th>#</th><th>Agency</th><th>Employee</th><th>Sent by</th><th>Sent on</th><th class="text-center">Waiting</th></tr></thead>
+              <thead><tr><th>#</th><th>Employee</th><th>Sent by</th><th>Sent on</th><th class="text-center">Waiting</th></tr></thead>
               <tbody>@foreach($newStaff as $i => $a)
-                <tr><td class="text-secondary">{{ $i + 1 }}</td><td><span class="wo-code">{{ $a->agency->code }}</span></td><td>{!! $item($a) !!}</td><td>{{ $a->submitter?->name ?? '—' }}</td><td class="small text-nowrap">{{ $when($a->submitted_at) }}</td><td class="text-center">{!! $ageBadge($days($a)) !!}</td></tr>
+                <tr><td class="text-secondary">{{ $i + 1 }}</td><td>{!! $item($a) !!}</td><td>{{ $a->submitter?->name ?? '—' }}</td><td class="small text-nowrap">{{ $when($a->submitted_at) }}</td><td class="text-center">{!! $ageBadge($days($a)) !!}</td></tr>
               @endforeach</tbody></table></div>
           @endif
         </div>
@@ -96,11 +96,11 @@
         <div class="wo-card mb-3">
           <div class="wo-card-h px-3 pt-3 pb-2 d-flex align-items-center gap-2"><i class="bi bi-receipt text-primary"></i><b>Attendance, sub-bills, tax invoices & salary payouts</b><span class="badge text-bg-light border">{{ $billItems->count() }}</span></div>
           <div class="table-responsive"><table class="table align-middle wo-table m-0 ap-table">
-            <thead><tr><th>#</th><th>Agency</th><th>Type</th><th>Item</th><th>Month</th><th class="num">Amount</th><th>Documents</th><th>Sent by</th><th>Sent on</th><th class="text-center">Waiting</th><th class="text-end">Actions</th></tr></thead>
+            <thead><tr><th>#</th><th>Type</th><th>Item</th><th>Month</th><th class="num">Amount</th><th>Documents</th><th>Sent by</th><th>Sent on</th><th class="text-center">Waiting</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
             @foreach($billItems as $i => $a)
               <tr>
-                <td class="text-secondary">{{ $i + 1 }}</td><td><span class="wo-code">{{ $a->agency->code }}</span></td>
+                <td class="text-secondary">{{ $i + 1 }}</td>
                 <td><span class="badge text-bg-light border">{{ $types[$a->type] }}</span></td>
                 <td>{!! $item($a) !!}</td>
                 <td class="text-nowrap">{{ ($a->sheet?->month ?? $a->month)?->format('M Y') }}</td>
@@ -122,11 +122,11 @@
           <div class="wo-card-h px-3 pt-3 pb-2 d-flex align-items-center gap-2"><i class="bi bi-arrow-left-right text-primary"></i><b>Staff, pay & post rate changes</b><span class="badge text-bg-light border">{{ $changeItems->count() }}</span>
             <span class="small text-secondary ms-2">The old value stays in force until approved.</span></div>
           <div class="table-responsive"><table class="table align-middle wo-table m-0 ap-table">
-            <thead><tr><th>#</th><th>Agency</th><th>Type</th><th>Employee / post</th><th style="min-width:320px">Change (now → changed to)</th><th>Sent by</th><th>Sent on</th><th class="text-center">Waiting</th><th class="text-end">Actions</th></tr></thead>
+            <thead><tr><th>#</th><th>Type</th><th>Employee / post</th><th style="min-width:320px">Change (now → changed to)</th><th>Sent by</th><th>Sent on</th><th class="text-center">Waiting</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
             @foreach($changeItems as $i => $a)
               <tr>
-                <td class="text-secondary">{{ $i + 1 }}</td><td><span class="wo-code">{{ $a->agency->code }}</span></td>
+                <td class="text-secondary">{{ $i + 1 }}</td>
                 <td><span class="badge text-bg-light border">{{ $types[$a->type] }}</span></td>
                 <td>{!! $item($a) !!}</td>
                 <td>@include('approvals._changes', ['a' => $a])</td>
@@ -146,11 +146,11 @@
           <div class="wo-card-h px-3 pt-3 pb-2 d-flex align-items-center gap-2"><i class="bi bi-cash-coin text-success"></i><b>Payments received waiting for approval</b><span class="badge text-bg-light border">{{ $pay->count() }}</span>
             <span class="small text-secondary ms-2">Open each, check it against the bank statement and payment advice, then Approve or Return.</span></div>
           <div class="table-responsive"><table class="table align-middle wo-table m-0 ap-table">
-            <thead><tr><th>#</th><th>Agency</th><th>Work order</th><th>Mode / UTR / cheque</th><th>Credit date</th><th>Sub-bills</th><th class="num">Amount credited</th><th>Entered by</th><th class="text-end">Action</th></tr></thead>
+            <thead><tr><th>#</th><th>Work order</th><th>Mode / UTR / cheque</th><th>Credit date</th><th>Sub-bills</th><th class="num">Amount credited</th><th>Entered by</th><th class="text-end">Action</th></tr></thead>
             <tbody>
             @foreach($pay as $i => $p)
               <tr>
-                <td class="text-secondary">{{ $i + 1 }}</td><td><span class="wo-code">{{ $p->agency?->code }}</span></td>
+                <td class="text-secondary">{{ $i + 1 }}</td>
                 <td class="mono small">{{ $p->contract?->contract_no }}</td>
                 <td>{{ \App\Models\PaymentReceipt::MODES[$p->mode] ?? $p->mode }} <span class="mono small">{{ $p->reference() }}</span></td>
                 <td class="text-nowrap">{{ $p->credit_date->format('d M Y') }}</td>
@@ -169,14 +169,14 @@
     {{-- ============ Returned ============ --}}
     <div data-ap-pane="returned" @class(['d-none' => $tab !== 'returned'])>
       <div class="wo-card"><div class="table-responsive"><table class="table align-middle wo-table m-0 ap-table">
-        <thead><tr><th>Returned on</th><th>Agency</th><th>Type</th><th>Item</th><th style="min-width:260px">Reason</th><th>Returned by</th></tr></thead>
+        <thead><tr><th>Returned on</th><th>Type</th><th>Item</th><th style="min-width:260px">Reason</th><th>Returned by</th></tr></thead>
         <tbody>
         @forelse($ret as $a)
-          <tr><td class="small text-nowrap">{{ $when($a->decided_at) }}</td><td><span class="wo-code">{{ $a->agency->code }}</span></td>
+          <tr><td class="small text-nowrap">{{ $when($a->decided_at) }}</td>
             <td><span class="badge text-bg-light border">{{ $types[$a->type] }}</span></td><td>{!! $item($a) !!}</td>
             <td class="fw-semibold text-danger-emphasis">{{ $a->reason }}</td><td>{{ $a->decider?->name }}</td></tr>
         @empty
-          <tr><td colspan="6" class="text-center text-secondary py-4">Nothing returned to you.</td></tr>
+          <tr><td colspan="5" class="text-center text-secondary py-4">Nothing returned to you.</td></tr>
         @endforelse
         </tbody>
       </table></div></div>
@@ -186,16 +186,16 @@
     {{-- ============ Recent ============ --}}
     <div data-ap-pane="recent" @class(['d-none' => $tab !== 'recent'])>
       <div class="wo-card"><div class="table-responsive"><table class="table align-middle wo-table m-0 ap-table">
-        <thead><tr><th>Decided</th><th>Agency</th><th>Type</th><th>Item</th><th>Sent by</th><th>Decision</th><th>By</th><th>Reason</th></tr></thead>
+        <thead><tr><th>Decided</th><th>Type</th><th>Item</th><th>Sent by</th><th>Decision</th><th>By</th><th>Reason</th></tr></thead>
         <tbody>
         @forelse($rec as $a)
-          <tr><td class="small text-nowrap">{{ $when($a->decided_at) }}</td><td><span class="wo-code">{{ $a->agency->code }}</span></td>
+          <tr><td class="small text-nowrap">{{ $when($a->decided_at) }}</td>
             <td><span class="badge text-bg-light border">{{ $types[$a->type] }}</span></td><td>{!! $item($a) !!}</td>
             <td>{{ $a->submitter?->name }}</td>
             <td>@if($a->status === 'approved')<span class="badge text-bg-success">Approved</span>@else<span class="badge text-bg-danger">Returned</span>@endif</td>
             <td>{{ $a->decider?->name }}</td><td class="small">{{ $a->status === 'returned' ? $a->reason : '' }}</td></tr>
         @empty
-          <tr><td colspan="8" class="text-center text-secondary py-4">No decisions yet.</td></tr>
+          <tr><td colspan="7" class="text-center text-secondary py-4">No decisions yet.</td></tr>
         @endforelse
         </tbody>
       </table></div></div>

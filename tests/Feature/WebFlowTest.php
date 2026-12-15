@@ -162,7 +162,7 @@ class WebFlowTest extends TestCase
         $swh = Agency::query()->where('code', 'SWH')->firstOrFail();
 
         $this->actingAs($admin)->get('/attendance?month=2026-10')->assertOk()
-            ->assertSee('id="f-agency"', false)->assertSee('id="f-client"', false)->assertSee('MPH')->assertSee('ZPS');
+            ->assertSee('id="f-agency"', false)->assertSee('id="f-client"', false)->assertSee('MPH')->assertSee('M/S Z Plus Surakhya Seva');
         $this->get('/attendance?month=2026-10&agency='.$swh->id)->assertOk()->assertDontSee('data-project="MPH"', false);
         $this->get('/attendance?month=2026-10&agency='.$zps->id)->assertOk()->assertSee('data-project="MPH"', false);
 
@@ -181,7 +181,7 @@ class WebFlowTest extends TestCase
         $sheet = app(AttendanceService::class)->open(Project::query()->firstOrFail(), CarbonImmutable::parse('2026-10-01'));
         app(AttendanceService::class)->lock($sheet, $admin, null);
 
-        $this->actingAs($admin)->get('/invoices')->assertOk()->assertSee('Ready to bill')->assertSee('ZPS')->assertSee('ICMR-NIHR (RMRCBB), Bhubaneswar');
+        $this->actingAs($admin)->get('/invoices')->assertOk()->assertSee('Ready to bill')->assertSee('M/S Z Plus Surakhya Seva')->assertSee('ICMR-NIHR (RMRCBB), Bhubaneswar');
         $this->post('/invoices', ['attendance_sheet_id' => $sheet->id]);
 
         $this->get('/invoices?month=')->assertSee('id="f-agency"', false)->assertSee('id="f-client"', false)->assertSee('ZP/001/26-27(MPH)');
@@ -202,7 +202,7 @@ class WebFlowTest extends TestCase
 
         $all = $this->actingAs($admin)->get('/')->assertOk()
             ->assertSee('id="f-agency"', false)->assertSee('id="f-client"', false)
-            ->assertSee('By agency and client')->assertSee('ZPS')->assertSee('SWH')->assertSee('₹1,04,791');
+            ->assertSee('By agency and client')->assertSee('M/S Z Plus Surakhya Seva')->assertSee('SWACHHA')->assertSee('₹1,04,791');
 
         // SWACHHA has no staff or bills in the demo data, so its view shows zero billed.
         $this->get('/?agency='.$swh->id)->assertOk()->assertSee('Showing SWACHHA')->assertDontSee('ZP/001/26-27(MPH)');
@@ -355,8 +355,9 @@ class WebFlowTest extends TestCase
         $this->assertNotFalse($mph);
         $this->assertGreaterThan($mph, $aaa);   // M/S Z Plus before SWACHHA
         // Columns (owner, 2 Dec 2026): a dark row per agency and client above its projects.
-        $this->assertStringContainsString('<b>SWACHHA</b> <span class="wo-type off">SWH</span>', $html);
-        $this->assertStringContainsString('<b>M/S Z Plus Surakhya Seva</b> <span class="wo-type off">ZPS</span>', $html);
+        $this->assertStringContainsString('<b>SWACHHA</b>', $html);
+        $this->assertStringContainsString('<b>M/S Z Plus Surakhya Seva</b>', $html);
+        $this->assertStringNotContainsString('<span class="wo-type off">ZPS</span>', $html);   // no SWH / ZPS badge (owner, 15 Dec 2026)
         $this->assertStringContainsString('1 of 2 projects locked', $html);
         $this->assertStringContainsString('Locked (1)', $html);
         $this->assertStringContainsString('Not started (1)', $html);
@@ -420,7 +421,7 @@ class WebFlowTest extends TestCase
                 $this->assertStringContainsString('client-block', $html, "No client block on {$url}");
             }
             if (! in_array($url, ['/contracts', '/posts', '/employees', '/attendance?month=2026-10'], true)) {   // Work Orders style pages name the agency on each card or group row instead (owner, 22 and 23 Nov 2026)
-                $this->assertStringContainsString('<span class="badge text-bg-dark">ZPS</span>', $html, "No agency block on {$url}");
+                $this->assertStringContainsString('<b class="fs-6">M/S Z Plus Surakhya Seva</b>', $html, "No agency block on {$url}");
             }
             $this->assertDoesNotMatchRegularExpression('/@(else|endif|endforeach|endcan)\b/', strip_tags($html), "Stray template code on {$url}");
         }

@@ -51,7 +51,7 @@
         @php($sheet = $sheets[$p->id] ?? null) @php($state = \App\Http\Controllers\AttendanceController::sheetState($sheet))
         @if($group !== $p->contract->agency_id.'-'.$p->contract->client_id)
           @php($group = $p->contract->agency_id.'-'.$p->contract->client_id)
-          <tr class="wo-group"><td colspan="9"><i class="bi bi-buildings me-1"></i><b>{{ $p->contract->agency->name }}</b> <span class="wo-type off">{{ $p->contract->agency->code }}</span>
+          <tr class="wo-group"><td colspan="9"><i class="bi bi-buildings me-1"></i><b>{{ $p->contract->agency->name }}</b>
             <span class="mx-2 text-secondary">·</span><i class="bi bi-bank me-1"></i>Client: <b>{{ $p->contract->client->name }}</b>
             <span class="text-secondary small ms-2">{{ $rows->filter(fn ($x) => $x->contract->agency_id.'-'.$x->contract->client_id === $group)->count() }} projects</span></td></tr>
         @endif

@@ -10,7 +10,7 @@
     <div class="wo-head">
       <div class="wo-head-icon"><i class="bi bi-clock-history"></i></div>
       <div class="me-auto"><h1>{{ $post->designation }} <span class="badge text-bg-light border align-middle">{{ $pj->code }}</span></h1>
-        <p>Work order: <b>{{ $k->contract_no }}</b> <span class="mx-1">|</span> Agency: <b>{{ $k->agency->name }} ({{ $k->agency->code }})</b> <span class="mx-1">|</span> Client: <b>{{ $k->client?->name }}</b> <span class="mx-1">|</span> Project: {{ $pj->name }}</p></div>
+        <p>Work order: <b>{{ $k->contract_no }}</b> <span class="mx-1">|</span> Agency: <b>{{ $k->agency->name }}</b> <span class="mx-1">|</span> Client: <b>{{ $k->client?->name }}</b> <span class="mx-1">|</span> Project: {{ $pj->name }}</p></div>
       <div class="wo-actions d-flex gap-2 flex-wrap">
         @can('manage-masters')@if($post->replaceable->isNotEmpty())<button type="button" class="btn wo-btn-primary" data-replace="{{ $post->replaceData() }}" data-post="{{ $post->id }}"><i class="bi bi-arrow-left-right me-1"></i>Replace staff</button>@endif @endcan
         <a class="btn wo-btn-blue" href="{{ route('posts.index') }}"><i class="bi bi-arrow-left me-1"></i>Posts</a></div>

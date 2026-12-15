@@ -110,7 +110,7 @@ class QuickPostTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/posts')->assertOk()
             // Work Orders style (owner, 23 Nov 2026): figures on top, one card per project naming its agency and client.
             ->assertSee('Total posts')->assertSee('All posts (2)')->assertSee('2/2 Filled')
-            ->assertSee('Agency: <b>M/S Z Plus Surakhya Seva (ZPS)</b>', false)
+            ->assertSee('Agency: <b>M/S Z Plus Surakhya Seva</b>', false)
             ->assertSee('Client: <b>ICMR-NIHR (RMRCBB), Bhubaneswar</b>', false)
             ->assertSee('<th>Designation</th><th class="num">Sanctioned</th>', false)
             ->assertSee('sanctioned places are filled as per the work order');   // 2/2 filled: Add post greyed out (owner, 3 Dec 2026)

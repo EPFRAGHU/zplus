@@ -67,7 +67,7 @@
             <i class="bi bi-chevron-right chev"></i><span class="wo-code">{{ $pj->code }}</span>
             <span class="min-w-0">
               <span class="wo-no d-block">{{ $pj->name }}</span>
-              <span class="wo-meta d-block">Work order: <b>{{ $k->contract_no }}</b> <span class="mx-1">|</span> Agency: <b>{{ $k->agency->name }} ({{ $k->agency->code }})</b> <span class="mx-1">|</span> Client: <b>{{ $k->client->name }}</b>@if($pj->pi_name) <span class="mx-1">|</span> PI: <b>{{ $pj->pi_name }}</b>@endif</span>
+              <span class="wo-meta d-block">Work order: <b>{{ $k->contract_no }}</b> <span class="mx-1">|</span> Agency: <b>{{ $k->agency->name }}</b> <span class="mx-1">|</span> Client: <b>{{ $k->client->name }}</b>@if($pj->pi_name) <span class="mx-1">|</span> PI: <b>{{ $pj->pi_name }}</b>@endif</span>
             </span>
           </button>
           <div class="wo-right">

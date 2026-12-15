@@ -47,7 +47,7 @@ class ClientAgencyTest extends TestCase
         $this->get('/clients/create?copy='.$first->id)->assertOk()->assertSee('Copied from')->assertSee('ICMR-NIHR Bhubaneswar');
         $this->post('/clients', $this->form(['agency_id' => $zps->id]))->assertSessionHasNoErrors();
         $this->assertSame(2, Client::query()->where('short_code', 'ICMR')->count());
-        $this->get('/clients')->assertSee('SWH')->assertSee('ZPS');
+        $this->get('/clients')->assertSee('SWACHHA')->assertSee('Z Plus');   // agency names, no SWH / ZPS badge (owner, 15 Dec 2026)
     }
 
     public function test_contract_form_shows_agency_and_client_and_they_must_match(): void
@@ -129,7 +129,7 @@ class ClientAgencyTest extends TestCase
 
         $this->actingAs($admin)->get('/contracts')->assertOk()
             ->assertSee('name="agency"', false)->assertDontSee('id="f-client"', false)
-            ->assertSee('Agency: <b>M/S Z Plus Surakhya Seva (ZPS)</b>', false)
+            ->assertSee('Agency: <b>M/S Z Plus Surakhya Seva</b>', false)
             ->assertSee('<th style="width:13%">Project Code</th><th>Project Name</th><th>Project In-Charge</th>', false)
             ->assertSee('GEM/2026/B/7972720');
         $this->get('/contracts?agency='.$swh->id)->assertOk()->assertDontSee('GEM/2026/B/7972720');
@@ -180,7 +180,7 @@ class ClientAgencyTest extends TestCase
         $this->assertNotFalse($swhHead);
         $this->assertStringContainsString('2 clients · 0 contracts', $html);          // SWACHHA block totals
         $this->assertGreaterThan($swhHead, strpos($html, 'AAA First Client'));       // under SWACHHA, not first alphabetically
-        $this->assertStringContainsString('Add client to SWH', $html);
+        $this->assertStringContainsString('Add client</a>', $html);
     }
 
     public function test_contracts_page_redesign_tabs_figures_filters_and_pages(): void
