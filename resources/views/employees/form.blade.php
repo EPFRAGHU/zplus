@@ -129,6 +129,9 @@
             <label class="form-check-label" for="esi"><b>ESIC</b>: deduct 0.75% from salary and add the employer's ESIC to the bill (normally for wages up to ₹21,000)</label></div>
           <div class="form-check form-switch mt-1"><input class="form-check-input" type="checkbox" role="switch" name="tds_applicable" value="1" id="tds" @checked(old('tds_applicable', $employee->tds_applicable ?? false))>
             <label class="form-check-label" for="tds"><b>TDS</b>: deduct {{ \App\Support\Statutory::TDS_PERCENT }}% of the earned salary on the salary payout sheet and bank letter (not on the bill)</label></div>
+          <div class="mt-2 d-flex align-items-center gap-2 flex-wrap"><label for="f-admin_charges" class="mb-0"><b>Admin charges</b> ₹ a month</label>
+            <input type="number" step="0.01" min="0" name="admin_charges" id="f-admin_charges" class="form-control form-control-sm" style="width:8rem" value="{{ old('admin_charges', (float) ($employee->admin_charges ?? 0) ? $employee->admin_charges : '0') }}">
+            <span class="small text-secondary">deducted from the salary each month (0 = none); not on the bill</span></div>
           <div class="form-text">Bills and salary sheets made after a change use the new setting; bills already made keep their figures.</div>
           @if($employee->agency?->isZplus() || \App\Support\Agency\AgencyContext::agency()?->isZplus() || (! $employee->exists && \App\Support\Agency\AgencyContext::agency() === null))
           <div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" role="switch" name="is_reliever" value="1" id="f-reliever" @checked(old('is_reliever', $employee->is_reliever))>

@@ -66,7 +66,7 @@ final class SalaryPayoutSheet
      */
     public static function relievers(Collection $lines): Collection
     {
-        return $lines->map(function (array $l) {
+        return self::adminCharges($lines->map(function (array $l) {
             $l['reliever'] = (bool) ($l['employee']->is_reliever ?? false);
             if ($l['reliever']) {
                 $l['reliever_earned'] = $l['earned'];
@@ -77,6 +77,21 @@ final class SalaryPayoutSheet
                     }
                 }
             }
+
+            return $l;
+        }));
+    }
+
+    /**
+     * Admin charges (owner, 21 Dec 2026): the employee's ₹ a month taken from the net salary (never more than the net);
+     * the bill is not changed. Key 'admin' in paise.
+     */
+    public static function adminCharges(Collection $lines): Collection
+    {
+        return $lines->map(function (array $l) {
+            $want = \App\Support\Money::toPaise(number_format((float) ($l['employee']->admin_charges ?? 0), 2, '.', ''));
+            $l['admin'] = min($want, max((int) $l['net'], 0));
+            $l['net'] -= $l['admin'];
 
             return $l;
         });

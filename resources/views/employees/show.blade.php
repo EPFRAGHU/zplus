@@ -49,6 +49,7 @@
             <x-bank-pending :changes="$bankWait" /></dd>
           <dt class="col-sm-4 text-secondary fw-normal">PAN</dt><dd class="col-sm-8 mono">{{ (auth()->user()->can('view-bank-details') ? $employee->pan : $employee->maskedPan()) ?? '—' }}</dd>
           <dt class="col-sm-4 text-secondary fw-normal">Aadhaar</dt><dd class="col-sm-8 mono">{{ $employee->aadhaar_last4 ? 'XXXX XXXX '.$employee->aadhaar_last4 : '—' }}</dd>
+          <dt class="col-sm-4 text-secondary fw-normal">Salary paid</dt><dd class="col-sm-8"><x-paid-by :employee="$employee" />@if((float) $employee->admin_charges > 0) <span class="small text-secondary ms-1">Admin charges ₹{{ rtrim(rtrim((string) $employee->admin_charges, '0'), '.') }} a month deducted</span>@endif</dd>
           <dt class="col-sm-4 text-secondary fw-normal">EPF / ESIC / TDS</dt><dd class="col-sm-8">@foreach(['pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS'] as $f => $n)<span class="badge rounded-pill me-1 {{ $employee->{$f} ? 'text-bg-success' : 'text-bg-light border text-secondary' }}">{{ $n }} {{ $employee->{$f} ? 'on' : 'off' }}</span>@endforeach</dd>
         </dl></div></div>
       </div>

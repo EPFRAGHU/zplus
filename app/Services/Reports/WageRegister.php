@@ -48,8 +48,8 @@ final class WageRegister
                     'days' => $l['paid_days'], 'attended' => $l['attended_days'] ?? $l['paid_days'], 'ot_units' => $l['extra_hours'] ?? '0',
                     'basic' => $l['basic'] ?? $l['earned'], 'da' => 0, 'overtime' => $l['extra'] ?? 0, 'bonus' => $l['bonus'] ?? 0, 'allowance' => $l['allowance'] ?? 0,
                     'gross' => $l['earned'] + ($l['bonus'] ?? 0) + ($l['allowance'] ?? 0),
-                    'epf' => $l['epf'], 'esic' => $l['esic'], 'other' => $l['tds'], 'recovery' => $l['recovery'] ?? 0, 'recovery_reason' => $l['recovery_reason'] ?? null,
-                    'deductions' => $l['epf'] + $l['esic'] + $l['tds'] + ($l['recovery'] ?? 0), 'net' => $l['net'],
+                    'epf' => $l['epf'], 'esic' => $l['esic'], 'other' => $l['tds'] + ($l['admin'] ?? 0), 'tds' => $l['tds'], 'admin' => $l['admin'] ?? 0, 'recovery' => $l['recovery'] ?? 0, 'recovery_reason' => $l['recovery_reason'] ?? null,
+                    'deductions' => $l['epf'] + $l['esic'] + $l['tds'] + ($l['admin'] ?? 0) + ($l['recovery'] ?? 0), 'net' => $l['net'],
                 ];
             }
             if ($rows === []) {

@@ -283,4 +283,29 @@ class ZplusDutiesLeaveTest extends TestCase
         $guardPost->update(['ot_rate' => '75']);
         $this->assertSame('75.00', $guardPost->fresh()->otRate());
     }
+
+    /** Owner, 21 Dec 2026: admin charges deducted from the net salary; paid by bank (SBI / NEFT) or by hand shown and switched. */
+    public function test_admin_charges_and_paid_by_bank_or_hand(): void
+    {
+        $e = $this->staff('Guard Admin (sample)', ['admin_charges' => '500']);
+        $cash = $this->staff('Guard Cash2 (sample)');
+        $sheet = $this->sheet();
+        app(AttendanceService::class)->lock($sheet, $this->admin, null);
+        $lines = app(SalaryPayoutSheet::class)->lines($sheet->fresh())->keyBy('employee.id');
+        $this->assertSame(50000, $lines[$e->id]['admin']);
+        $this->assertSame($lines[$cash->id]['net'] - 50000, $lines[$e->id]['net']);   // same pay, ₹500 less net
+        $this->assertSame(0, $lines[$cash->id]['admin']);
+
+        // form: empty = 0
+        $this->actingAs($this->admin)->get(route('employees.edit', $e))->assertSee('name="admin_charges"', false);
+
+        // shown as Bank · SBI, switched to By hand from the Bank Letter row
+        $this->actingAs($this->admin)->get(route('employees.index'))->assertSee('Bank · SBI');
+        $this->actingAs($this->admin)->patch(route('employees.pay-by-hand', $cash), ['pay_by_hand' => '1'])->assertSessionHas('status');
+        $this->assertTrue($cash->fresh()->pay_by_hand);
+        $this->assertSame('By hand', $cash->fresh()->payChannelLabel());
+        $this->actingAs($this->admin)->get(route('employees.show', $cash))->assertSee('By hand');
+        $this->actingAs($this->admin)->patch(route('employees.pay-by-hand', $cash), ['pay_by_hand' => '0']);
+        $this->assertSame('sbi', $cash->fresh()->payChannel());
+    }
 }

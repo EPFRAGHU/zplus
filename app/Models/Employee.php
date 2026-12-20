@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['emp_code', 'agency_id', 'client_id', 'post_id', 'name', 'father_name', 'dob', 'gender', 'mobile', 'whatsapp', 'email', 'address',
     'qualification', 'joining_date', 'exit_date', 'status', 'rate_override', 'bank_name', 'account_holder', 'pay_by_neft',
-    'account_number', 'ifsc', 'upi_id', 'pan', 'aadhaar', 'uan', 'esic_ip', 'pf_applicable', 'esic_applicable', 'tds_applicable', 'pay_by_hand', 'is_reliever'])]
+    'account_number', 'ifsc', 'upi_id', 'pan', 'aadhaar', 'uan', 'esic_ip', 'pf_applicable', 'esic_applicable', 'tds_applicable', 'pay_by_hand', 'is_reliever', 'admin_charges'])]
 #[Hidden(['account_number', 'aadhaar'])]
 class Employee extends Model
 {
@@ -34,7 +34,7 @@ class Employee extends Model
         return [
             'dob' => 'date', 'joining_date' => 'date', 'exit_date' => 'date', 'bank_verified_at' => 'datetime',
             'account_number' => 'encrypted', 'aadhaar' => 'encrypted',
-            'pf_applicable' => 'boolean', 'esic_applicable' => 'boolean', 'tds_applicable' => 'boolean', 'pay_by_neft' => 'boolean', 'pay_by_hand' => 'boolean', 'is_reliever' => 'boolean', 'rate_override' => 'decimal:2',
+            'pf_applicable' => 'boolean', 'esic_applicable' => 'boolean', 'tds_applicable' => 'boolean', 'pay_by_neft' => 'boolean', 'pay_by_hand' => 'boolean', 'is_reliever' => 'boolean', 'admin_charges' => 'decimal:2', 'rate_override' => 'decimal:2',
         ];
     }
 
@@ -119,6 +119,17 @@ class Employee extends Model
     public function bankComplete(): bool
     {
         return (bool) $this->account_last4 && (filled($this->ifsc) || \App\Services\Payroll\BankLetter::isSbi($this));
+    }
+
+    /** How the salary is paid (owner, 21 Dec 2026): sbi | neft | hand | reliever | missing, as on the Bank Letter. */
+    public function payChannel(): string
+    {
+        return \App\Services\Payroll\MonthPayments::channel($this);
+    }
+
+    public function payChannelLabel(): string
+    {
+        return ['sbi' => 'Bank · SBI', 'neft' => 'Bank · NEFT', 'hand' => 'By hand', 'reliever' => 'Reliever (not paid)', 'missing' => 'Bank details missing'][$this->payChannel()];
     }
 
     public function maskedAccount(): ?string

@@ -218,7 +218,9 @@
                 @can('manage-masters')@if(\App\Services\Payroll\BankLetter::hasSbinIfsc($e) && ! \App\Services\Payroll\BankLetter::isSbiSponsored($e->ifsc))
                   <button type="submit" form="neft-{{ $e->id }}" class="btn btn-sm py-0 px-2 ms-1 {{ $isSbi ? 'wo-btn-blue' : 'btn-outline-secondary' }}"
                     title="{{ $isSbi ? 'IFSC starts with SBIN but the account is with another bank: pay by NEFT' : 'Back to the SBI list' }}" onclick="return confirm('{{ $isSbi ? 'Pay '.$e->emp_code.' by NEFT (account with another bank)?' : 'Pay '.$e->emp_code.' through SBI again?' }}')">{{ $isSbi ? 'Pay by NEFT' : 'SBI' }}</button>
-                @endif @endcan</td>
+                @endif
+                <button type="submit" form="hand-{{ $e->id }}" class="btn btn-sm btn-outline-warning py-0 px-2 ms-1" title="Pay {{ $e->name }} by hand (cash) instead of the bank" onclick="return confirm('Pay {{ $e->emp_code }} by hand (cash)? They leave the SBI / NEFT list and files.')">By hand</button>
+                @endcan</td>
               {{-- This employee's wage slip of the month, to open and print (owner, 14 Dec 2026). --}}
               <td class="text-center text-nowrap">@can('billing')<a class="btn btn-sm wo-btn-pdf py-0 px-2" href="{{ route('wage-register.slips', ['agency' => $agency->id, 'month' => $month->format('Y-m'), 'employee' => $e->id]) }}" target="_blank" title="Wage slip of {{ $e->name }}, {{ $month->format('M Y') }} (PDF, to print)"><i class="bi bi-file-earmark-pdf me-1"></i>Slip</a>@endcan</td></tr>
             @if($w)<tr class="bank-pending-row" data-part="{{ $part }}"><td></td><td colspan="8" class="pt-0 border-top-0"><x-bank-pending :changes="$w" class="mt-0" /></td></tr>@endif
@@ -234,7 +236,7 @@
       @if(($letter['hand'] ?? collect())->isNotEmpty())
         <div class="alert alert-secondary small m-3 bl-hand"><b>C. Paid by hand (cash)</b> – {{ $letter['hand']->count() }} {{ \Illuminate\Support\Str::plural('employee', $letter['hand']->count()) }}, total <b>{{ inr($letter['handTotal'] / 100, true) }}</b>; not in the SBI / NEFT lists, files or the letter total:
           {{ $letter['hand']->map(fn ($l) => $l['employee']->emp_code.' '.$l['employee']->name.' ('.inr($l['net'] / 100, true).')')->implode('; ') }}
-          <div class="mt-1">@foreach($letter['hand'] as $l)<a class="btn btn-sm wo-btn-pdf py-0 me-1 mb-1" target="_blank" href="{{ route('wage-register.slips', ['agency' => $agency->id, 'month' => $month->format('Y-m'), 'employee' => $l['employee']->id]) }}">Slip {{ $l['employee']->emp_code }}</a>@endforeach</div></div>
+          <div class="mt-1">@foreach($letter['hand'] as $l)<span class="d-inline-flex gap-1 me-2 mb-1"><a class="btn btn-sm wo-btn-pdf py-0" target="_blank" href="{{ route('wage-register.slips', ['agency' => $agency->id, 'month' => $month->format('Y-m'), 'employee' => $l['employee']->id]) }}">Slip {{ $l['employee']->emp_code }}</a>@can('manage-masters')<button type="submit" form="hand-{{ $l['employee']->id }}" class="btn btn-sm wo-btn-blue py-0" title="Pay {{ $l['employee']->name }} through the bank again (SBI or NEFT from the bank details)" onclick="return confirm('Pay {{ $l['employee']->emp_code }} through the bank again?')">Bank</button>@endcan</span>@endforeach</div></div>
       @endif
       @if($letter['missing']->isNotEmpty())
         <div class="alert alert-danger small m-3 bl-missing"><b>Bank details missing</b> – not in the letter until added on the employee: {{ $letter['missing']->map(fn ($l) => $l['employee']->emp_code.' '.$l['employee']->name.' ('.inr($l['net'] / 100, true).')'.(isset($bankWait[$l['employee']->id]) ? ' – bank details waiting for approval' : ''))->implode('; ') }}</div>
@@ -251,6 +253,10 @@
     <div class="mt-2"><a class="btn wo-btn-zip" href="{{ route('month-documents.zip', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}"><i class="bi bi-file-zip me-1"></i>Download all {{ $month->format('M Y') }} PDFs (ZIP)</a>
       <span class="small text-secondary ms-2">Sub-bills, covering letters, tax invoices and this bank letter – sign them together with the DSC token.</span></div>
     @can('manage-masters')
+      @foreach($letter['sbi']->concat($letter['neft'])->concat($letter['hand'] ?? collect())->unique(fn ($l) => $l['employee']->id) as $l)
+        <form id="hand-{{ $l['employee']->id }}" method="post" action="{{ route('employees.pay-by-hand', $l['employee']) }}" class="d-none">@csrf @method('PATCH')
+          <input type="hidden" name="pay_by_hand" value="{{ $l['employee']->pay_by_hand ? 0 : 1 }}"></form>
+      @endforeach
       @foreach($letter['sbi']->concat($letter['neft'])->unique(fn ($l) => $l['employee']->id) as $l)
         @if(\App\Services\Payroll\BankLetter::hasSbinIfsc($l['employee']))
           <form id="neft-{{ $l['employee']->id }}" method="post" action="{{ route('employees.pay-by-neft', $l['employee']) }}" class="d-none">@csrf @method('PATCH')

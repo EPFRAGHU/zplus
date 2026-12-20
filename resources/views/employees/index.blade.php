@@ -54,7 +54,7 @@
     <div class="wo-card"><div class="table-responsive"><table class="table align-middle wo-table m-0 wo-list-table wo-emps">
       {{-- Fixed widths so every column lines up (owner, 22 Nov 2026). --}}
       <colgroup><col style="width:10%"><col style="width:14%"><col style="width:6%"><col style="width:12%"><col style="width:13%"><col style="width:7%"><col style="width:15%"><col style="width:9%"><col style="width:6%"><col style="width:8%"></colgroup>
-      <thead><tr><th>Employee</th><th>Post</th><th>Project</th><th>Project In-charge</th><th>Work order</th><th class="num">Rate</th><th>EPF / ESIC / TDS</th><th>Bank</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <thead><tr><th>Employee</th><th>Post</th><th>Project</th><th>Project In-charge</th><th>Work order</th><th class="num">Rate</th><th>EPF / ESIC / TDS</th><th>Bank</th><th>Paid by</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
       <tbody>
       @php($group = false)
       @forelse ($employees as $e)
@@ -62,7 +62,7 @@
           @php($starts = $group === false && $carriedAgency !== false && $carriedAgency === $e->agency_id)
           @php($group = $e->agency_id.'-'.$e->client_id)
           @php($cc = $clientCounts[$group] ?? null)
-          <tr class="wo-group"><td colspan="10">
+          <tr class="wo-group"><td colspan="11">
             <i class="bi bi-buildings me-1"></i>@if($e->agency)<b>{{ $e->agency->name }}</b>@else<b>No agency set</b>@endif
             <span class="mx-2 text-secondary">›</span><i class="bi bi-bank me-1 text-secondary"></i><b>{{ $e->client?->name ?? 'Not assigned to a client yet' }}</b>
             @if($cc)<span class="wo-meta ms-2">{{ $cc->total }} {{ \Illuminate\Support\Str::plural('employee', $cc->total) }} · {{ $cc->placed }} placed on posts{{ $starts ? ' · continued from the previous page' : '' }}</span>@endif
@@ -98,12 +98,13 @@
           </td>
           <td>@if($e->bankComplete())<span class="mono small">{{ $e->maskedAccount() }}</span> <span class="badge text-bg-{{ $e->bank_verified_at ? 'success' : 'light border' }}">{{ $e->bank_verified_at ? 'Verified' : 'Not verified' }}</span>
               @else<span class="badge text-bg-danger">{{ $e->account_last4 ? 'IFSC missing' : 'No account' }}</span>@endif</td>
+          <td class="text-nowrap"><x-paid-by :employee="$e" />@if((float) $e->admin_charges > 0)<div class="small text-secondary">Admin ₹{{ rtrim(rtrim((string) $e->admin_charges, '0'), '.') }}/mo</div>@endif</td>
           <td><x-status :value="$e->status" /></td>
           <td class="text-end text-nowrap">@can('manage-masters')<a class="btn btn-sm wo-btn-blue" href="{{ route('employees.edit', $e) }}"><i class="bi bi-pencil me-1"></i>Edit</a>@endcan
             @can('show-delete')<x-delete-button :action="route('employees.destroy', $e)" :blocked="\App\Support\SafeDelete::employee($e)" :confirm="'Delete employee '.$e->name.' ('.$e->emp_code.')? Only possible while they are on no attendance, bill or payout.'" />@endcan</td>
         </tr>
       @empty
-        <tr><td colspan="10" class="text-center text-secondary py-4">No employees match these filters.</td></tr>
+        <tr><td colspan="11" class="text-center text-secondary py-4">No employees match these filters.</td></tr>
       @endforelse
       </tbody></table></div></div>
   </div>

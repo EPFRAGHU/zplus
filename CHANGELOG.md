@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.115.0 (2026-12-20): Admin charges deduction; paid by bank or by hand shown everywhere
+
+- Employee form → EPF, ESIC and TDS box: new "Admin charges ₹ a month" (0 by default). When set, it is taken from the net salary each month (never more than the net) - on the salary payout sheet (own column), bank letter, NEFT / DCR files and wage slip ("Admin charges ₹…"). The bill is not changed. Held for owner approval like other pay changes. CHANGES NET PAY for staff where a value is entered
+- Paid by: Employees list (new column), Employee Management and the employee page show "Bank · SBI" / "Bank · NEFT" (from the bank details) or "By hand"
+- Bank Letter: each SBI / NEFT row has a "By hand" button; the "C. Paid by hand" list has a "Bank" button to move someone back (held for owner approval like bank changes)
+- Database: employees.admin_charges (default 0) - additive
+
 ## 2.114.0 (2026-12-20): Overtime on sub-bill work orders (BJB College)
 
 - Work orders billed as sub-bills (e.g. BJB College) can now pay and bill overtime: Edit work order → Billing rules → "Overtime ₹ an hour"; a post may have its own "OT ₹ an hour" on the work order page (the post's rate wins). Z Plus security guard / sweeper / labour staff only

@@ -53,7 +53,7 @@
       <tr><td class="k" rowspan="2">11.</td><td class="l" rowspan="2">Total deductions</td><td class="h">a) PF (₹)</td><td class="h">b) ESI (₹)</td><td class="h">c) Others (₹)</td></tr>
       <tr><td class="n">{{ $rs($r['epf']) }}</td><td class="n">{{ $rs($r['esic']) }}</td><td class="n">{{ $rs($r['other'] + $r['recovery']) }}</td></tr>
       <tr><td class="k">12.</td><td class="l b">Net wages paid (₹)</td><td colspan="3" class="n b" style="font-size:9.6px">{{ $rs($r['net']) }}</td></tr>
-      <tr><td colspan="5" class="pay">{{ $r['batch'] ? $r['batch']->instrument() : 'Salary to be credited to the bank account above (not yet marked paid)' }}@if($r['other'] > 0) · Others: TDS {{ $rs($r['other']) }}@endif @if($r['recovery'] > 0) · Recovery {{ $rs($r['recovery']) }}{{ $r['recovery_reason'] ? ' ('.$r['recovery_reason'].')' : '' }}@endif</td></tr>
+      <tr><td colspan="5" class="pay">{{ $r['batch'] ? $r['batch']->instrument() : 'Salary to be credited to the bank account above (not yet marked paid)' }}@if(($r['tds'] ?? $r['other']) > 0) · Others: TDS {{ $rs($r['tds'] ?? $r['other']) }}@endif @if(($r['admin'] ?? 0) > 0) · Admin charges {{ $rs($r['admin']) }}@endif @if($r['recovery'] > 0) · Recovery {{ $rs($r['recovery']) }}{{ $r['recovery_reason'] ? ' ('.$r['recovery_reason'].')' : '' }}@endif</td></tr>
       <tr><td colspan="5" class="sig"><b>For {{ $firm }}</b><br><br>Employer / Pay-in-charge signature</td></tr>
     </table>
   </div>

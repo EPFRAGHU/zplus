@@ -120,7 +120,7 @@
             <td class="num">{{ $p ? inr($p['esic'] / 100, true) : '' }}</td>
             <td class="num">{{ $p ? inr($p['tds'] / 100, true) : '' }}</td>
             <td class="num fw-semibold">{{ $p ? inr($p['net'] / 100, true) : '' }}</td>
-            <td class="small">@if($p){{ $employee->bank_name ?? '—' }} <span class="mono">{{ $employee->maskedAccount() }}</span>@if($showBank && $m['sheet']->isLocked()) · <a href="{{ route('attendance.bank-letter', $m['sheet']) }}" target="_blank">bank letter</a>@endif @else<span class="text-secondary">Month not locked</span>@endif</td>
+            <td class="small">@if($p)<x-paid-by :employee="$employee" /> @unless($employee->pay_by_hand){{ $employee->bank_name ?? '—' }} <span class="mono">{{ $employee->maskedAccount() }}</span>@endunless @if($showBank && $m['sheet']->isLocked()) · <a href="{{ route('attendance.bank-letter', $m['sheet']) }}" target="_blank">bank letter</a>@endif @else<span class="text-secondary">Month not locked</span>@endif</td>
             <td class="small">@if($m['bill'])<a class="mono" href="{{ route('invoices.show', $m['bill']->invoice_id) }}">{{ $m['bill']->invoice->invoice_no }}</a> · {{ inr($m['bill']->amount) }}@else — @endif</td>
             {{-- This employee's wage slip of the month (owner, 14 Dec 2026), once the month's attendance is approved. --}}
             @php($slipQ = ['agency' => $employee->agency_id, 'month' => $m['sheet']->month->format('Y-m'), 'employee' => $employee->id])
@@ -170,7 +170,7 @@
           <td><a class="fw-semibold" href="{{ $link }}">{{ $e->name }}</a><div class="em-sub">@if($e->mobile)<i class="bi bi-telephone me-1"></i>{{ $e->mobile }}@else—@endif</div></td>
           <td class="small"><div class="fw-semibold">{{ $e->post?->designation ?? '—' }}</div>
             <div class="em-sub">@if($e->post)<span class="wo-code" title="{{ $e->post->project->name }}">{{ $e->post->project->code }}</span>@endif {{ \App\Http\Controllers\StaffController::inchargeName($e) ?? '' }}</div></td>
-          <td class="small"><div class="text-truncate" title="{{ $e->bank_name }}">{{ $e->bank_name ?? '—' }} <span class="mono">{{ $e->maskedAccount() }}</span></div>
+          <td class="small"><x-paid-by :employee="$e" /><div class="text-truncate" title="{{ $e->bank_name }}">@unless($e->pay_by_hand){{ $e->bank_name ?? '—' }} <span class="mono">{{ $e->maskedAccount() }}</span>@endunless</div>
             <div class="text-nowrap mt-1">@foreach(['pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS'] as $f => $l)<span @class(['wo-sw', 'on' => $e->{$f}]) title="{{ $l }} {{ $e->{$f} ? 'on' : 'off' }}">{{ $l }}</span>@endforeach</div></td>
           <td><x-status :value="$e->status" /></td>
           @if($mine->isEmpty())

@@ -210,6 +210,22 @@ class EmployeeController extends Controller
             : "{$employee->emp_code} {$employee->name}: now paid by ".($on ? 'NEFT (other bank)' : 'SBI').'.');
     }
 
+    /** Bank Letter / employee page "By hand" ↔ "Bank" (owner, 21 Dec 2026): how the salary is paid; held for the owner like bank changes. */
+    public function payByHand(Request $request, Employee $employee): RedirectResponse
+    {
+        Gate::authorize('manage-masters');
+        $on = $request->boolean('pay_by_hand');
+        try {
+            $held = app(\App\Services\Approvals\StaffChanges::class)->update($employee, ['pay_by_hand' => $on], $request->user());
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['approval' => $e->getMessage()]);
+        }
+
+        return back()->with('status', $held
+            ? "{$employee->emp_code} {$employee->name}: paid ".($on ? 'by hand' : 'through the bank').' sent to the owner for approval; the letter changes once approved.'
+            : "{$employee->emp_code} {$employee->name}: now paid ".($on ? 'by hand (cash)' : 'through the bank ('.(\App\Services\Payroll\BankLetter::isSbi($employee) ? 'SBI' : 'NEFT').')').'.');
+    }
+
     private function formData(): array
     {
         return [
@@ -265,6 +281,7 @@ class EmployeeController extends Controller
             'pay_by_neft' => ['nullable', 'boolean'],
             'pay_by_hand' => ['nullable', 'boolean'],
             'is_reliever' => ['nullable', 'boolean'],
+            'admin_charges' => ['nullable', 'numeric', 'min:0', 'max:100000', 'decimal:0,2'],
             'confirm_same_account' => ['nullable', 'boolean'],
             'upi_id' => ['nullable', 'regex:/^[\w.\-]{2,}@[a-zA-Z]{2,}$/'],
             'pan' => ['nullable', 'regex:/^[A-Z]{5}\d{4}[A-Z]$/'],
@@ -283,6 +300,11 @@ class EmployeeController extends Controller
         $data['is_reliever'] = $agency?->isZplus() && $request->boolean('is_reliever');
         if ($request->has('pay_by_hand')) {
             $data['pay_by_hand'] = $request->boolean('pay_by_hand');   // payment: online (NEFT / SBI from the bank details) or by hand
+        }
+        if ($request->has('admin_charges')) {
+            $data['admin_charges'] = number_format((float) ($data['admin_charges'] ?? 0), 2, '.', '');   // empty = 0 (owner, 21 Dec 2026)
+        } else {
+            unset($data['admin_charges']);
         }
         $this->checkSameAccount($request, $data, $employee);
         unset($data['confirm_same_account']);
