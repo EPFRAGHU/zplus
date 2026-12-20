@@ -184,6 +184,20 @@ class DirectBillTest extends TestCase
         $this->assertSame([17, '527'], [$bill->bill_rows['posts'][0]['qty'], $bill->bill_rows['posts'][0]['days']]);
     }
 
+    /** Owner's TBPM letter-head bill (20 Dec 2026), ZP/26-27/134 for November 2026: 12 + 5 guards × 30 days × ₹528 → ₹3,83,606. */
+    public function test_tbpm_november_bill_matches_the_owners_workbook(): void
+    {
+        $sheet = $this->month('528', ['26.0', '27.0'], 'tbpm_sg', post: ['designation' => 'Security Guard'], month: '2026-11-01');
+        $sheet->project->posts->first()->update(['sanctioned_qty' => 12]);
+        $sheet->project->posts()->create(['designation' => 'Addl. Security Guard', 'sanctioned_qty' => 5, 'rate' => '528', 'man_day_rate' => true]);
+        $sheet->project->contract->wageRule->update(['bill_calendar_days' => true]);
+        $bill = $this->bill($sheet);
+        // 12 × 30 × 528 = 1,90,080 + 5 × 30 × 528 = 79,200 → 2,69,280; ESIC 3.25% 8,751.60; EPF 13% 35,006.40; 3,13,038;
+        // SC 3.85% (no ÷ 1.18) 12,051.96; 3,25,089.96; CGST + SGST 9% each 29,258.10; 3,83,606.16 → 3,83,606
+        $this->assertSame(['269280.00', '35006.40', '8751.60', '12051.96', '325089.96', '383606.00'], [$bill->wages, $bill->epf, $bill->esic, $bill->service_charge, $bill->taxable, $bill->rounded_total]);
+        $this->assertSame([[12, '360'], [5, '150']], array_map(fn ($p) => [$p['qty'], $p['days']], $bill->bill_rows['posts']));
+    }
+
     public function test_occ_service_charge_on_wages_then_bonus_and_allowance(): void
     {
         $sheet = $this->month('522', ['34.0', '25.0'], 'occ');
