@@ -98,6 +98,7 @@ class AttendanceController extends Controller
             'codes.*.*' => ['required', 'string', 'in:'.implode(',', array_keys(AttendanceCodes::LABELS))],
             'exit' => ['nullable', 'array'], 'exit.*' => ['nullable', 'date'],
             'ot' => ['nullable', 'array'], 'ot.*' => ['nullable', 'numeric', 'min:0', 'max:744'],
+            'oth' => ['nullable', 'array'], 'oth.*' => ['array'], 'oth.*.*' => ['nullable', 'numeric', 'min:0', 'max:24'],
         ]);
 
         $changed = 0;
@@ -105,11 +106,59 @@ class AttendanceController extends Controller
             \Illuminate\Support\Facades\DB::transaction(function () use ($sheet, $data, $request, &$changed) {
                 $this->attendance->setExits($sheet, $data['exit'] ?? []);
                 $changed = $this->attendance->save($sheet, $data['codes'], $request->user());
+                $this->saveDayOvertime($sheet, $data['oth'] ?? [], $request->user());
                 $this->saveOvertime($sheet, $data['ot'] ?? [], $request->user());
             });
         }, 'Attendance saved.');
 
         return $changed ? $response->with('status', "Attendance saved. {$changed} ".\Illuminate\Support\Str::plural('change', $changed).' recorded as made by the agency after the PI submitted.') : $response;
+    }
+
+    /**
+     * Overtime hours typed under each day's mark (owner, 21 Dec 2026; Z Plus security guard / sweeper / labourer). Kept per
+     * day on the attendance entry; the month's total becomes the extra hours paid and billed when the work order has Pay
+     * rules (at its ₹ an hour; nothing is paid until that rate is entered).
+     *
+     * @param  array<int|string, array<int|string, mixed>>  $byEntry  entry id => [day => hours]
+     */
+    private function saveDayOvertime(AttendanceSheet $sheet, array $byEntry, $user): void
+    {
+        if ($byEntry === []) {
+            return;
+        }
+        $sheet->loadMissing('project.contract.agency', 'project.contract.wageRule', 'entries.employee.post', 'invoice');
+        if (! $sheet->project->contract->agency?->isZplus()) {
+            return;
+        }
+        $rule = $sheet->project->contract->wageRule;
+        if ($rule && $sheet->invoice?->status === 'paid') {
+            throw new RuntimeException('The bill of this month is paid; overtime can no longer be changed.');
+        }
+        $days = $sheet->month->daysInMonth;
+        foreach ($sheet->entries->whereIn('id', array_map('intval', array_keys($byEntry))) as $entry) {
+            if (! $entry->employee?->post?->allowsOvertime()) {
+                continue;   // only security guard / sweeper / labourer rows
+            }
+            $hours = [];
+            foreach ((array) $byEntry[$entry->id] as $d => $h) {
+                $d = (int) $d;
+                $v = round((float) ($h ?? 0), 2);
+                if ($d >= 1 && $d <= $days && $v > 0) {
+                    $hours[$d] = $v;
+                }
+            }
+            ksort($hours);
+            if ($hours != (array) ($entry->ot_hours ?? [])) {
+                $entry->update(['ot_hours' => $hours ?: null]);
+            }
+            if ($rule) {
+                $total = number_format(array_sum($hours), 2, '.', '');
+                $row = \App\Models\WageExtra::query()->firstOrNew(['attendance_sheet_id' => $sheet->id, 'employee_id' => $entry->employee_id]);
+                if (($row->exists && (string) $row->extra_hours !== $total) || (! $row->exists && (float) $total > 0)) {
+                    $row->fill(['agency_id' => $sheet->project->contract->agency_id, 'extra_hours' => $total, 'recovery' => $row->recovery ?? 0, 'updated_by' => $user?->id])->save();
+                }
+            }
+        }
     }
 
     /**

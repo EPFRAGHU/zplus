@@ -141,6 +141,7 @@ class CrossAgencyWriteTest extends TestCase
             'put their employee on leave' => fn () => $this->post("/employees/{$o['employee']->id}/leaves", ['from_date' => '2026-12-10']),
             'rejoin their leave' => fn () => $this->patch("/employee-leaves/{$o['leave']->id}/rejoin", ['rejoin_date' => '2026-12-20']),
             'remove their leave' => fn () => $this->delete("/employee-leaves/{$o['leave']->id}"),
+            'enter day overtime on their month' => fn () => $this->put("/attendance/{$o['open']->id}", ['codes' => $codes, 'oth' => [$o['open']->entries()->value('id') => [1 => '8']]]),
             'enter overtime on their month' => fn () => $this->put("/attendance/{$o['open']->id}", ['codes' => $codes, 'ot' => [$o['employee']->id => '40']]),
             'change their attendance' => fn () => $this->put("/attendance/{$o['open']->id}", ['codes' => $codes]),
             'lock their month' => fn () => $this->post("/attendance/{$o['open']->id}/lock", ['certificate' => $pdf()]),

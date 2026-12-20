@@ -3,8 +3,7 @@
 @php($zplus = (bool) $sheet->project?->contract?->agency?->isZplus())
 @php($otRule = $zplus && ! auth()->user()->isPi() ? $sheet->project?->contract?->wageRule : null)
 @php($otRate = $otRule && ($otRule->extra_hour_rate !== null || $otRule->extra_hour_mode === 'double'))
-@php($otOn = (bool) $otRule)
-@php($otHours = $otRate ? \App\Models\WageExtra::query()->where('attendance_sheet_id', $sheet->id)->pluck('extra_hours', 'employee_id') : collect())
+@php($otOn = $zplus && ! auth()->user()->isPi() && $sheet->entries->contains(fn ($en) => $en->employee?->post?->allowsOvertime()))
 @php($legend = \App\Services\Attendance\AttendanceCodes::choices($zplus, 3) + ($zplus ? ['LV' => $codes['LV']] : []))
 <form method="post" action="{{ $action }}">
   @csrf @method('put')
@@ -16,12 +15,14 @@
         @for($d = 1; $d <= $days; $d++)<th>{{ $d }}<div class="fw-normal text-secondary">{{ substr($sheet->month->setDay($d)->format('D'), 0, 2) }}</div></th>@endfor
         <th class="num">{{ $zplus ? 'Paid days / duties' : 'Paid days' }}</th>
         @if($zplus)<th class="num" title="Duties worked this month: P and 1 = one duty, 2 = two, 3 = three, HD = half">Duties</th>@endif
-        @if($otOn)<th class="num">OT hours<div class="fw-normal text-secondary">@if($otRate){{ $otRule->extra_hour_mode === 'double' ? 'double rate' : '₹'.rtrim(rtrim((string) $otRule->extra_hour_rate, '0'), '.').'/h' }}@else<a href="{{ route('contracts.pay-rule', $sheet->project->contract) }}" title="Enter the overtime ₹ an hour on this work order's Pay rules">Set ₹ per hour</a>@endif</div></th>@endif</tr></thead>
+        @if($otOn)<th class="num">OT hours<div class="fw-normal text-secondary">@if($otRate){{ $otRule->extra_hour_mode === 'double' ? 'double rate' : '₹'.rtrim(rtrim((string) $otRule->extra_hour_rate, '0'), '.').'/h' }}@elseif($otRule)<a href="{{ route('contracts.pay-rule', $sheet->project->contract) }}" title="Enter the overtime ₹ an hour on this work order's Pay rules; until then the hours are recorded but not paid">Set ₹ per hour</a>@else<span title="This work order has no Pay rules: the hours are recorded, not paid">not paid</span>@endif</div></th>@endif</tr></thead>
       <tbody>
       @forelse($sheet->entries->sortBy('employee.name') as $entry)
         @php($exit = $entry->employee->exitIn($sheet->month))
         @php($rowCodes = \App\Services\Attendance\AttendanceCodes::choices($zplus, ($entry->employee->post?->maxDuties() ?? 1)))
         @php($leaveDays = $entry->employee->leaveDaysIn($sheet->month))
+        @php($otRow = $otOn && $entry->employee->post?->allowsOvertime())
+        @php($oth = (array) ($entry->ot_hours ?? []))
         <tr @class(['att-left' => $exit])><td><div class="fw-semibold">{{ $entry->employee->name }}</div><div class="small text-secondary">{{ $entry->employee->post?->designation }}</div>
           @if($entry->employee->is_reliever)<span class="badge text-bg-warning" title="Works the others' off days; worked out and shown, not paid or billed">Reliever · not paid</span>@endif
           @foreach($entry->employee->leaves as $lv)@if($lv->from_date->lte($sheet->month->endOfMonth()) && (! $lv->lastDay() || $lv->lastDay()->gte($sheet->month->startOfMonth())))<div><span class="badge c-LV">{{ $lv->label() }}</span></div>@endif @endforeach
@@ -35,18 +36,15 @@
             @php($c = $entry->codes[$d] ?? $entry->codes[(string) $d] ?? 'A')
             @if($exit && $d > $exit->day)<td class="c-LEFT" title="After the last working day: not paid"><span class="mono small">–</span></td>@continue @endif
             @if(in_array($d, $leaveDays, true))<td class="c-LV" title="On leave: not paid"><span class="mono small">LV</span></td>@continue @endif
-            <td class="c-{{ $c }}">@if(! $editable)<span class="mono small">{{ $c }}</span>@else
+            @php($h = (float) ($oth[$d] ?? $oth[(string) $d] ?? 0))
+            <td class="c-{{ $c }}">@if(! $editable)<span class="mono small">{{ $c }}</span>@if($otRow && $h)<div class="att-ot-view" title="Overtime hours">{{ $h + 0 }}h</div>@endif @else
               <select name="codes[{{ $entry->id }}][{{ $d }}]" class="form-select c-{{ $c }}" aria-label="{{ $entry->employee->name }}, day {{ $d }}" onchange="this.className='form-select c-'+this.value;this.parentNode.className='c-'+this.value">
                 @foreach(array_keys($rowCodes + [$c => $c]) as $k)<option @selected((string) $k === $c)>{{ $k }}</option>@endforeach
-              </select>@endif</td>
+              </select>@if($otRow)<input type="number" step="0.5" min="0" max="24" inputmode="decimal" name="oth[{{ $entry->id }}][{{ $d }}]" value="{{ $h ? $h + 0 : '' }}" class="att-ot" placeholder="OT" title="Overtime hours on day {{ $d }}" aria-label="{{ $entry->employee->name }}, overtime hours day {{ $d }}">@endif @endif</td>
           @endfor
           <td class="num fw-bold">{{ rtrim(rtrim((string) $entry->paid_days, '0'), '.') }}</td>
           @if($zplus)<td class="num fw-bold text-primary att-duties">{{ \App\Services\Attendance\AttendanceCodes::workedDuties((array) $entry->codes) }}</td>@endif
-          @if($otOn)<td class="num">@if(\App\Services\Masters\SameAccount::allowedOn($entry->employee->post ?? new \App\Models\Post))
-            @if($editable && $otRate)<input type="number" step="0.5" min="0" max="744" name="ot[{{ $entry->employee_id }}]" value="{{ (float) ($otHours[$entry->employee_id] ?? 0) ?: '' }}" class="form-control form-control-sm text-end" style="width:5rem" aria-label="Overtime hours of {{ $entry->employee->name }}">
-            @elseif(! $otRate)<span class="text-secondary" title="Enter the overtime ₹ an hour on the work order's Pay rules first">–</span>
-            @else{{ (float) ($otHours[$entry->employee_id] ?? 0) ?: '–' }}@endif
-          @else<span class="text-secondary">–</span>@endif</td>@endif</tr>
+          @if($otOn)<td class="num fw-bold att-ot-total">@if($otRow){{ $entry->otTotal() + 0 }}@else<span class="text-secondary fw-normal">–</span>@endif</td>@endif</tr>
       @empty
         <tr><td colspan="{{ $days + 2 + ($otOn ? 1 : 0) + ($zplus ? 1 : 0) }}" class="text-center text-secondary py-4">No staff on this project yet.</td></tr>
       @endforelse
@@ -66,6 +64,13 @@
     let halves = 0;
     row.querySelectorAll('select[name^="codes"]').forEach(s => { const v = s.value; halves += v === 'P' || v === '1' ? 2 : v === '2' ? 4 : v === '3' ? 6 : v === 'HD' ? 1 : 0; });
     cell.textContent = Math.floor(halves / 2) + (halves % 2 ? '.5' : '');
+  });
+  // Total overtime hours of the row as the day boxes are filled (owner, 21 Dec 2026)
+  document.addEventListener('input', function (e) {
+    const box = e.target; if (!box.matches('.att-grid .att-ot')) return;
+    const row = box.closest('tr'), cell = row && row.querySelector('.att-ot-total'); if (!cell) return;
+    let t = 0; row.querySelectorAll('.att-ot').forEach(b => { t += parseFloat(b.value) || 0; });
+    cell.textContent = Math.round(t * 100) / 100;
   });
 </script>
 @endif

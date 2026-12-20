@@ -203,8 +203,18 @@ class ZplusDutiesLeaveTest extends TestCase
         $sheet = $this->sheet();
         $entry = $sheet->entries->firstWhere('employee_id', $e->id);
         $this->actingAs($this->admin)->get(route('attendance.show', $sheet))->assertOk()->assertSee('OT hours');
-        $this->actingAs($this->admin)->put(route('attendance.update', $sheet), ['codes' => [$entry->id => array_fill(1, 31, 'P')], 'ot' => [$e->id => '12.5']])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->get(route('attendance.show', $sheet))->assertSee('name="oth['.$entry->id.'][1]"', false);   // a box under each day
+        // hours under each day's mark (owner, 21 Dec 2026): 4 + 2.5 + 6 = 12.5 hours for the month
+        $this->actingAs($this->admin)->put(route('attendance.update', $sheet), ['codes' => [$entry->id => array_fill(1, 31, 'P')], 'oth' => [$entry->id => [3 => '4', 10 => '2.5', 25 => '6', 26 => '']]])->assertSessionHasNoErrors();
+        $this->assertEquals([3 => 4, 10 => 2.5, 25 => 6], $entry->fresh()->ot_hours);
+        $this->assertSame(12.5, $entry->fresh()->otTotal());
         $this->assertSame('12.50', (string) WageExtra::query()->where('attendance_sheet_id', $sheet->id)->where('employee_id', $e->id)->value('extra_hours'));
+        $this->actingAs($this->admin)->get(route('attendance.show', $sheet))->assertSee('att-ot-total">12.5<', false);
+        $line = app(SalaryPayoutSheet::class)->lines($sheet->fresh())->firstWhere('employee.id', $e->id);
+        $this->assertSame(1250 * 80, $line['extra']);   // 12.5 hours × ₹80
+        // a post without overtime (not guard / sweeper / labour) gets no boxes
+        $this->assertFalse((new Post(['designation' => 'Data Entry Operator']))->allowsOvertime());
+        $this->assertTrue((new Post(['designation' => 'Labourer']))->allowsOvertime());
     }
 
     public function test_service_charge_switches(): void

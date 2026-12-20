@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.113.0 (2026-12-20): Overtime hours under each day in attendance
+
+- Attendance (Z Plus): a small "OT" box under each day's mark for security guard, sweeper / housekeeping and labourer (Unskilled) staff - type the overtime hours worked that day (0 to 24, halves allowed). The "OT hours" column at the end adds them up for the month as you type
+- The month total is paid and billed as extra hours at the work order's overtime ₹ an hour (Pay rules), as before; the header says "Set ₹ per hour" while no rate is entered (hours kept, not paid until then), or "not paid" on work orders without Pay rules. Locked or paid months cannot be changed
+- Database: attendance_entries.ot_hours (hours per day) - additive, empty for every existing month
+
 ## 2.112.2 (2026-12-20): Duties column in attendance
 
 - Attendance (Z Plus): new "Duties" column after "Paid days / duties" - the duties worked in the month: P and 1 = one duty, 2 = two, 3 = three, HD = half; leave, holidays, Sundays, OFF and absence are not duties. Updates at once as codes are changed. Display only: pay and bills unchanged. No database change

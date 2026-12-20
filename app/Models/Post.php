@@ -117,6 +117,12 @@ class Post extends Model
         return $own > 1 ? $own : self::suggestedDuties((string) $this->designation);
     }
 
+    /** Overtime hours may be entered for the post (owner, 21 Dec 2026): security guard, sweeper / housekeeping, labourer. */
+    public function allowsOvertime(): bool
+    {
+        return preg_match('/guard|security|sweeper|house\s*-?\s*keep|safai|cleaner|scavenger|labou?r|unskilled/i', (string) $this->designation) === 1;
+    }
+
     /** Most duties a day suggested from the designation (Z Plus, owner 20 Dec 2026): DEO / MTS 2; guard, housekeeping, sweeper, labour, unskilled 3. */
     public static function suggestedDuties(string $designation): int
     {
