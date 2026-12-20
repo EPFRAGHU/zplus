@@ -26,6 +26,7 @@ final class AttendanceCodes
         // Z Plus (owner, 20 Dec 2026): weekly off, leave period, and more than one duty a day (paid and billed per duty)
         'OFF' => 'Off (not paid)',
         'LV' => 'On leave (not paid)',
+        '1' => '1 duty',
         '2' => '2 duties',
         '3' => '3 duties',
     ];
@@ -34,10 +35,10 @@ final class AttendanceCodes
     private const PAID = ['P', 'CL', 'EL', 'RH', 'CH', 'T', 'H', 'SAT', 'SUN'];
 
     /** Duties a day for the duty codes. */
-    private const DUTIES = ['2' => 2, '3' => 3];
+    private const DUTIES = ['1' => 1, '2' => 2, '3' => 3];
 
     /** Codes only Z Plus uses; LV is set by the app from the employee's leave, never chosen. */
-    public const ZPLUS_ONLY = ['OFF', '2', '3'];
+    public const ZPLUS_ONLY = ['OFF', '1', '2', '3'];
 
     /**
      * Codes offered in a row's drop-down: everything except LV, and the Z Plus codes only for Z Plus; 2 / 3 duties only
@@ -49,7 +50,7 @@ final class AttendanceCodes
     {
         return array_filter(self::LABELS, fn ($label, $code) => (string) $code !== 'LV'
             && ($zplus || ! in_array((string) $code, self::ZPLUS_ONLY, true))
-            && (! isset(self::DUTIES[$code]) || self::DUTIES[$code] <= $maxDuties), ARRAY_FILTER_USE_BOTH);
+            && (! isset(self::DUTIES[$code]) || ($maxDuties > 1 && self::DUTIES[$code] <= $maxDuties)), ARRAY_FILTER_USE_BOTH);   // 1 / 2 / 3 only on posts with more than one duty
     }
 
     /**

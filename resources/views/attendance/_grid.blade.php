@@ -2,8 +2,9 @@
 @php($days = $sheet->month->daysInMonth)
 @php($zplus = (bool) $sheet->project?->contract?->agency?->isZplus())
 @php($otRule = $zplus && ! auth()->user()->isPi() ? $sheet->project?->contract?->wageRule : null)
-@php($otOn = $otRule && ($otRule->extra_hour_rate !== null || $otRule->extra_hour_mode === 'double'))
-@php($otHours = $otOn ? \App\Models\WageExtra::query()->where('attendance_sheet_id', $sheet->id)->pluck('extra_hours', 'employee_id') : collect())
+@php($otRate = $otRule && ($otRule->extra_hour_rate !== null || $otRule->extra_hour_mode === 'double'))
+@php($otOn = (bool) $otRule)
+@php($otHours = $otRate ? \App\Models\WageExtra::query()->where('attendance_sheet_id', $sheet->id)->pluck('extra_hours', 'employee_id') : collect())
 @php($legend = \App\Services\Attendance\AttendanceCodes::choices($zplus, 3) + ($zplus ? ['LV' => $codes['LV']] : []))
 <form method="post" action="{{ $action }}">
   @csrf @method('put')
@@ -14,11 +15,11 @@
       <thead><tr><th>Staff</th>
         @for($d = 1; $d <= $days; $d++)<th>{{ $d }}<div class="fw-normal text-secondary">{{ substr($sheet->month->setDay($d)->format('D'), 0, 2) }}</div></th>@endfor
         <th class="num">{{ $zplus ? 'Paid days / duties' : 'Paid days' }}</th>
-        @if($otOn)<th class="num" title="Overtime hours (guard / housekeeping); {{ $otRule->extra_hour_mode === 'double' ? 'double rate' : '₹'.$otRule->extra_hour_rate.' an hour' }}, set on the work order's Pay rules">OT hours<div class="fw-normal text-secondary">{{ $otRule->extra_hour_mode === 'double' ? 'double rate' : '₹'.rtrim(rtrim((string) $otRule->extra_hour_rate, '0'), '.').'/h' }}</div></th>@endif</tr></thead>
+        @if($otOn)<th class="num">OT hours<div class="fw-normal text-secondary">@if($otRate){{ $otRule->extra_hour_mode === 'double' ? 'double rate' : '₹'.rtrim(rtrim((string) $otRule->extra_hour_rate, '0'), '.').'/h' }}@else<a href="{{ route('contracts.pay-rule', $sheet->project->contract) }}" title="Enter the overtime ₹ an hour on this work order's Pay rules">Set ₹ per hour</a>@endif</div></th>@endif</tr></thead>
       <tbody>
       @forelse($sheet->entries->sortBy('employee.name') as $entry)
         @php($exit = $entry->employee->exitIn($sheet->month))
-        @php($rowCodes = \App\Services\Attendance\AttendanceCodes::choices($zplus, (int) ($entry->employee->post?->max_duties ?? 1)))
+        @php($rowCodes = \App\Services\Attendance\AttendanceCodes::choices($zplus, ($entry->employee->post?->maxDuties() ?? 1)))
         @php($leaveDays = $entry->employee->leaveDaysIn($sheet->month))
         <tr @class(['att-left' => $exit])><td><div class="fw-semibold">{{ $entry->employee->name }}</div><div class="small text-secondary">{{ $entry->employee->post?->designation }}</div>
           @if($entry->employee->is_reliever)<span class="badge text-bg-warning" title="Works the others' off days; worked out and shown, not paid or billed">Reliever · not paid</span>@endif
@@ -40,7 +41,8 @@
           @endfor
           <td class="num fw-bold">{{ rtrim(rtrim((string) $entry->paid_days, '0'), '.') }}</td>
           @if($otOn)<td class="num">@if(\App\Services\Masters\SameAccount::allowedOn($entry->employee->post ?? new \App\Models\Post))
-            @if($editable)<input type="number" step="0.5" min="0" max="744" name="ot[{{ $entry->employee_id }}]" value="{{ (float) ($otHours[$entry->employee_id] ?? 0) ?: '' }}" class="form-control form-control-sm text-end" style="width:5rem" aria-label="Overtime hours of {{ $entry->employee->name }}">
+            @if($editable && $otRate)<input type="number" step="0.5" min="0" max="744" name="ot[{{ $entry->employee_id }}]" value="{{ (float) ($otHours[$entry->employee_id] ?? 0) ?: '' }}" class="form-control form-control-sm text-end" style="width:5rem" aria-label="Overtime hours of {{ $entry->employee->name }}">
+            @elseif(! $otRate)<span class="text-secondary" title="Enter the overtime ₹ an hour on the work order's Pay rules first">–</span>
             @else{{ (float) ($otHours[$entry->employee_id] ?? 0) ?: '–' }}@endif
           @else<span class="text-secondary">–</span>@endif</td>@endif</tr>
       @empty
@@ -48,7 +50,7 @@
       @endforelse
       </tbody></table></div>
     <div class="d-flex gap-2 justify-content-between align-items-center p-3 border-top flex-wrap">
-      <span class="small text-secondary">Paid days count every code except A, L{{ $zplus ? ', OFF and LV' : '' }}. HD counts as half a day.@if($zplus) 2 and 3 count two and three duties (paid and billed per duty; set the most duties a day on the post).@endif Days before joining or after the last working day are not paid; enter the last working day of anyone who resigned this month (shown in red).</span>
+      <span class="small text-secondary">Paid days count every code except A, L{{ $zplus ? ', OFF and LV' : '' }}. HD counts as half a day.@if($zplus) 1, 2 and 3 count one, two and three duties (paid and billed per duty; set the most duties a day on the post).@endif Days before joining or after the last working day are not paid; enter the last working day of anyone who resigned this month (shown in red).</span>
       @if($editable)<button class="btn btn-outline-primary">Save attendance</button>@endif
     </div>
   </div>

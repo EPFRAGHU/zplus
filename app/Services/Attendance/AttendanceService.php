@@ -68,13 +68,13 @@ final class AttendanceService
                 if (! isset($codesByEntry[$entry->id])) {
                     continue;
                 }
-                $allowed = AttendanceCodes::choices($zplus, (int) ($entry->employee?->post?->max_duties ?? 1));
+                $allowed = AttendanceCodes::choices($zplus, ($entry->employee?->post?->maxDuties() ?? 1));
                 $codes = [];
                 for ($d = 1; $d <= $days; $d++) {
                     $codes[$d] = strtoupper(trim((string) ($codesByEntry[$entry->id][$d] ?? 'A')));
                     if ($codes[$d] !== 'LV' && ! isset($allowed[$codes[$d]])) {
                         throw new RuntimeException(($entry->employee?->name ?? 'Staff').', day '.$d.': code '.$codes[$d].' is not allowed'
-                            .(in_array($codes[$d], ['2', '3'], true) ? ' on this post (most duties a day: '.(int) ($entry->employee?->post?->max_duties ?? 1).'; change it on the post).' : '.'));
+                            .(in_array($codes[$d], ['1', '2', '3'], true) ? ' on this post (most duties a day: '.($entry->employee?->post?->maxDuties() ?? 1).'; change it on the post).' : '.'));
                     }
                 }
                 $codes = $entry->employee ? $this->blankOutsideEmployment($codes, $sheet->month, $entry->employee) : $codes;   // nothing is paid after the last working day

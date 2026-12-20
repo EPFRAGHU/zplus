@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.112.1', 'date' => '2026-12-20 14:09', 'title' => 'Duty codes 1 / 2 / 3 show in attendance', 'type' => 'fix', 'notes' => [
+            'Attendance (Z Plus): the duty codes now show in the drop-down without setting each post first - taken from the designation while the post\'s "Most duties a day" is still 1: security guard, housekeeping, sweeper, labour and Unskilled (ASI) 1 / 2 / 3; DEO and MTS 1 / 2. A post\'s own setting still wins (work order page). New code 1 = one duty (counts like P)',
+            'OT hours column: now shown for guard / sweeper / housekeeping staff on every Z Plus work order with Pay rules; when no overtime ₹ an hour is entered yet (e.g. BJB College), the column says "Set ₹ per hour" with a link to the Pay rules, and the boxes open once the rate is saved',
+            'Khurda in a 31-day month checked: ₹12,000 a month a cook, days shown as people × 31 (owner, 20 Dec 2026) - already so, test added. No database change',
+        ]],
         ['version' => '2.112.0', 'date' => '2026-12-20 13:57', 'title' => 'Bill layouts: ASI sheet, TBPM letter-head, Khurda hostel rows', 'type' => 'feature', 'notes' => [
             'Pay rules → "Bill layout" per work order: Standard (as before), ASI sheet, TBPM letter-head, Place-wise rows. Only the printed bill (PDF / Word, and the bill page) changes; amounts are the same - checked against the owner\'s ASI_BILL.xlsx (ZP/26-27/141, ₹17,788) and TBPM letter-head bill (ZP/26-27/134, ₹3,83,606)',
             'ASI sheet: HSN CODE 998514 / Sub-Divn / No of Manpower / Total no of Working Days / Basic Wages columns; numbered EPF, EDLI, admin, ESI rows; service charge in two lines (including GST, then ÷ 1.18 excluding GST); "Total", "GST @ 18%" with CGST / SGST; contract "Generated Date"; bank details under the category; "Bill for the period from 1st Nov 2026 to 30th Nov 2026". The ASI ready setting now picks it',

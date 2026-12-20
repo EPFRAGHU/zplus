@@ -106,12 +106,23 @@ class Post extends Model
         return $this->project->name.' · '.$this->designation.' · ₹'.number_format((float) $this->rate).($this->man_day_rate ? ' per man-day' : '');
     }
 
-    /** Most duties a day suggested from the designation (Z Plus, owner 20 Dec 2026): DEO / MTS 2; guard, housekeeping, sweeper, labour 3. */
+    /**
+     * Most duties a day in attendance: the post's own setting, or, while it is still 1, the one its designation suggests
+     * (owner, 21 Dec 2026: 2 / 3 duties must show without setting every post first).
+     */
+    public function maxDuties(): int
+    {
+        $own = (int) ($this->max_duties ?? 1);
+
+        return $own > 1 ? $own : self::suggestedDuties((string) $this->designation);
+    }
+
+    /** Most duties a day suggested from the designation (Z Plus, owner 20 Dec 2026): DEO / MTS 2; guard, housekeeping, sweeper, labour, unskilled 3. */
     public static function suggestedDuties(string $designation): int
     {
         return match (true) {
             preg_match('/\b(deo|mts)\b|data\s*entry|multi[\s-]*task/i', $designation) === 1 => 2,
-            preg_match('/guard|security|house\s*-?\s*keep|sweeper|safai|cleaner|labou?r/i', $designation) === 1 => 3,
+            preg_match('/guard|security|house\s*-?\s*keep|sweeper|safai|cleaner|labou?r|unskilled/i', $designation) === 1 => 3,
             default => 1,
         };
     }

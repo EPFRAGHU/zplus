@@ -66,24 +66,31 @@ class ZplusDutiesLeaveTest extends TestCase
     {
         $this->assertArrayHasKey('OFF', AttendanceCodes::choices(true, 1));
         $this->assertArrayNotHasKey('2', AttendanceCodes::choices(true, 1));
+        $this->assertArrayNotHasKey('1', AttendanceCodes::choices(true, 1));
+        $this->assertArrayHasKey('1', AttendanceCodes::choices(true, 2));
+        $this->assertSame(3, (new Post(['designation' => 'Security Guard', 'max_duties' => 1]))->maxDuties());   // from the designation
+        $this->assertSame(2, (new Post(['designation' => 'MTS', 'max_duties' => 1]))->maxDuties());
+        $this->assertSame(1, (new Post(['designation' => 'Academic Programme Manager', 'max_duties' => 1]))->maxDuties());
+        $this->assertSame(2, (new Post(['designation' => 'Security Guard', 'max_duties' => 2]))->maxDuties());   // own setting wins
         $this->assertArrayHasKey('2', AttendanceCodes::choices(true, 2));
         $this->assertArrayNotHasKey('3', AttendanceCodes::choices(true, 2));
         $this->assertArrayHasKey('3', AttendanceCodes::choices(true, 3));
         $this->assertArrayNotHasKey('OFF', AttendanceCodes::choices(false, 3));   // SWACHHA unchanged
         $this->assertArrayNotHasKey('2', AttendanceCodes::choices(false, 3));
         $this->assertArrayNotHasKey('LV', AttendanceCodes::choices(true, 3));     // set from the leave, never chosen
-        $this->assertSame('6.0', AttendanceCodes::paidDays(['P', '2', '3', 'OFF', 'LV', 'A']));
+        $this->assertSame('7.0', AttendanceCodes::paidDays(['P', '1', '2', '3', 'OFF', 'LV', 'A']));
         $this->assertSame(['days_halves' => 6, 'extra' => 3], AttendanceCodes::duties(['P', '2', '3', 'OFF']));
     }
 
     public function test_duties_saved_only_up_to_the_posts_limit(): void
     {
+        $this->post->update(['designation' => 'MTS']);   // at most 2 duties a day (from the designation)
         $e = $this->staff('Guard One (sample)');
         $sheet = $this->sheet();
         $entry = $sheet->entries->firstWhere('employee_id', $e->id);
         $codes = array_fill(1, 31, 'P');
         $codes[1] = '3';
-        $this->expectExceptionMessage('most duties a day: 1');
+        $this->expectExceptionMessage('most duties a day: 2');
         app(AttendanceService::class)->save($sheet, [$entry->id => $codes]);
     }
 
@@ -187,6 +194,8 @@ class ZplusDutiesLeaveTest extends TestCase
     public function test_overtime_typed_in_attendance_is_saved_as_extra_hours(): void
     {
         $e = $this->staff('Guard OT (sample)');
+        AgencyContext::unscoped(fn () => WageRule::query()->where('gem_contract_id', $this->project->gem_contract_id)->update(['extra_hour_mode' => 'fixed', 'extra_hour_rate' => null]));
+        $this->actingAs($this->admin)->get(route('attendance.show', $this->sheet()))->assertOk()->assertSee('Set ₹ per hour');   // no rate yet: the column says where to set it
         AgencyContext::unscoped(fn () => WageRule::query()->where('gem_contract_id', $this->project->gem_contract_id)->update(['extra_hour_mode' => 'fixed', 'extra_hour_rate' => '80']));
         $sheet = $this->sheet();
         $entry = $sheet->entries->firstWhere('employee_id', $e->id);
