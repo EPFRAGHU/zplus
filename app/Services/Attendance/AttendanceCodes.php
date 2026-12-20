@@ -100,6 +100,28 @@ final class AttendanceCodes
         return $codes;
     }
 
+    /**
+     * Duties worked in the month (owner, 21 Dec 2026): P and 1 = one duty, 2 = two, 3 = three, HD = half; leave, holidays,
+     * Sundays, OFF and absence are not duties. Shown next to "Paid days / duties" in the Z Plus attendance grid.
+     *
+     * @param  array<int,string>  $codes  returns e.g. "45" or "44.5"
+     */
+    public static function workedDuties(array $codes): string
+    {
+        $halves = 0;
+        foreach ($codes as $code) {
+            $code = strtoupper((string) $code);
+            $halves += match (true) {
+                $code === 'P' => 2,
+                isset(self::DUTIES[$code]) => 2 * self::DUTIES[$code],
+                $code === 'HD' => 1,
+                default => 0,
+            };
+        }
+
+        return intdiv($halves, 2).($halves % 2 ? '.5' : '');
+    }
+
     /** @param array<int,string> $codes  returns e.g. "29.5" */
     public static function paidDays(array $codes): string
     {

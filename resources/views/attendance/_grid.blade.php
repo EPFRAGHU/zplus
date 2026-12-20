@@ -15,6 +15,7 @@
       <thead><tr><th>Staff</th>
         @for($d = 1; $d <= $days; $d++)<th>{{ $d }}<div class="fw-normal text-secondary">{{ substr($sheet->month->setDay($d)->format('D'), 0, 2) }}</div></th>@endfor
         <th class="num">{{ $zplus ? 'Paid days / duties' : 'Paid days' }}</th>
+        @if($zplus)<th class="num" title="Duties worked this month: P and 1 = one duty, 2 = two, 3 = three, HD = half">Duties</th>@endif
         @if($otOn)<th class="num">OT hours<div class="fw-normal text-secondary">@if($otRate){{ $otRule->extra_hour_mode === 'double' ? 'double rate' : '₹'.rtrim(rtrim((string) $otRule->extra_hour_rate, '0'), '.').'/h' }}@else<a href="{{ route('contracts.pay-rule', $sheet->project->contract) }}" title="Enter the overtime ₹ an hour on this work order's Pay rules">Set ₹ per hour</a>@endif</div></th>@endif</tr></thead>
       <tbody>
       @forelse($sheet->entries->sortBy('employee.name') as $entry)
@@ -40,13 +41,14 @@
               </select>@endif</td>
           @endfor
           <td class="num fw-bold">{{ rtrim(rtrim((string) $entry->paid_days, '0'), '.') }}</td>
+          @if($zplus)<td class="num fw-bold text-primary att-duties">{{ \App\Services\Attendance\AttendanceCodes::workedDuties((array) $entry->codes) }}</td>@endif
           @if($otOn)<td class="num">@if(\App\Services\Masters\SameAccount::allowedOn($entry->employee->post ?? new \App\Models\Post))
             @if($editable && $otRate)<input type="number" step="0.5" min="0" max="744" name="ot[{{ $entry->employee_id }}]" value="{{ (float) ($otHours[$entry->employee_id] ?? 0) ?: '' }}" class="form-control form-control-sm text-end" style="width:5rem" aria-label="Overtime hours of {{ $entry->employee->name }}">
             @elseif(! $otRate)<span class="text-secondary" title="Enter the overtime ₹ an hour on the work order's Pay rules first">–</span>
             @else{{ (float) ($otHours[$entry->employee_id] ?? 0) ?: '–' }}@endif
           @else<span class="text-secondary">–</span>@endif</td>@endif</tr>
       @empty
-        <tr><td colspan="{{ $days + 2 + ($otOn ? 1 : 0) }}" class="text-center text-secondary py-4">No staff on this project yet.</td></tr>
+        <tr><td colspan="{{ $days + 2 + ($otOn ? 1 : 0) + ($zplus ? 1 : 0) }}" class="text-center text-secondary py-4">No staff on this project yet.</td></tr>
       @endforelse
       </tbody></table></div>
     <div class="d-flex gap-2 justify-content-between align-items-center p-3 border-top flex-wrap">
@@ -55,3 +57,15 @@
     </div>
   </div>
 </form>
+@if($zplus && $editable)
+<script>
+  // Duties worked update as codes change (owner, 21 Dec 2026): P / 1 = 1, 2 = 2, 3 = 3, HD = ½; saved figures come from the server.
+  document.addEventListener('change', function (e) {
+    const sel = e.target; if (!sel.matches('.att-grid select')) return;
+    const row = sel.closest('tr'), cell = row && row.querySelector('.att-duties'); if (!cell) return;
+    let halves = 0;
+    row.querySelectorAll('select[name^="codes"]').forEach(s => { const v = s.value; halves += v === 'P' || v === '1' ? 2 : v === '2' ? 4 : v === '3' ? 6 : v === 'HD' ? 1 : 0; });
+    cell.textContent = Math.floor(halves / 2) + (halves % 2 ? '.5' : '');
+  });
+</script>
+@endif

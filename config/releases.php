@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.112.2', 'date' => '2026-12-20 14:28', 'title' => 'Duties column in attendance', 'type' => 'fix', 'notes' => [
+            'Attendance (Z Plus): new "Duties" column after "Paid days / duties" - the duties worked in the month: P and 1 = one duty, 2 = two, 3 = three, HD = half; leave, holidays, Sundays, OFF and absence are not duties. Updates at once as codes are changed. Display only: pay and bills unchanged. No database change',
+        ]],
         ['version' => '2.112.1', 'date' => '2026-12-20 14:09', 'title' => 'Duty codes 1 / 2 / 3 show in attendance', 'type' => 'fix', 'notes' => [
             'Attendance (Z Plus): the duty codes now show in the drop-down without setting each post first - taken from the designation while the post\'s "Most duties a day" is still 1: security guard, housekeeping, sweeper, labour and Unskilled (ASI) 1 / 2 / 3; DEO and MTS 1 / 2. A post\'s own setting still wins (work order page). New code 1 = one duty (counts like P)',
             'OT hours column: now shown for guard / sweeper / housekeeping staff on every Z Plus work order with Pay rules; when no overtime ₹ an hour is entered yet (e.g. BJB College), the column says "Set ₹ per hour" with a link to the Pay rules, and the boxes open once the rate is saved',

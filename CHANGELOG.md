@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.112.2 (2026-12-20): Duties column in attendance
+
+- Attendance (Z Plus): new "Duties" column after "Paid days / duties" - the duties worked in the month: P and 1 = one duty, 2 = two, 3 = three, HD = half; leave, holidays, Sundays, OFF and absence are not duties. Updates at once as codes are changed. Display only: pay and bills unchanged. No database change
+
 ## 2.112.1 (2026-12-20): Duty codes 1 / 2 / 3 show in attendance
 
 - Attendance (Z Plus): the duty codes now show in the drop-down without setting each post first - taken from the designation while the post's "Most duties a day" is still 1: security guard, housekeeping, sweeper, labour and Unskilled (ASI) 1 / 2 / 3; DEO and MTS 1 / 2. A post's own setting still wins (work order page). New code 1 = one duty (counts like P)

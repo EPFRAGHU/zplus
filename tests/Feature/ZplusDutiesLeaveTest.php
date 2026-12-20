@@ -80,6 +80,8 @@ class ZplusDutiesLeaveTest extends TestCase
         $this->assertArrayNotHasKey('LV', AttendanceCodes::choices(true, 3));     // set from the leave, never chosen
         $this->assertSame('7.0', AttendanceCodes::paidDays(['P', '1', '2', '3', 'OFF', 'LV', 'A']));
         $this->assertSame(['days_halves' => 6, 'extra' => 3], AttendanceCodes::duties(['P', '2', '3', 'OFF']));
+        $this->assertSame('7', AttendanceCodes::workedDuties(['P', '1', '2', '3', 'OFF', 'SUN', 'CL', 'LV', 'A']));   // duties worked only
+        $this->assertSame('1.5', AttendanceCodes::workedDuties(['P', 'HD']));
     }
 
     public function test_duties_saved_only_up_to_the_posts_limit(): void
@@ -108,6 +110,7 @@ class ZplusDutiesLeaveTest extends TestCase
         $codes[7] = 'OFF';
         app(AttendanceService::class)->save($sheet, [$entry->id => $codes]);
         $this->assertSame('37.0', (string) $entry->fresh()->paid_days);   // 30 days + 7 extra duties
+        $this->actingAs($this->admin)->get(route('attendance.show', $sheet))->assertOk()->assertSee('>Duties<', false)->assertSee('att-duties">37<', false);
         AgencyContext::unscoped(fn () => WageRule::query()->where('gem_contract_id', $this->project->gem_contract_id)->update(['day_cap' => true]));
         $line = app(SalaryPayoutSheet::class)->lines($sheet->fresh())->firstWhere('employee.id', $e->id);
         $this->assertSame('34.0', $line['paid_days']);       // capped at 27 days (31-day month) + 7 extra duties
