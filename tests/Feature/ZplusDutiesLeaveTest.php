@@ -295,6 +295,11 @@ class ZplusDutiesLeaveTest extends TestCase
         $this->assertSame(50000, $lines[$e->id]['admin']);
         $this->assertSame($lines[$cash->id]['net'] - 50000, $lines[$e->id]['net']);   // same pay, ₹500 less net
         $this->assertSame(0, $lines[$cash->id]['admin']);
+        // a month already marked paid keeps what was paid: no admin charges added afterwards
+        \App\Models\SalaryPaymentProject::query()->create(['agency_id' => $sheet->project->contract->agency_id, 'salary_payment_id' => \App\Models\SalaryPayment::query()->create([
+            'agency_id' => $sheet->project->contract->agency_id, 'month' => '2026-10-01', 'paid_on' => '2026-11-05', 'mode' => 'neft'])->id,
+            'project_id' => $sheet->project_id, 'month' => '2026-10-01']);
+        $this->assertSame(0, app(SalaryPayoutSheet::class)->lines($sheet->fresh())->firstWhere('employee.id', $e->id)['admin']);
 
         // form: empty = 0
         $this->actingAs($this->admin)->get(route('employees.edit', $e))->assertSee('name="admin_charges"', false);

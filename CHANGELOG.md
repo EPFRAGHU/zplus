@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.115.1 (2026-12-20): Admin charges only on months not yet paid
+
+- Admin charges are taken only in months whose salary is not yet marked paid (Bank Letter → Salary payment). Months already paid keep the net that was paid, so old wage slips, bank letters and payout sheets do not change when admin charges are set later
+
 ## 2.115.0 (2026-12-20): Admin charges deduction; paid by bank or by hand shown everywhere
 
 - Employee form → EPF, ESIC and TDS box: new "Admin charges ₹ a month" (0 by default). When set, it is taken from the net salary each month (never more than the net) - on the salary payout sheet (own column), bank letter, NEFT / DCR files and wage slip ("Admin charges ₹…"). The bill is not changed. Held for owner approval like other pay changes. CHANGES NET PAY for staff where a value is entered

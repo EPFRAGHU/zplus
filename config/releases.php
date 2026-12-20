@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.115.1', 'date' => '2026-12-20 16:17', 'title' => 'Admin charges only on months not yet paid', 'type' => 'fix', 'notes' => [
+            'Admin charges are taken only in months whose salary is not yet marked paid (Bank Letter → Salary payment). Months already paid keep the net that was paid, so old wage slips, bank letters and payout sheets do not change when admin charges are set later',
+        ]],
         ['version' => '2.115.0', 'date' => '2026-12-20 15:10', 'title' => 'Admin charges deduction; paid by bank or by hand shown everywhere', 'type' => 'feature', 'notes' => [
             'Employee form → EPF, ESIC and TDS box: new "Admin charges ₹ a month" (0 by default). When set, it is taken from the net salary each month (never more than the net) - on the salary payout sheet (own column), bank letter, NEFT / DCR files and wage slip ("Admin charges ₹…"). The bill is not changed. Held for owner approval like other pay changes. CHANGES NET PAY for staff where a value is entered',
             'Paid by: Employees list (new column), Employee Management and the employee page show "Bank · SBI" / "Bank · NEFT" (from the bank details) or "By hand"',

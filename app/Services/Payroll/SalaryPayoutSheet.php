@@ -30,7 +30,7 @@ final class SalaryPayoutSheet
         // Z Plus work orders with a pay rule (ASI, CPWD, CRPF, OCC, TBPM …; owner, 9 Dec 2026): day cap, extra hours,
         // bonus, allowance and recovery. Without a rule nothing changes.
         if ($rule = $sheet->project->contract->wageRule) {
-            return self::relievers(app(ZplusPay::class)->lines($sheet, $rule));
+            return self::relievers(app(ZplusPay::class)->lines($sheet, $rule), $sheet);
         }
         $daily = $sheet->project->contract->isDaily();
         $days = $sheet->month->daysInMonth;
@@ -56,7 +56,7 @@ final class SalaryPayoutSheet
                 'ot_hours' => $line->otHours, 'ot_amount' => \App\Support\Money::toPaise(\App\Support\Exact::money($line->otAmount())),
                 'earned' => $earned, ...$this->deductions($earned, (bool) $employee->pf_applicable, (bool) $employee->esic_applicable, (bool) ($employee->tds_applicable ?? true), $ceiling),
             ];
-        }));
+        }), $sheet);
     }
 
     /**
@@ -64,7 +64,7 @@ final class SalaryPayoutSheet
      * worked-out amounts stay under reliever_earned / reliever_net; earned, deductions and net are 0, so totals, the bank
      * letter, NEFT / DCR files and statutory returns leave the reliever out.
      */
-    public static function relievers(Collection $lines): Collection
+    public static function relievers(Collection $lines, ?AttendanceSheet $sheet = null): Collection
     {
         return self::adminCharges($lines->map(function (array $l) {
             $l['reliever'] = (bool) ($l['employee']->is_reliever ?? false);
@@ -79,17 +79,20 @@ final class SalaryPayoutSheet
             }
 
             return $l;
-        }));
+        }), $sheet);
     }
 
     /**
      * Admin charges (owner, 21 Dec 2026): the employee's ₹ a month taken from the net salary (never more than the net);
-     * the bill is not changed. Key 'admin' in paise.
+     * the bill is not changed. Key 'admin' in paise. Months whose salary is already marked paid keep what was paid
+     * (no admin charges added afterwards).
      */
-    public static function adminCharges(Collection $lines): Collection
+    public static function adminCharges(Collection $lines, ?AttendanceSheet $sheet = null): Collection
     {
-        return $lines->map(function (array $l) {
-            $want = \App\Support\Money::toPaise(number_format((float) ($l['employee']->admin_charges ?? 0), 2, '.', ''));
+        $paid = $sheet && SalaryLock::isProjectPaid($sheet->project_id, $sheet->month);
+
+        return $lines->map(function (array $l) use ($paid) {
+            $want = $paid ? 0 : \App\Support\Money::toPaise(number_format((float) ($l['employee']->admin_charges ?? 0), 2, '.', ''));
             $l['admin'] = min($want, max((int) $l['net'], 0));
             $l['net'] -= $l['admin'];
 
