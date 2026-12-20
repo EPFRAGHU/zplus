@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.113.2 (2026-12-20): Code 1 without the drop-down arrow
+
+- Attendance: choosing code 1 (one duty) or T showed the drop-down arrow in the box; now 1 is green like P, T blue like holidays, and no code shows the arrow. Display only
+
 ## 2.113.1 (2026-12-20): OT boxes without arrows
 
 - Attendance: the small OT boxes under each day no longer show the up / down arrows (Firefox and other browsers); just type the hours. Display only

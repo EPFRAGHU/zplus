@@ -66,11 +66,11 @@ div.client-block{background:#f2f7ff!important;border-color:#dbe6fb!important;bor
 .bg-body-secondary{background:#eef2f9!important}
 
 /* Attendance grid */
-.att-grid select{width:3.4rem;padding:2px 4px;font-size:.72rem;border-radius:4px;text-align:center}
+.att-grid select{width:3.4rem;padding:2px 4px;font-size:.72rem;border-radius:4px;text-align:center}.att-grid select.form-select{background-image:none;padding-right:4px}
 .att-grid td,.att-grid th{padding:3px 2px!important;text-align:center}
 .att-grid td:first-child,.att-grid th:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;padding-left:10px!important;min-width:170px}
 .c-LEFT{background:#f8d7da;color:#842029}.att-left td:first-child{box-shadow:inset 4px 0 0 #dc3545}
-.c-P{background:#e3f4ea}.c-A,.c-L{background:#fde6e8}.c-CL,.c-EL,.c-HD{background:#fdf1dc}.c-H,.c-RH,.c-CH{background:#e4eefc}.c-SAT,.c-SUN{background:#f1f5f9;color:#64748b}.c-OFF{background:#eef0f3;color:#475569}.c-LV{background:#ede9fe;color:#5b21b6}.c-2,.c-3{background:#c9ecd6;font-weight:700}
+.c-P,.c-1{background:#e3f4ea}.c-T{background:#e4eefc}.c-A,.c-L{background:#fde6e8}.c-CL,.c-EL,.c-HD{background:#fdf1dc}.c-H,.c-RH,.c-CH{background:#e4eefc}.c-SAT,.c-SUN{background:#f1f5f9;color:#64748b}.c-OFF{background:#eef0f3;color:#475569}.c-LV{background:#ede9fe;color:#5b21b6}.c-2,.c-3{background:#c9ecd6;font-weight:700}
 
 /* Progress bar shared by lists (x-fill-progress) */
 .wo-prog{display:flex;align-items:center;gap:10px;min-width:160px}

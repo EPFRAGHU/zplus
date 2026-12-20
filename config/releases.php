@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.113.2', 'date' => '2026-12-20 14:51', 'title' => 'Code 1 without the drop-down arrow', 'type' => 'fix', 'notes' => [
+            'Attendance: choosing code 1 (one duty) or T showed the drop-down arrow in the box; now 1 is green like P, T blue like holidays, and no code shows the arrow. Display only',
+        ]],
         ['version' => '2.113.1', 'date' => '2026-12-20 14:46', 'title' => 'OT boxes without arrows', 'type' => 'fix', 'notes' => [
             'Attendance: the small OT boxes under each day no longer show the up / down arrows (Firefox and other browsers); just type the hours. Display only',
         ]],
