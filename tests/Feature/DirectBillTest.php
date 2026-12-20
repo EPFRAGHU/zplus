@@ -89,6 +89,20 @@ class DirectBillTest extends TestCase
         $this->assertSame(['2026-10-01', '2026-10-31'], [$bill->period_from->toDateString(), $bill->period_to->toDateString()]);
     }
 
+    /** Owner's ASI_BILL.xlsx (20 Dec 2026), ZP/26-27/141 for November 2026: 30-day month → 26 days, ₹17,788. */
+    public function test_asi_november_bill_matches_the_owners_workbook(): void
+    {
+        $sheet = $this->month('483', ['30.0'], 'asi', month: '2026-11-01');
+        $sheet->project->contract->wageRule->update(['bill_sc_incl_gst' => true]);
+        $bill = $this->bill($sheet);
+        // 483 × 26 = 12,558; EPF 12% 1,506.96 + EDLI 62.79 + admin 62.79; ESI 3.25% 408.135; sub-total 14,598.675;
+        // SC 3.85% = 562.049 ÷ 1.18 = 476.313; total 15,074.988; CGST + SGST 9% each; 17,788.486 → 17,788
+        $this->assertSame('12558.00', $bill->wages);
+        $this->assertSame('26', $bill->bill_rows['posts'][0]['days']);
+        $this->assertSame('476.31', $bill->service_charge);
+        $this->assertSame('17788.00', $bill->rounded_total);
+    }
+
     public function test_crpf_epf_on_days_times_500_bonus_and_period_28th_to_27th(): void
     {
         $sheet = $this->month('693', ['26.0', '10.0', '10.0'], 'crpf');
