@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.113.1', 'date' => '2026-12-20 14:46', 'title' => 'OT boxes without arrows', 'type' => 'fix', 'notes' => [
+            'Attendance: the small OT boxes under each day no longer show the up / down arrows (Firefox and other browsers); just type the hours. Display only',
+        ]],
         ['version' => '2.113.0', 'date' => '2026-12-20 14:32', 'title' => 'Overtime hours under each day in attendance', 'type' => 'feature', 'notes' => [
             'Attendance (Z Plus): a small "OT" box under each day\'s mark for security guard, sweeper / housekeeping and labourer (Unskilled) staff - type the overtime hours worked that day (0 to 24, halves allowed). The "OT hours" column at the end adds them up for the month as you type',
             'The month total is paid and billed as extra hours at the work order\'s overtime ₹ an hour (Pay rules), as before; the header says "Set ₹ per hour" while no rate is entered (hours kept, not paid until then), or "not paid" on work orders without Pay rules. Locked or paid months cannot be changed',

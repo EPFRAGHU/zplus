@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.113.1 (2026-12-20): OT boxes without arrows
+
+- Attendance: the small OT boxes under each day no longer show the up / down arrows (Firefox and other browsers); just type the hours. Display only
+
 ## 2.113.0 (2026-12-20): Overtime hours under each day in attendance
 
 - Attendance (Z Plus): a small "OT" box under each day's mark for security guard, sweeper / housekeeping and labourer (Unskilled) staff - type the overtime hours worked that day (0 to 24, halves allowed). The "OT hours" column at the end adds them up for the month as you type
