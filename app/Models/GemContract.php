@@ -11,14 +11,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
-#[Fillable(['agency_id', 'client_id', 'contract_type', 'bid_no', 'contract_no', 'contract_date', 'start_date', 'end_date', 'contract_value', 'billing_type', 'sac_code', 'service_charge_percent', 'service_charge_includes_gst', 'gst_percent', 'epf_percent', 'esic_percent', 'inter_state', 'status'])]
+#[Fillable(['agency_id', 'client_id', 'contract_type', 'bid_no', 'contract_no', 'contract_date', 'start_date', 'end_date', 'contract_value', 'billing_type', 'sac_code', 'service_charge_percent', 'service_charge_includes_gst', 'gst_percent', 'epf_percent', 'esic_percent', 'inter_state', 'status', 'ot_rate'])]
 class GemContract extends Model
 {
     use LogsActivity, ScopedToAgency;
 
     protected function casts(): array
     {
-        return ['contract_date' => 'date', 'start_date' => 'date', 'end_date' => 'date', 'contract_value' => 'decimal:2', 'inter_state' => 'boolean', 'service_charge_includes_gst' => 'boolean'];
+        return ['contract_date' => 'date', 'start_date' => 'date', 'end_date' => 'date', 'contract_value' => 'decimal:2', 'ot_rate' => 'decimal:2', 'inter_state' => 'boolean', 'service_charge_includes_gst' => 'boolean'];
     }
 
     public function agency(): BelongsTo

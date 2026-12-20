@@ -240,4 +240,47 @@ class ZplusDutiesLeaveTest extends TestCase
         $this->actingAs($this->admin)->delete(route('employees.destroy', $e))->assertSessionHasErrors('delete')->assertSessionHas('delete_fix');
         $this->assertArrayHasKey('Set Inactive instead', session('delete_fix'));
     }
+
+    /** BJB College style (owner, 21 Dec 2026): overtime on a sub-bill work order - ₹ an hour on the work order or post, paid and billed with wages. */
+    public function test_overtime_on_a_sub_bill_work_order_is_paid_and_billed_with_the_wages(): void
+    {
+        $contract = AgencyContext::unscoped(fn () => \App\Models\GemContract::query()->where('contract_no', 'GEMC-511687731718030')->firstOrFail());
+        $mph = $contract->projects()->where('code', 'MPH')->first();
+        $guardPost = $mph->posts()->create(['designation' => 'Security Guard and Sweeper', 'sanctioned_qty' => 1, 'rate' => '15000']);
+        $g = Employee::query()->create(['name' => 'BJB Guard (sample)', 'emp_code' => Employee::nextCode(), 'agency_id' => $contract->agency_id, 'client_id' => $contract->client_id,
+            'post_id' => $guardPost->id, 'joining_date' => '2026-10-01', 'status' => 'active', 'pf_applicable' => true, 'esic_applicable' => true]);
+        $this->actingAs($this->admin)->put(route('contracts.update', $contract), array_merge($contract->only(['agency_id', 'client_id', 'contract_type', 'bid_no', 'contract_no', 'billing_type',
+            'service_charge_percent', 'gst_percent', 'epf_percent', 'esic_percent', 'status']), ['contract_date' => '2026-10-01', 'ot_rate' => '60', 'service_charge_includes_gst' => '1']))->assertSessionHasNoErrors();
+        $this->assertSame('60.00', (string) $contract->fresh()->ot_rate);
+
+        $service = app(AttendanceService::class);
+        $sheet = $service->open($mph, CarbonImmutable::parse('2026-10-01'));
+        $entry = $sheet->entries->firstWhere('employee_id', $g->id);
+        $this->actingAs($this->admin)->get(route('attendance.show', $sheet))->assertOk()->assertSee('₹60/h');
+        $codes = $sheet->entries->mapWithKeys(fn ($en) => [$en->id => array_fill(1, 31, 'P')])->all();
+        $this->actingAs($this->admin)->put(route('attendance.update', $sheet), ['codes' => $codes, 'oth' => [$entry->id => [2 => '4', 9 => '6']]])->assertSessionHasNoErrors();
+        $service->lock($sheet->fresh(), $this->admin, null);
+        $bill = app(InvoiceGenerator::class)->generate($sheet->fresh(), $this->admin);
+
+        $line = $bill->lines()->where('employee_id', $g->id)->first();
+        $this->assertSame(['15600.00', '10.00', '60.00'], [(string) $line->amount, (string) $line->ot_hours, (string) $line->ot_rate]);   // 15,000 + 10 h × ₹60
+        $this->assertSame('2028.00', (string) $line->epf);   // 13% EPF on 15,600 (under the ceiling)
+        $this->actingAs($this->admin)->get(route('invoices.show', $bill))->assertSee('incl. OT 10 h × ₹60');
+
+        // the tax invoice rebuilds the same total, overtime as its own row
+        $t = \App\Services\Billing\TaxInvoiceBuilder::totals(new \Illuminate\Database\Eloquent\Collection([$bill->fresh()]), $contract->fresh());
+        $this->assertSame((string) $bill->fresh()->wages, $t->wages);
+        $rows = \App\Services\Billing\TaxInvoiceBuilder::particulars($t, '13')['rows'];
+        $ot = collect($rows)->firstWhere('ot', true);
+        $this->assertSame(['10 hours', '60.00', '600.00'], [$ot['days'], $ot['perDay'], $ot['amount']]);
+
+        // and the salary sheet pays it
+        $pay = app(SalaryPayoutSheet::class)->lines($sheet->fresh())->firstWhere('employee.id', $g->id);
+        $this->assertSame(15600 * 100, $pay['earned']);
+        $this->assertSame(600 * 100, $pay['ot_amount']);
+
+        // a post's own rate wins over the work order's
+        $guardPost->update(['ot_rate' => '75']);
+        $this->assertSame('75.00', $guardPost->fresh()->otRate());
+    }
 }

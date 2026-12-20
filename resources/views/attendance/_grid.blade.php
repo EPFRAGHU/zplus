@@ -3,6 +3,8 @@
 @php($zplus = (bool) $sheet->project?->contract?->agency?->isZplus())
 @php($otRule = $zplus && ! auth()->user()->isPi() ? $sheet->project?->contract?->wageRule : null)
 @php($otRate = $otRule && ($otRule->extra_hour_rate !== null || $otRule->extra_hour_mode === 'double'))
+@php($woOt = ! $otRule ? $sheet->project?->contract?->ot_rate : null)
+@php($postOt = ! $otRule && $sheet->entries->contains(fn ($en) => $en->employee?->post?->ot_rate !== null))
 @php($otOn = $zplus && ! auth()->user()->isPi() && $sheet->entries->contains(fn ($en) => $en->employee?->post?->allowsOvertime()))
 @php($legend = \App\Services\Attendance\AttendanceCodes::choices($zplus, 3) + ($zplus ? ['LV' => $codes['LV']] : []))
 <form method="post" action="{{ $action }}">
@@ -15,7 +17,7 @@
         @for($d = 1; $d <= $days; $d++)<th>{{ $d }}<div class="fw-normal text-secondary">{{ substr($sheet->month->setDay($d)->format('D'), 0, 2) }}</div></th>@endfor
         <th class="num">{{ $zplus ? 'Paid days / duties' : 'Paid days' }}</th>
         @if($zplus)<th class="num" title="Duties worked this month: P and 1 = one duty, 2 = two, 3 = three, HD = half">Duties</th>@endif
-        @if($otOn)<th class="num">OT hours<div class="fw-normal text-secondary">@if($otRate){{ $otRule->extra_hour_mode === 'double' ? 'double rate' : '₹'.rtrim(rtrim((string) $otRule->extra_hour_rate, '0'), '.').'/h' }}@elseif($otRule)<a href="{{ route('contracts.pay-rule', $sheet->project->contract) }}" title="Enter the overtime ₹ an hour on this work order's Pay rules; until then the hours are recorded but not paid">Set ₹ per hour</a>@else<span title="This work order has no Pay rules: the hours are recorded, not paid">not paid</span>@endif</div></th>@endif</tr></thead>
+        @if($otOn)<th class="num">OT hours<div class="fw-normal text-secondary">@if($otRate){{ $otRule->extra_hour_mode === 'double' ? 'double rate' : '₹'.rtrim(rtrim((string) $otRule->extra_hour_rate, '0'), '.').'/h' }}@elseif($otRule)<a href="{{ route('contracts.pay-rule', $sheet->project->contract) }}" title="Enter the overtime ₹ an hour on this work order's Pay rules; until then the hours are recorded but not paid">Set ₹ per hour</a>@elseif($woOt)₹{{ rtrim(rtrim((string) $woOt, '0'), '.') }}/h@elseif($postOt)post rates@else<a href="{{ route('contracts.edit', $sheet->project->contract) }}#f-ot_rate" title="Enter the overtime ₹ an hour on the work order (Edit work order → Billing rules); until then the hours are recorded but not paid">Set ₹ per hour</a>@endif</div></th>@endif</tr></thead>
       <tbody>
       @forelse($sheet->entries->sortBy('employee.name') as $entry)
         @php($exit = $entry->employee->exitIn($sheet->month))

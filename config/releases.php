@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.114.0', 'date' => '2026-12-20 15:05', 'title' => 'Overtime on sub-bill work orders (BJB College)', 'type' => 'feature', 'notes' => [
+            'Work orders billed as sub-bills (e.g. BJB College) can now pay and bill overtime: Edit work order → Billing rules → "Overtime ₹ an hour"; a post may have its own "OT ₹ an hour" on the work order page (the post\'s rate wins). Z Plus security guard / sweeper / labour staff only',
+            'Each person\'s OT hours (typed under each day in attendance) × the rate are added to their wages: on the sub-bill (amount shows "incl. OT 10 h × 60"), with EPF, ESIC and service charge on it (owner, 21 Dec 2026: paid and billed, option A), on the tax invoice as a separate "Overtime" row, and on the salary sheet / bank letter. CHANGES AMOUNTS once a rate and hours are entered; bills already made keep their figures until recalculated',
+            'Attendance OT header now shows the work order\'s ₹/h, "post rates", or a "Set ₹ per hour" link to Edit work order',
+            'Database: gem_contracts.ot_rate, posts.ot_rate, invoice_lines.ot_hours / ot_rate - additive, empty for everything existing',
+        ]],
         ['version' => '2.113.2', 'date' => '2026-12-20 14:51', 'title' => 'Code 1 without the drop-down arrow', 'type' => 'fix', 'notes' => [
             'Attendance: choosing code 1 (one duty) or T showed the drop-down arrow in the box; now 1 is green like P, T blue like holidays, and no code shows the arrow. Display only',
         ]],

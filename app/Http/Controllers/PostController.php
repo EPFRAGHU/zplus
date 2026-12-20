@@ -199,8 +199,9 @@ class PostController extends Controller
             'max_duties' => ['nullable', 'integer', 'min:1', 'max:3'],
             'place' => ['nullable', 'string', 'max:200'],
             'bill_note' => ['nullable', 'string', 'max:200'],
+            'ot_rate' => ['nullable', 'numeric', 'min:0', 'max:100000', 'decimal:0,2'],
         ]);
-        foreach (['place', 'bill_note'] as $k) {
+        foreach (['place', 'bill_note', 'ot_rate'] as $k) {
             if (! $request->has($k)) {
                 unset($data[$k]);   // shown for Z Plus only
             }

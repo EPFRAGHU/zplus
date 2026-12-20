@@ -9,14 +9,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['project_id', 'designation', 'sanctioned_qty', 'shifts_per_day', 'rate', 'man_day_rate', 'max_duties', 'place', 'bill_note'])]
+#[Fillable(['project_id', 'designation', 'sanctioned_qty', 'shifts_per_day', 'rate', 'man_day_rate', 'max_duties', 'place', 'bill_note', 'ot_rate'])]
 class Post extends Model
 {
     use LogsActivity, ScopedToAgency;
 
     protected function casts(): array
     {
-        return ['rate' => 'decimal:2', 'shifts_per_day' => 'integer', 'man_day_rate' => 'boolean', 'max_duties' => 'integer'];
+        return ['rate' => 'decimal:2', 'shifts_per_day' => 'integer', 'man_day_rate' => 'boolean', 'max_duties' => 'integer', 'ot_rate' => 'decimal:2'];
     }
 
     public function project(): BelongsTo
@@ -115,6 +115,14 @@ class Post extends Model
         $own = (int) ($this->max_duties ?? 1);
 
         return $own > 1 ? $own : self::suggestedDuties((string) $this->designation);
+    }
+
+    /** Overtime ₹ an hour on a sub-bill work order: the post's own rate, else the work order's (owner, 21 Dec 2026). */
+    public function otRate(): ?string
+    {
+        $rate = $this->ot_rate ?? $this->project?->contract?->ot_rate;
+
+        return $rate !== null && (float) $rate > 0 ? (string) $rate : null;
     }
 
     /** Overtime hours may be entered for the post (owner, 21 Dec 2026): security guard, sweeper / housekeeping, labourer. */

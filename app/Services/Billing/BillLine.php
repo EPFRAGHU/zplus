@@ -14,6 +14,26 @@ final class BillLine
     /** EPF wage ceiling for this line when it differs from the calculator's (a stored bill's own ceiling). */
     public ?\Brick\Math\BigRational $epfCeiling = null;
 
+    /** Overtime of this person (owner, 21 Dec 2026): hours × ₹ an hour, added to the wages (EPF, ESIC, service charge on it). */
+    public string $otHours = '0';
+
+    public string $otRate = '0';
+
+    public function withOvertime(?string $hours, ?string $rate): self
+    {
+        if ((float) $hours > 0 && (float) $rate > 0) {
+            $this->otHours = (string) $hours;
+            $this->otRate = (string) $rate;
+        }
+
+        return $this;
+    }
+
+    public function otAmount(): \Brick\Math\BigRational
+    {
+        return \App\Support\Exact::of($this->otHours)->multipliedBy($this->otRate);
+    }
+
     private function __construct(
         public readonly string $label,
         public readonly string $rate,

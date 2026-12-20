@@ -56,6 +56,7 @@ final class GemBillCalculator
             $amount = $line->rateType === 'monthly'
                 ? Exact::mulDiv(Exact::of($line->rate), $line->paidDays, $line->daysInMonth)
                 : Exact::of($line->rate)->multipliedBy($line->paidDays);
+            $amount = $amount->plus($line->otAmount());   // overtime with the wages (owner, 21 Dec 2026)
             if ($this->roundEachPerson) {
                 $amount = Exact::of(Exact::rupees($amount));   // salary payout sheet: whole rupees per person
             }

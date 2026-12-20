@@ -57,7 +57,7 @@
         <td class="c" style="vertical-align:bottom">{{ rtrim(rtrim((string) $l->paid_days, '0'), '.') }}</td>
         <td class="c" style="vertical-align:bottom">{{ $rs($perDay) }}</td>
         <td class="c" style="vertical-align:bottom">{{ rtrim(rtrim(number_format((float) $l->rate, 2, '.', ''), '0'), '.') }}{{ $l->rate_type === 'daily' ? '/man-day' : '' }}</td>
-        <td class="r" style="vertical-align:bottom">{{ $rs($l->amount) }}</td></tr>
+        <td class="r" style="vertical-align:bottom">{{ $rs($l->amount) }}@if((float) $l->ot_hours > 0)<br><span style="font-size:{{ max(6, 8 - $d) }}px">incl. OT {{ rtrim(rtrim((string) $l->ot_hours, '0'), '.') }} h × {{ rtrim(rtrim((string) $l->ot_rate, '0'), '.') }}</span>@endif</td></tr>
     @endforeach
     <tr><td class="c">add</td><td class="b i">Total Monthly Wages</td><td class="c">{{ $invoice->lines->count() }}</td><td class="c">{{ rtrim(rtrim(number_format($days, 1, '.', ''), '0'), '.') }}</td><td></td><td></td><td class="r b i">{{ $rs($invoice->wages) }}</td></tr>
     @if((float) $invoice->epf > 0)

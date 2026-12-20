@@ -153,6 +153,7 @@ final class TaxInvoiceBuilder
                 $lines[] = $line = $l->rate_type === 'daily'
                     ? BillLine::daily($l->designation, (string) $l->rate, $paid, ['bill' => $b, 'line' => $l], (float) $l->epf > 0, (float) $l->esic > 0)
                     : BillLine::monthly($l->designation, (string) $l->rate, (int) $l->days_in_month, $paid, ['bill' => $b, 'line' => $l], (float) $l->epf > 0, (float) $l->esic > 0);
+                $line->withOvertime($l->ot_hours !== null ? (string) $l->ot_hours : null, $l->ot_rate !== null ? (string) $l->ot_rate : null);
                 $line->epfCeiling = $ceiling;
             }
         }
@@ -176,6 +177,7 @@ final class TaxInvoiceBuilder
     public static function particulars(BillTotals $t, string $epfPercent): array
     {
         $groups = [];
+        $otGroups = [];
         $epf12 = $edli = $admin = \App\Support\Exact::zero();
         foreach ($t->lines as $line) {
             $bill = $line->ref['bill'];
@@ -188,7 +190,17 @@ final class TaxInvoiceBuilder
             $groups[$key]['spans'][] = self::workedSpan($line->ref['line'], $bill->month);
             $groups[$key]['projects'][$bill->project->code] = true;
             $groups[$key]['days'] = $groups[$key]['days']->plus($line->paidDays);
-            $groups[$key]['amount'] = $groups[$key]['amount']->plus($line->exact);
+            $ot = $line->otAmount();
+            $groups[$key]['amount'] = $groups[$key]['amount']->plus($line->exact->minus($ot));   // overtime: its own row below
+            if ($ot->isPositive()) {
+                $okey = 'OT|'.$key.'|'.$line->otRate;
+                $otGroups[$okey] ??= ['designation' => 'Overtime – '.$line->label.' @ ₹'.rtrim(rtrim($line->otRate, '0'), '.').' an hour', 'projects' => [], 'persons' => 0,
+                    'hours' => \App\Support\Exact::zero(), 'rate' => $line->otRate, 'amount' => \App\Support\Exact::zero()];
+                $otGroups[$okey]['persons']++;
+                $otGroups[$okey]['projects'][$bill->project->code] = true;
+                $otGroups[$okey]['hours'] = $otGroups[$okey]['hours']->plus($line->otHours);
+                $otGroups[$okey]['amount'] = $otGroups[$okey]['amount']->plus($ot);
+            }
             if ($line->epf) {
                 $ceiling = $line->epfCeiling ?? \App\Support\Exact::of((string) \App\Support\Statutory::EPF_WAGE_CEILING);
                 $base = $line->exact->compareTo($ceiling) > 0 ? $ceiling : $line->exact;
@@ -202,10 +214,17 @@ final class TaxInvoiceBuilder
         $rows = array_values(array_map(fn ($g) => ['designation' => $g['designation'], 'project' => implode(', ', array_keys($g['projects'])),
             'manpower' => min($g['manpower'], self::places($g['spans'])), 'persons' => $g['manpower'],
             'days' => $days($g['days']), 'perDay' => \App\Support\Exact::money($g['perDay']), 'amount' => \App\Support\Exact::money($g['amount'])], $groups));
+        $manpower = array_sum(array_column($rows, 'manpower'));
+        // Overtime rows (owner, 21 Dec 2026): hours in the days column, ₹ an hour as the rate; not counted as manpower or days.
+        foreach ($otGroups as $g) {
+            $rows[] = ['designation' => $g['designation'], 'project' => implode(', ', array_keys($g['projects'])), 'manpower' => $g['persons'], 'persons' => $g['persons'],
+                'days' => rtrim(rtrim((string) $g['hours']->toScale(2, \Brick\Math\RoundingMode::HalfUp), '0'), '.').' hours', 'perDay' => \App\Support\Exact::money(\App\Support\Exact::of($g['rate'])),
+                'amount' => \App\Support\Exact::money($g['amount']), 'ot' => true];
+        }
 
         return [
             'rows' => $rows,
-            'manpower' => array_sum(array_column($rows, 'manpower')),
+            'manpower' => $manpower,
             'days' => $days(array_reduce($groups, fn ($c, $g) => $c->plus($g['days']), \App\Support\Exact::zero())),
             'epfSplit' => (float) $epfPercent === 13.0
                 ? ['epf' => \App\Support\Exact::money($epf12), 'edli' => \App\Support\Exact::money($edli), 'admin' => \App\Support\Exact::money($admin)] : null,

@@ -322,6 +322,7 @@ class GemContractController extends Controller
             'gst_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,4'],
             'epf_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,4'],
             'esic_percent' => ['required', 'numeric', 'between:0,100', 'decimal:0,4'],
+            'ot_rate' => ['nullable', 'numeric', 'min:0', 'max:100000', 'decimal:0,2'],   // owner, 21 Dec 2026
             'status' => ['required', Rule::in(['active', 'closed'])],
         ], [
             'agency_id.required' => 'Choose the agency that raises bills on this contract.',

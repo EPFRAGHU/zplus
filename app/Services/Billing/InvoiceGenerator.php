@@ -110,7 +110,7 @@ final class InvoiceGenerator
     /** @return array{0: \App\Models\Project, 1: \App\Models\GemContract, 2: BillTotals} */
     private function compute(AttendanceSheet $sheet): array
     {
-        $sheet->loadMissing('entries.employee.post', 'project.contract.client', 'project.contract.agency');
+        $sheet->loadMissing('entries.employee.post.project.contract', 'project.contract.client', 'project.contract.agency');
         $project = $sheet->project;
         $contract = $project->contract;
         $daysInMonth = $sheet->month->daysInMonth;
@@ -123,13 +123,22 @@ final class InvoiceGenerator
             }
             $paid = number_format((float) $entry->paid_days, 1, '.', '');
             // Day rate for the whole work order, or for a post billed per man-day (owner, 2 Dec 2026).
-            $lines[] = $contract->isDaily() || $e->post?->man_day_rate
+            $lines[] = ($contract->isDaily() || $e->post?->man_day_rate
                 ? BillLine::daily($e->name, $e->rate(), $paid, $entry, (bool) $e->pf_applicable, (bool) $e->esic_applicable)
-                : BillLine::monthly($e->name, $e->rate(), $daysInMonth, $paid, $entry, (bool) $e->pf_applicable, (bool) $e->esic_applicable);
+                : BillLine::monthly($e->name, $e->rate(), $daysInMonth, $paid, $entry, (bool) $e->pf_applicable, (bool) $e->esic_applicable))
+                ->withOvertime(self::otHours($entry), $e->post?->otRate());   // overtime hours × ₹ an hour (owner, 21 Dec 2026)
         }
         $calc = $contract->calculator(\App\Support\Statutory::epfCeiling($sheet->month));
 
         return [$project, $contract, $contract->isDaily() ? $calc->daily($lines) : $calc->monthly($lines)];
+    }
+
+    /** Overtime hours of the month typed under each day (Z Plus guard / sweeper / labour only). */
+    public static function otHours(\App\Models\AttendanceEntry $entry): ?string
+    {
+        $total = $entry->employee?->post?->allowsOvertime() ? $entry->otTotal() : 0;
+
+        return $total > 0 ? number_format($total, 2, '.', '') : null;
     }
 
     private function figures(AttendanceSheet $sheet, $contract, BillTotals $totals): array
@@ -176,6 +185,8 @@ final class InvoiceGenerator
                 'amount' => $line->amount,
                 'epf' => $line->epfAmount,
                 'esic' => $line->esicAmount,
+                'ot_hours' => (float) $line->otHours > 0 ? $line->otHours : null,
+                'ot_rate' => (float) $line->otHours > 0 ? $line->otRate : null,
             ]);
         }
     }
