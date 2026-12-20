@@ -14,10 +14,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable(['agency_id', 'gem_contract_id', 'day_cap', 'epf_base', 'epf_per_day', 'extra_hour_rate', 'extra_hours_max', 'bonus_per_day', 'note', 'updated_by',
     'epf_fixed', 'extra_hour_mode', 'pay_paise', 'tds', 'bill_sc_percent', 'bill_sc_base', 'bill_sc_incl_gst', 'bill_cpoh_percent', 'bill_epf', 'bill_esi',
-    'bill_esi_fixed', 'bill_extras_after_sc', 'bill_calendar_days', 'bill_period_start', 'bill_ref', 'bill_sc_on_epf', 'bill_sc_on_esi', 'bill_sc_on_bonus'])]
+    'bill_esi_fixed', 'bill_extras_after_sc', 'bill_calendar_days', 'bill_period_start', 'bill_ref', 'bill_sc_on_epf', 'bill_sc_on_esi', 'bill_sc_on_bonus', 'bill_layout', 'bill_intro', 'bill_sign_note'])]
 class WageRule extends Model
 {
     use LogsActivity, ScopedToAgency;
+
+    /** How the bill paper is laid out (owner, 20 Dec 2026). Figures are the same in every layout. */
+    public const LAYOUTS = [
+        'standard' => 'Standard tax invoice',
+        'asi' => 'ASI sheet (HSN, Sub-Divn, service charge in two lines)',
+        'tbpm' => 'TBPM letter-head "BILL" (description paragraph, rate per day and per month)',
+        'hostel' => 'Place-wise rows (Khurda hostels: hostel name above the post)',
+    ];
 
     protected function casts(): array
     {

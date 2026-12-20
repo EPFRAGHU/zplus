@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['project_id', 'designation', 'sanctioned_qty', 'shifts_per_day', 'rate', 'man_day_rate', 'max_duties'])]
+#[Fillable(['project_id', 'designation', 'sanctioned_qty', 'shifts_per_day', 'rate', 'man_day_rate', 'max_duties', 'place', 'bill_note'])]
 class Post extends Model
 {
     use LogsActivity, ScopedToAgency;

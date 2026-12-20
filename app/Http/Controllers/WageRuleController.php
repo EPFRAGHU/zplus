@@ -21,11 +21,11 @@ class WageRuleController extends Controller
 {
     /** Ready-made settings from the owner's own sheets (Oct 2026), filled into the form by the buttons; nothing is saved until Save. */
     public const PRESETS = [
-        'asi' => ['label' => 'ASI', 'day_cap' => true, 'epf_base' => 'wages', 'extra_hour_mode' => 'double',
+        'asi' => ['label' => 'ASI', 'bill_layout' => 'asi', 'day_cap' => true, 'epf_base' => 'wages', 'extra_hour_mode' => 'double',
             'bill_epf' => 'split', 'bill_esi' => 'percent', 'bill_sc_percent' => '3.85', 'bill_sc_base' => 'subtotal', 'bill_sc_incl_gst' => true],
-        'tbpm_labour' => ['label' => 'TBPM Labour', 'day_cap' => true, 'epf_base' => 'wages', 'bill_calendar_days' => true,
+        'tbpm_labour' => ['label' => 'TBPM Labour', 'bill_layout' => 'tbpm', 'day_cap' => true, 'epf_base' => 'wages', 'bill_calendar_days' => true,
             'bill_epf' => 'p13', 'bill_esi' => 'percent', 'bill_sc_percent' => '3.85', 'bill_sc_base' => 'wages', 'bill_sc_incl_gst' => false],
-        'tbpm_sg' => ['label' => 'TBPM Security / Sweeper', 'day_cap' => true, 'epf_base' => 'wages', 'bill_calendar_days' => true,
+        'tbpm_sg' => ['label' => 'TBPM Security / Sweeper', 'bill_layout' => 'tbpm', 'day_cap' => true, 'epf_base' => 'wages', 'bill_calendar_days' => true,
             'bill_epf' => 'p13', 'bill_esi' => 'percent', 'bill_sc_percent' => '3.85', 'bill_sc_base' => 'statutory', 'bill_sc_incl_gst' => false],
         'cpwd_bbsr' => ['label' => 'CPWD BBSR', 'day_cap' => true, 'epf_base' => 'fixed', 'epf_fixed' => '15000', 'extra_hour_rate' => '114.75', 'extra_hours_max' => 50,
             'bill_epf' => 'none', 'bill_esi' => 'none', 'bill_sc_percent' => '3.26', 'bill_sc_base' => 'subtotal', 'bill_sc_incl_gst' => false, 'bill_cpoh_percent' => '7.5', 'bill_ref' => 'ZP/CPWD/BBSR/{n}'],
@@ -73,6 +73,9 @@ class WageRuleController extends Controller
             'tds' => ['nullable', 'boolean'],
             'note' => ['nullable', 'string', 'max:255'],
             'bill_sc_percent' => ['required', 'numeric', 'min:0', 'max:50'],
+            'bill_layout' => ['nullable', 'in:'.implode(',', array_keys(WageRule::LAYOUTS))],
+            'bill_intro' => ['nullable', 'string', 'max:2000'],
+            'bill_sign_note' => ['nullable', 'string', 'max:200'],
             'bill_sc_base' => ['nullable', 'in:wages,statutory,subtotal,custom'],
             'sc_on_epf' => ['nullable', 'boolean'], 'sc_on_esi' => ['nullable', 'boolean'], 'sc_on_bonus' => ['nullable', 'boolean'],
             'bill_sc_incl_gst' => ['nullable', 'boolean'],
@@ -108,6 +111,8 @@ class WageRuleController extends Controller
                 'bonus_per_day' => $money($data['bonus_per_day'] ?? null), 'note' => $data['note'] ?? null, 'updated_by' => $request->user()->id,
                 'pay_paise' => $request->boolean('pay_paise'), 'tds' => $request->boolean('tds'),
                 'bill_sc_percent' => number_format((float) $data['bill_sc_percent'], 3, '.', ''), 'bill_sc_base' => $data['bill_sc_base'], 'bill_sc_incl_gst' => $request->boolean('bill_sc_incl_gst'),
+                'bill_layout' => $data['bill_layout'] ?? 'standard', 'bill_intro' => trim((string) ($data['bill_intro'] ?? '')) ?: null,
+                'bill_sign_note' => trim((string) ($data['bill_sign_note'] ?? '')) ?: null,
                 'bill_sc_on_epf' => $request->boolean('sc_on_epf'), 'bill_sc_on_esi' => $request->boolean('sc_on_esi'), 'bill_sc_on_bonus' => $request->boolean('sc_on_bonus'),
                 'bill_cpoh_percent' => ($data['bill_cpoh_percent'] ?? null) === null || (float) $data['bill_cpoh_percent'] == 0 ? null : number_format((float) $data['bill_cpoh_percent'], 3, '.', ''),
                 'bill_epf' => $data['bill_epf'], 'bill_esi' => $data['bill_esi'], 'bill_esi_fixed' => $data['bill_esi'] === 'fixed' ? $money($data['bill_esi_fixed'] ?? null) : null,

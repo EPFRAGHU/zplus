@@ -63,6 +63,12 @@
         <div class="col-md-4"><div class="form-check form-switch mt-4"><input type="hidden" name="bill_extras_after_sc" value="0"><input class="form-check-input" type="checkbox" role="switch" name="bill_extras_after_sc" value="1" id="bill_extras_after_sc" @checked($v('bill_extras_after_sc', false))><label class="form-check-label" for="bill_extras_after_sc">Bonus and allowance added after the service charge (OCC)</label></div></div>
         <div class="col-md-4"><div class="form-check form-switch mt-2"><input type="hidden" name="bill_calendar_days" value="0"><input class="form-check-input" type="checkbox" role="switch" name="bill_calendar_days" value="1" id="bill_calendar_days" @checked($v('bill_calendar_days', false))><label class="form-check-label" for="bill_calendar_days">Bill every day of the month for the sanctioned posts (TBPM)</label></div></div>
         <div class="col-md-4"><label class="form-label">Bill period starts on day</label><input name="bill_period_start" id="bill_period_start" class="form-control" inputmode="numeric" value="{{ $v('bill_period_start') }}" placeholder="empty = 1st to last day; CRPF 28"><div class="form-text">28 = from the 28th of last month to the 27th. Each bill's dates can still be changed.</div></div>
+        <div class="col-md-6"><label class="form-label">Bill layout (how the paper looks)</label><select name="bill_layout" id="bill_layout" class="form-select">
+          @foreach(\App\Models\WageRule::LAYOUTS as $k => $l)<option value="{{ $k }}" @selected($v('bill_layout', 'standard') === $k)>{{ $l }}</option>@endforeach</select>
+          <div class="form-text">Only the printed paper (PDF / Word) changes; the figures are the same. Khurda: give each hostel post its "Place / hostel" on the work order page.</div></div>
+        <div class="col-md-6"><label class="form-label">Line under the signature</label><input name="bill_sign_note" id="bill_sign_note" class="form-control" maxlength="200" value="{{ $v('bill_sign_note') }}" placeholder="Mob: 9337185573 / 94370-71819"></div>
+        <div class="col-12"><label class="form-label">Description paragraph above the rows (TBPM)</label><textarea name="bill_intro" id="bill_intro" rows="3" class="form-control" maxlength="2000" placeholder="Professional Charges for security Personnel deployed at TBP&amp;M, Bhubaneswar for the month of {period} vide your office work order No- 4754/TBPM dated 31/05/2023 &amp; 5892/TBPM dated 21.08.2025 &amp; 8894/TBPM dated 01.09.2026 under your kind control.">{{ $v('bill_intro') }}</textarea>
+          <div class="form-text">{period} is replaced by the bill's dates, e.g. "1st Nov 2026 To 30th Nov 2026". Leave empty for none.</div></div>
         <div class="col-md-4"><label class="form-label">Reference no.</label><input name="bill_ref" id="bill_ref" class="form-control mono" maxlength="60" value="{{ $v('bill_ref') }}" placeholder="ZP/OCC/{n}"><div class="form-text">{n} = the bill's serial (ZP/26-27/<b>120</b> → ZP/OCC/120). Empty = no reference.</div></div>
       </div></div>
       </fieldset>
@@ -82,6 +88,7 @@
       f.querySelector('#bill_epf').value = p.bill_epf || 'split';
       f.querySelector('#bill_esi').value = p.bill_esi || 'percent';
       f.querySelector('#bill_sc_base').value = p.bill_sc_base || 'subtotal';
+      f.querySelector('#bill_layout').value = p.bill_layout || 'standard';
       const sw = {wages: [0, 0, 0], statutory: [1, 1, 0], subtotal: [1, 1, 1]}[p.bill_sc_base || 'subtotal'] || [1, 1, 1];
       ['sc_on_epf', 'sc_on_esi', 'sc_on_bonus'].forEach((id, i) => { f.querySelector('#' + id).checked = !!sw[i]; });
       ['bill_sc_incl_gst', 'bill_extras_after_sc', 'bill_calendar_days'].forEach(k => f.querySelector('#' + k).checked = !!p[k]);

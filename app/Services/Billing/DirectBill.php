@@ -152,7 +152,8 @@ final class DirectBill
                 $esiBase = $esiBase->plus($amount)->plus($extra);
             }
             $key = ($e->post_id ?? 0).'|'.$e->rate();
-            $posts[$key] ??= ['designation' => $e->post?->designation ?? 'Manpower', 'rate' => $e->rate(), 'daily' => $l['daily'], 'qty' => 0, 'days' => Exact::zero(), 'amount' => Exact::zero()];
+            $posts[$key] ??= ['designation' => $e->post?->designation ?? 'Manpower', 'rate' => $e->rate(), 'daily' => $l['daily'], 'qty' => 0, 'days' => Exact::zero(), 'amount' => Exact::zero(),
+                'place' => $e->post?->place, 'note' => $e->post?->bill_note];
             if ($days->isPositive()) {
                 $posts[$key]['qty']++;
             }
@@ -173,20 +174,22 @@ final class DirectBill
                 $rate = Exact::of((string) $post->rate);
                 $daily = $contract->isDaily() || $post->man_day_rate;
                 $amount = $daily ? $rate->multipliedBy($qty * $dim) : $rate->multipliedBy($qty);
-                $posts[] = ['designation' => $post->designation, 'rate' => (string) $post->rate, 'daily' => $daily, 'qty' => $qty, 'days' => Exact::of($qty * $dim), 'amount' => $amount];
+                $posts[] = ['designation' => $post->designation, 'rate' => (string) $post->rate, 'daily' => $daily, 'qty' => $qty, 'days' => Exact::of($qty * $dim), 'amount' => $amount,
+                    'place' => $post->place, 'note' => $post->bill_note];
                 $W = $W->plus($amount);
             }
             $epfBase = $esiBase = $W;
         }
 
         $rows = [];
-        $add = function (string $label, BigRational $amount, string $basis = '', string $kind = 'line') use (&$rows) {
-            $rows[] = ['label' => $label, 'basis' => $basis, 'amount' => Exact::money($amount), 'kind' => $kind];
+        // 'code' names each line for the bill layouts (ASI sheet, TBPM letter-head; owner 20 Dec 2026); bills made earlier have none.
+        $add = function (string $label, BigRational $amount, string $basis = '', string $kind = 'line', ?string $code = null, array $more = []) use (&$rows) {
+            $rows[] = ['label' => $label, 'basis' => $basis, 'amount' => Exact::money($amount), 'kind' => $kind, 'code' => $code] + $more;
         };
         $rs = fn (BigRational $v) => '₹'.number_format((float) Exact::money($v), 2);
         $hourLabel = rtrim(rtrim(Exact::money($hours), '0'), '.');
         if ($X->isPositive()) {
-            $add($rule->extra_hour_mode === 'double' ? "Extra hours at double rate ({$hourLabel} hours)" : "Extra hours ({$hourLabel} hours × ₹".rtrim(rtrim((string) $rule->extra_hour_rate, '0'), '.').')', $X);
+            $add($rule->extra_hour_mode === 'double' ? "Extra hours at double rate ({$hourLabel} hours)" : "Extra hours ({$hourLabel} hours × ₹".rtrim(rtrim((string) $rule->extra_hour_rate, '0'), '.').')', $X, '', 'line', 'extra_hours');
         }
         $epfNote = match ($rule->epf_base) {
             'per_day' => 'number of working days × ₹'.rtrim(rtrim((string) $rule->epf_per_day, '0'), '.').' = '.$rs($epfBase),
@@ -194,9 +197,9 @@ final class DirectBill
             default => 'on '.$rs($epfBase),
         };
         $epf = Exact::zero();
-        foreach (['split' => [['EPF @ 12%', '12'], ['EDLI @ 0.5%', '0.5'], ['PF administrative charges @ 0.5%', '0.5']], 'p12' => [['EPF @ 12%', '12']], 'p13' => [['EPF @ 13% (employer share)', '13']], 'none' => []][$rule->bill_epf] ?? [] as [$label, $pct]) {
+        foreach (['split' => [['EPF @ 12%', '12', 'epf'], ['EDLI @ 0.5%', '0.5', 'edli'], ['PF administrative charges @ 0.5%', '0.5', 'pf_admin']], 'p12' => [['EPF @ 12%', '12', 'epf']], 'p13' => [['EPF @ 13% (employer share)', '13', 'epf']], 'none' => []][$rule->bill_epf] ?? [] as [$label, $pct, $code]) {
             $v = Exact::mulDiv($epfBase, $pct, 100);
-            $add($label, $v, $epfNote);
+            $add($label, $v, $epfNote, 'line', $code, ['pct' => $pct]);
             $epf = $epf->plus($v);
         }
         $esi = match ($rule->bill_esi) {
@@ -205,16 +208,16 @@ final class DirectBill
             default => null,
         };
         if ($esi !== null) {
-            $add($rule->bill_esi === 'percent' ? 'ESI @ 3.25% (employer share)' : 'ESI (employer share)', $esi, $rule->bill_esi === 'percent' ? 'on '.$rs($esiBase) : 'fixed a month');
+            $add($rule->bill_esi === 'percent' ? 'ESI @ 3.25% (employer share)' : 'ESI (employer share)', $esi, $rule->bill_esi === 'percent' ? 'on '.$rs($esiBase) : 'fixed a month', 'line', 'esi', ['pct' => $rule->bill_esi === 'percent' ? '3.25' : null]);
         }
         $esi ??= Exact::zero();
         $after = (bool) $rule->bill_extras_after_sc;
         $extrasRows = function () use ($bonus, $allow, $add, $rule) {
             if ($bonus->isPositive()) {
-                $add('Bonus', $bonus, $rule->bonus_per_day !== null ? 'number of working days × ₹'.rtrim(rtrim((string) $rule->bonus_per_day, '0'), '.') : 'as paid (register of bonus)');
+                $add('Bonus', $bonus, $rule->bonus_per_day !== null ? 'number of working days × ₹'.rtrim(rtrim((string) $rule->bonus_per_day, '0'), '.') : 'as paid (register of bonus)', 'line', 'bonus');
             }
             if ($allow->isPositive()) {
-                $add('Allowance', $allow, 'as paid (register of allowances)');
+                $add('Allowance', $allow, 'as paid (register of allowances)', 'line', 'allowance');
             }
         };
         if (! $after) {
@@ -222,10 +225,10 @@ final class DirectBill
         }
         $wagesX = $W->plus($X);
         $pre = $wagesX->plus($epf)->plus($esi)->plus($after ? Exact::zero() : $bonus->plus($allow));
-        $add('Sub-total', $pre, '', 'sum');
+        $add('Sub-total', $pre, '', 'sum', 'subtotal');
         $cpoh = $rule->bill_cpoh_percent !== null ? Exact::mulDiv($pre, (string) $rule->bill_cpoh_percent, 100) : Exact::zero();
         if ($rule->bill_cpoh_percent !== null) {
-            $add('CPOH @ '.self::pct($rule->bill_cpoh_percent).'% on sub-total', $cpoh);
+            $add('CPOH @ '.self::pct($rule->bill_cpoh_percent).'% on sub-total', $cpoh, '', 'line', 'cpoh');
         }
         $gst = (string) ($contract->gst_percent ?? '18');
         $scBase = match ($rule->bill_sc_base) {
@@ -242,26 +245,27 @@ final class DirectBill
         $scOn = $rule->bill_sc_base === 'custom'
             ? implode(' + ', array_filter(['wages', $rule->bill_sc_on_epf ? 'EPF' : null, $rule->bill_sc_on_esi ? 'ESI' : null, $rule->bill_sc_on_bonus ? 'bonus / allowance' : null]))
             : (['wages' => 'wages', 'statutory' => 'wages + EPF + ESI', 'subtotal' => 'sub-total'][$rule->bill_sc_base] ?? 'sub-total');
-        $add('Service charge @ '.self::pct($rule->bill_sc_percent).'% on '.$scOn.($rule->bill_sc_incl_gst ? ' (including GST) ÷ '.rtrim(rtrim(number_format(1 + (float) $gst / 100, 2), '0'), '.').' = excluding GST' : ''), $sc, 'on '.$rs($scBase));
+        $add('Service charge @ '.self::pct($rule->bill_sc_percent).'% on '.$scOn.($rule->bill_sc_incl_gst ? ' (including GST) ÷ '.rtrim(rtrim(number_format(1 + (float) $gst / 100, 2), '0'), '.').' = excluding GST' : ''), $sc, 'on '.$rs($scBase), 'line', 'sc',
+            ['pct' => self::pct($rule->bill_sc_percent), 'on' => $scOn, 'incl_gst' => (bool) $rule->bill_sc_incl_gst, 'gross' => Exact::money(Exact::mulDiv($scBase, (string) $rule->bill_sc_percent, 100))]);
         if ($after) {
             $extrasRows();
         }
         $manual = Exact::zero();
         foreach ($extraLines as $x) {
             $v = Exact::of((string) $x->amount);
-            $add($x->description, $v, $x->quantity !== null && $x->rate !== null ? rtrim(rtrim((string) $x->quantity, '0'), '.').' × ₹'.number_format((float) $x->rate, 2) : '', 'manual');
+            $add($x->description, $v, $x->quantity !== null && $x->rate !== null ? rtrim(rtrim((string) $x->quantity, '0'), '.').' × ₹'.number_format((float) $x->rate, 2) : '', 'manual', 'manual');
             $manual = $manual->plus($v);
         }
         $taxable = $pre->plus($cpoh)->plus($sc)->plus($after ? $bonus->plus($allow) : Exact::zero())->plus($manual);
-        $add('Total before GST', $taxable, '', 'sum');
+        $add('Total before GST', $taxable, '', 'sum', 'taxable');
         $inter = (bool) $contract->inter_state;
         $igst = $inter ? Exact::mulDiv($taxable, $gst, 100) : Exact::zero();
         $cgst = $inter ? Exact::zero() : Exact::mulDiv($taxable, $gst, 200);
         if ($inter) {
-            $add('IGST @ '.self::pct($gst).'%', $igst, '', 'gst');
+            $add('IGST @ '.self::pct($gst).'%', $igst, '', 'gst', 'igst');
         } else {
-            $add('CGST @ '.self::pct((float) $gst / 2).'%', $cgst, '', 'gst');
-            $add('SGST @ '.self::pct((float) $gst / 2).'%', $cgst, '', 'gst');
+            $add('CGST @ '.self::pct((float) $gst / 2).'%', $cgst, '', 'gst', 'cgst');
+            $add('SGST @ '.self::pct((float) $gst / 2).'%', $cgst, '', 'gst', 'sgst');
         }
         $total = $taxable->plus($cgst)->plus($cgst)->plus($igst);
         $epfPct = ['split' => '13', 'p12' => '12', 'p13' => '13'][$rule->bill_epf] ?? '0';
@@ -270,7 +274,8 @@ final class DirectBill
 
         return [
             'posts' => array_values(array_map(fn ($p) => ['designation' => $p['designation'], 'rate' => $p['rate'], 'daily' => $p['daily'], 'qty' => $p['qty'],
-                'days' => rtrim(rtrim(Exact::money($p['days']), '0'), '.'), 'amount' => Exact::money($p['amount'])], $posts)),
+                'days' => rtrim(rtrim(Exact::money($p['days']), '0'), '.'), 'amount' => Exact::money($p['amount']),
+                'place' => $p['place'] ?? null, 'note' => $p['note'] ?? null], $posts)),
             'rows' => $rows, 'people' => $people,
             'wages' => Exact::money($wagesX), 'epf' => Exact::money($epf), 'esic' => Exact::money($esi), 'subtotal' => Exact::money($pre),
             'service_charge' => Exact::money($sc), 'taxable' => Exact::money($taxable), 'cgst' => Exact::money($cgst), 'sgst' => Exact::money($cgst),

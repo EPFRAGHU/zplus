@@ -197,7 +197,14 @@ class PostController extends Controller
             'rate' => ['required', 'numeric', 'min:0', 'max:9999999', 'decimal:0,2'],
             'man_day_rate' => ['nullable', 'boolean'],
             'max_duties' => ['nullable', 'integer', 'min:1', 'max:3'],
+            'place' => ['nullable', 'string', 'max:200'],
+            'bill_note' => ['nullable', 'string', 'max:200'],
         ]);
+        foreach (['place', 'bill_note'] as $k) {
+            if (! $request->has($k)) {
+                unset($data[$k]);   // shown for Z Plus only
+            }
+        }
         $data['shifts_per_day'] = (int) ($data['shifts_per_day'] ?? 1) ?: 1;   // man-days (owner, 2 Dec 2026)
         if (! $request->has('max_duties')) {
             unset($data['max_duties']);   // the field shows for Z Plus only; others keep 1

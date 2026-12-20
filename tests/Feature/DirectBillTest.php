@@ -66,6 +66,18 @@ class DirectBillTest extends TestCase
         return app(InvoiceGenerator::class)->generate($sheet->fresh(), $this->admin);
     }
 
+    /** The bill as printed (Word copy of the PDF view), for the layout checks; saved for a look when SHOT is set. */
+    private function paper(Invoice $bill, string $name): string
+    {
+        $res = $this->actingAs($this->admin)->get(route('invoices.pdf', ['invoice' => $bill, 'format' => 'word']))->assertOk();
+        preg_match('/Content-Location: file:\/\/\/C:\/document\.htm\r\n\r\n(.+?)\r\n--/s', $res->getContent(), $m);
+        if (getenv('SHOT')) {
+            file_put_contents(getenv('SHOT')."/{$name}.pdf", $this->actingAs($this->admin)->get(route('invoices.pdf', $bill))->getContent());
+        }
+
+        return base64_decode(preg_replace('/\s+/', '', $m[1]));
+    }
+
     private function preset(string $name, array $over = []): array
     {
         return $over + WageRuleController::PRESETS[$name];
@@ -85,7 +97,7 @@ class DirectBillTest extends TestCase
         // 483 × 27 = 13,041; EPF 1,564.92 + EDLI 65.21 + admin 65.21 + ESI 423.83 = 15,160.16; SC 3.85% ÷ 1.18 = 494.63; GST; ₹18,472.66 → 18,473
         $this->assertSame(['13041.00', '1695.33', '423.83', '15160.16', '494.63', '15654.79', '18472.66', '18473.00'],
             [$bill->wages, $bill->epf, $bill->esic, $bill->subtotal, $bill->service_charge, $bill->taxable, $bill->total, $bill->rounded_total]);
-        $this->assertSame([['designation' => 'Unskilled', 'rate' => '483.00', 'daily' => true, 'qty' => 1, 'days' => '27', 'amount' => '13041.00']], $bill->bill_rows['posts']);
+        $this->assertSame([['designation' => 'Unskilled', 'rate' => '483.00', 'daily' => true, 'qty' => 1, 'days' => '27', 'amount' => '13041.00', 'place' => null, 'note' => null]], $bill->bill_rows['posts']);
         $this->assertSame(['2026-10-01', '2026-10-31'], [$bill->period_from->toDateString(), $bill->period_to->toDateString()]);
     }
 
@@ -101,6 +113,12 @@ class DirectBillTest extends TestCase
         $this->assertSame('26', $bill->bill_rows['posts'][0]['days']);
         $this->assertSame('476.31', $bill->service_charge);
         $this->assertSame('17788.00', $bill->rounded_total);
+        // printed in the ASI sheet layout (owner, 20 Dec 2026)
+        $html = $this->paper($bill, 'asi');
+        foreach (['HSN CODE', 'Sub-Divn', '998514', 'Generated Date', 'Bank Detail of Company', 'Bill for the period from', '1st Nov 2026 to 30th Nov 2026',
+            'Service Charge @ 3.85% on sub total (including GST)', '562.05', '(Excluding GST)', '476.31', 'Sub Total', 'GST @ 18%', '17,788.00'] as $t) {
+            $this->assertStringContainsString($t, $html, $t);
+        }
     }
 
     public function test_crpf_epf_on_days_times_500_bonus_and_period_28th_to_27th(): void
@@ -196,6 +214,38 @@ class DirectBillTest extends TestCase
         // SC 3.85% (no ÷ 1.18) 12,051.96; 3,25,089.96; CGST + SGST 9% each 29,258.10; 3,83,606.16 → 3,83,606
         $this->assertSame(['269280.00', '35006.40', '8751.60', '12051.96', '325089.96', '383606.00'], [$bill->wages, $bill->epf, $bill->esic, $bill->service_charge, $bill->taxable, $bill->rounded_total]);
         $this->assertSame([[12, '360'], [5, '150']], array_map(fn ($p) => [$p['qty'], $p['days']], $bill->bill_rows['posts']));
+
+        // TBPM letter-head "BILL" (owner, 20 Dec 2026): paragraph, rate per day and per month, ESIC before EPF, note under the post
+        $sheet->project->posts()->where('designation', 'Addl. Security Guard')->update(['bill_note' => 'w.e.f -13.11.2023']);
+        $sheet->project->contract->wageRule->update(['bill_layout' => 'tbpm', 'bill_sign_note' => 'Mob: 9337185573/94370-71819',
+            'bill_intro' => 'Professional Charges for security Personnel deployed at TBP&M, Bhubaneswar for the Month of {period} vide your office work Order No- 4754/TBPM DATED.31/05/2023']);
+        app(\App\Services\Billing\DirectBill::class)->refresh($bill->fresh());
+        $html = $this->paper($bill->fresh(), 'tbpm');
+        foreach (['SL No:- ', 'Month - November-26', 'for the Month of 1st Nov 2026 To 30th Nov 2026', 'Rate per Month/ head/8hrs', '15,840.00', '528.00',
+            'w.e.f -13.11.2023', 'Total Monthly Wages', 'Total Including EPF/ESIC', 'Service charge (Including Wages, EPF, ESIC) @ 3.85%', 'On total by GOI', 'Mob: 9337185573/94370-71819'] as $t) {
+            $this->assertStringContainsString(e($t) === $t ? $t : e($t), $html, $t);
+        }
+        $this->assertLessThan(strpos($html, 'EPF (13%) Cont. Employer share'), strpos($html, 'ESIC (3.25%) Cont. Employer share'));
+        $this->assertStringNotContainsString('TAX INVOICE', $html);
+    }
+
+    /** Khurda cooks (owner, 20 Dec 2026): one row per hostel, hostel name above COOK CUM ATTENDANT, rate per day and per month. */
+    public function test_khurda_hostel_rows(): void
+    {
+        $sheet = $this->month('12000', array_fill(0, 3, '30.0'), 'monthly', [], ['man_day_rate' => false, 'designation' => 'Cook cum Attendant', 'place' => 'Thakarbapa ST Boys Hostel, Unit-3'], '2026-11-01');
+        $sheet->project->contract->update(['billing_type' => 'monthly']);
+        $first = $sheet->project->posts->first();
+        $first->update(['sanctioned_qty' => 2]);
+        $other = $sheet->project->posts()->create(['designation' => 'Cook cum Attendant', 'place' => 'SLN Boys Hostel, Unit-1, BBSR-1', 'sanctioned_qty' => 1, 'rate' => '12000']);
+        \App\Models\Employee::query()->whereKey($sheet->entries->sortBy('employee.name')->last()->employee_id)->update(['post_id' => $other->id]);
+        $sheet->project->contract->wageRule->update(['bill_layout' => 'hostel']);
+        $bill = $this->bill($sheet->fresh());
+        $this->assertSame([['Thakarbapa ST Boys Hostel, Unit-3', 2], ['SLN Boys Hostel, Unit-1, BBSR-1', 1]], array_map(fn ($p) => [$p['place'], $p['qty']], $bill->bill_rows['posts']));
+        $this->assertSame('36000.00', $bill->wages);
+        $html = $this->paper($bill, 'hostel');
+        foreach (['Thakarbapa ST Boys Hostel, Unit-3', 'SLN Boys Hostel, Unit-1, BBSR-1', 'Rate per day', 'Rate per month', '400.00', '12,000.00', '24,000.00'] as $t) {
+            $this->assertStringContainsString($t, $html, $t);
+        }
     }
 
     public function test_occ_service_charge_on_wages_then_bonus_and_allowance(): void
@@ -240,7 +290,7 @@ class DirectBillTest extends TestCase
         preg_match('/Content-Location: file:\/\/\/C:\/document\.htm\r\n\r\n(.+?)\r\n--/s', $pdf->getContent(), $m);
         $html = base64_decode(preg_replace('/\s+/', '', $m[1]));
         $this->assertStringContainsString('TAX INVOICE', $html);
-        $this->assertStringContainsString('28.09.2026 to 27.10.2026', $html);
+        $this->assertStringContainsString('28th Sep 2026 to 27th Oct 2026', $html);   // ASI sheet layout (owner, 20 Dec 2026)
         $this->assertStringContainsString('ZP/ASI/9', $html);
         $this->get(route('invoices.pdf', $bill))->assertOk()->assertHeader('content-type', 'application/pdf');
 

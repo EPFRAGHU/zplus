@@ -2,6 +2,14 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.112.0 (2026-12-20): Bill layouts: ASI sheet, TBPM letter-head, Khurda hostel rows
+
+- Pay rules → "Bill layout" per work order: Standard (as before), ASI sheet, TBPM letter-head, Place-wise rows. Only the printed bill (PDF / Word, and the bill page) changes; amounts are the same - checked against the owner's ASI_BILL.xlsx (ZP/26-27/141, ₹17,788) and TBPM letter-head bill (ZP/26-27/134, ₹3,83,606)
+- ASI sheet: HSN CODE 998514 / Sub-Divn / No of Manpower / Total no of Working Days / Basic Wages columns; numbered EPF, EDLI, admin, ESI rows; service charge in two lines (including GST, then ÷ 1.18 excluding GST); "Total", "GST @ 18%" with CGST / SGST; contract "Generated Date"; bank details under the category; "Bill for the period from 1st Nov 2026 to 30th Nov 2026". The ASI ready setting now picks it
+- TBPM letter-head: heading BILL; Date · Month · SL No on one line; "To" address only; description paragraph typed on the Pay rules ({period} = the bill dates); rate per day and per month (rate × 30) columns; "Total Monthly Wages"; ESIC before EPF; "Add" rows with the owner's wording; line under the signature (mobile). TBPM ready settings pick it
+- Place-wise rows (Khurda cooks): each post may have a "Place / hostel" and a "Note under the post" (work order page, Z Plus); the bill prints the hostel name in bold italics above COOK CUM ATTENDANT, with rate per day (monthly ÷ 30) and rate per month. Give Khurda one post per hostel to get one row per hostel
+- Database: wage_rules.bill_layout (default standard) / bill_intro / bill_sign_note, posts.place / bill_note - additive; every bill prints as before until a layout is chosen. Once chosen, all bills of that work order print in it; bills made before today show the two service-charge lines, hostel names and post notes after Recalculate (not paid bills only)
+
 ## 2.111.0 (2026-12-20): Z Plus: duties, Off, leave, reliever, pay by hand, overtime, delete always on
 
 - Attendance (Z Plus only, SWACHHA unchanged): new code OFF (not paid) and duty codes 2 and 3 - one person may do 2 or 3 duties a day and is paid AND billed per duty (26 days with 45 duties = 45). Each post has "Most duties a day" (1 / 2 DEO-MTS / 3 guard, housekeeping, labour) on the work order page; command zplus:set-duties [--apply] sets it on the Z Plus posts from their designations. Under a pay rule with the 26 / 27 day cap, the cap is on days and the extra duties are paid on top. CHANGES AMOUNTS once 2 / 3 duties are entered
