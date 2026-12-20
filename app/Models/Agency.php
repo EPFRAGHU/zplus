@@ -110,4 +110,10 @@ class Agency extends Model
     {
         return strtoupper($this->number_prefix ?: substr(preg_replace('/[^A-Za-z]/', '', (string) $this->code), 0, 2) ?: 'AG');
     }
+
+    /** Z Plus Surakhya Seva (code ZPS): duties, Off, reliever and the other Z Plus-only rules (owner, 20 Dec 2026). */
+    public function isZplus(): bool
+    {
+        return strtoupper((string) $this->code) === 'ZPS';
+    }
 }

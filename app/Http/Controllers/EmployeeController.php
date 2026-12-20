@@ -263,6 +263,9 @@ class EmployeeController extends Controller
             'account_number' => ['nullable', 'regex:/^\d{6,20}$/'],
             'ifsc' => ['nullable', fn ($a, $v, $fail) => Ifsc::isValid($v) || $fail('An IFSC has 11 characters: 4 letters, a zero, then 6 letters or digits.')],
             'pay_by_neft' => ['nullable', 'boolean'],
+            'pay_by_hand' => ['nullable', 'boolean'],
+            'is_reliever' => ['nullable', 'boolean'],
+            'confirm_same_account' => ['nullable', 'boolean'],
             'upi_id' => ['nullable', 'regex:/^[\w.\-]{2,}@[a-zA-Z]{2,}$/'],
             'pan' => ['nullable', 'regex:/^[A-Z]{5}\d{4}[A-Z]$/'],
             'aadhaar' => ['nullable', 'regex:/^\d{12}$/'],
@@ -275,8 +278,16 @@ class EmployeeController extends Controller
             'agency_id.required' => 'Choose the agency that employs this person.',
         ]);
         $this->checkPlacement($data);
-        // No more staff on a post than sanctioned (owner, 22 Nov 2026).
-        if (\App\Services\Masters\PostCapacity::placing($employee, $data)) {
+        $agency = Agency::query()->find($data['agency_id']);
+        // Reliever (Z Plus only; owner, 20 Dec 2026): works the others' off days, holds no place on the post, not paid or billed.
+        $data['is_reliever'] = $agency?->isZplus() && $request->boolean('is_reliever');
+        if ($request->has('pay_by_hand')) {
+            $data['pay_by_hand'] = $request->boolean('pay_by_hand');   // payment: online (NEFT / SBI from the bank details) or by hand
+        }
+        $this->checkSameAccount($request, $data, $employee);
+        unset($data['confirm_same_account']);
+        // No more staff on a post than sanctioned (owner, 22 Nov 2026); a reliever holds no place.
+        if (! $data['is_reliever'] && \App\Services\Masters\PostCapacity::placing($employee, $data)) {
             app(\App\Services\Masters\PostCapacity::class)->assertRoom(Post::query()->findOrFail($data['post_id']), $employee,
                 from: filled($data['joining_date'] ?? null) ? \Carbon\CarbonImmutable::parse($data['joining_date']) : null);
         }
@@ -302,6 +313,40 @@ class EmployeeController extends Controller
         return $data;
     }
 
+    /**
+     * Same bank account on another employee of the agency (owner, 20 Dec 2026): one person may work on several projects
+     * under different Employee IDs, only on security guard / sweeper (housekeeping) posts. There the user is warned with
+     * where the account is used and must tick "Yes"; on other posts it is refused. The typed number is kept (encrypted, in
+     * the session) so it need not be typed again after the warning.
+     */
+    private function checkSameAccount(Request $request, array &$data, ?Employee $employee): void
+    {
+        $key = 'same_account_pending';
+        if (blank($data['account_number'] ?? null) && $request->boolean('confirm_same_account') && session()->has($key)) {
+            $data['account_number'] = \Illuminate\Support\Facades\Crypt::decryptString(session()->pull($key));
+        }
+        $number = preg_replace('/\D/', '', (string) ($data['account_number'] ?? ''));
+        if ($number === '') {
+            return;
+        }
+        $others = \App\Services\Masters\SameAccount::find($number, (int) $data['agency_id'], $employee);
+        if ($others->isEmpty()) {
+            return;
+        }
+        $where = $others->map(fn (Employee $o) => $o->emp_code.' '.$o->name.' ('.($o->post?->designation ?? 'no post').', '.($o->post?->project?->code ?? 'no project').')')->implode('; ');
+        $post = ! empty($data['post_id']) ? Post::query()->find($data['post_id']) : $employee?->post;
+        if (! $post || ! \App\Services\Masters\SameAccount::allowedOn($post)) {
+            throw ValidationException::withMessages(['account_number' => "This bank account is already used by {$where}. "
+                .'The same account on two employees is allowed only on security guard and sweeper / housekeeping posts.']);
+        }
+        if (! $request->boolean('confirm_same_account')) {
+            session()->put($key, \Illuminate\Support\Facades\Crypt::encryptString($number));
+            throw ValidationException::withMessages(['same_account' => "Warning: this person is working in {$where} with the same bank account. "
+                .'Do you want to add them for this project as well? Tick "Yes, add for this project too" and save again.']);
+        }
+        session()->forget($key);
+    }
+
     /** "Send again" for a new employee that was returned or changed after sending. */
     public function sendForApproval(Request $request, Employee $employee): RedirectResponse
     {
@@ -320,7 +365,7 @@ class EmployeeController extends Controller
     {
         \Illuminate\Support\Facades\Gate::authorize('delete-masters');
         if ($why = \App\Support\SafeDelete::employee($employee)) {
-            return back()->withErrors(['delete' => $why]);
+            return back()->withErrors(['delete' => $why])->with('delete_fix', \App\Support\SafeDelete::fixes($employee));
         }
         $label = $employee->emp_code.' '.$employee->name;
         // A waiting approval of someone entered by mistake is closed, not left without its employee (owner, 23 Nov 2026).

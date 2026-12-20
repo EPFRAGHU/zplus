@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['emp_code', 'agency_id', 'client_id', 'post_id', 'name', 'father_name', 'dob', 'gender', 'mobile', 'whatsapp', 'email', 'address',
     'qualification', 'joining_date', 'exit_date', 'status', 'rate_override', 'bank_name', 'account_holder', 'pay_by_neft',
-    'account_number', 'ifsc', 'upi_id', 'pan', 'aadhaar', 'uan', 'esic_ip', 'pf_applicable', 'esic_applicable', 'tds_applicable'])]
+    'account_number', 'ifsc', 'upi_id', 'pan', 'aadhaar', 'uan', 'esic_ip', 'pf_applicable', 'esic_applicable', 'tds_applicable', 'pay_by_hand', 'is_reliever'])]
 #[Hidden(['account_number', 'aadhaar'])]
 class Employee extends Model
 {
@@ -34,7 +34,7 @@ class Employee extends Model
         return [
             'dob' => 'date', 'joining_date' => 'date', 'exit_date' => 'date', 'bank_verified_at' => 'datetime',
             'account_number' => 'encrypted', 'aadhaar' => 'encrypted',
-            'pf_applicable' => 'boolean', 'esic_applicable' => 'boolean', 'tds_applicable' => 'boolean', 'pay_by_neft' => 'boolean', 'rate_override' => 'decimal:2',
+            'pf_applicable' => 'boolean', 'esic_applicable' => 'boolean', 'tds_applicable' => 'boolean', 'pay_by_neft' => 'boolean', 'pay_by_hand' => 'boolean', 'is_reliever' => 'boolean', 'rate_override' => 'decimal:2',
         ];
     }
 
@@ -68,6 +68,34 @@ class Employee extends Model
     public function post(): BelongsTo
     {
         return $this->belongsTo(Post::class);
+    }
+
+    public function leaves(): HasMany
+    {
+        return $this->hasMany(EmployeeLeave::class)->orderByDesc('from_date');
+    }
+
+    /** The leave covering this day, if any (owner, 20 Dec 2026). */
+    public function leaveOn(\Carbon\CarbonInterface $day): ?EmployeeLeave
+    {
+        return $this->leaves->first(fn (EmployeeLeave $l) => $l->covers($day));
+    }
+
+    /** Day numbers of the month on leave. @return int[] */
+    public function leaveDaysIn(\Carbon\CarbonInterface $month): array
+    {
+        $days = [];
+        $start = $month->copy()->startOfMonth();
+        if ($this->leaves->isEmpty()) {
+            return [];
+        }
+        for ($d = 1; $d <= $start->daysInMonth; $d++) {
+            if ($this->leaveOn($start->copy()->setDay($d))) {
+                $days[] = $d;
+            }
+        }
+
+        return $days;
     }
 
     public function documents(): HasMany

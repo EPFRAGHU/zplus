@@ -2,7 +2,7 @@
   <div class="wo">
   <div class="wo-head">
     <div class="wo-head-icon"><i class="bi bi-person"></i></div>
-    <div class="me-auto"><h1>{{ $employee->name }} <span class="mono small text-secondary">{{ $employee->emp_code }}</span> <x-status :value="$employee->status" /></h1>
+    <div class="me-auto"><h1>{{ $employee->name }} <span class="mono small text-secondary">{{ $employee->emp_code }}</span> <x-status :value="$employee->status" />@if($employee->leaveOn(now())) <span class="badge c-LV fs-6">On leave</span>@endif @if($employee->is_reliever) <span class="badge text-bg-warning fs-6">Reliever · not paid</span>@endif @if($employee->pay_by_hand) <span class="badge text-bg-secondary fs-6">Paid by hand</span>@endif</h1>
       <p>Agency: <b class="text-body">{{ $employee->agency?->name ?? '—' }}</b> · Client: <b class="text-body">{{ $employee->client?->name ?? 'not assigned' }}</b>
         @if($employee->post)· work order <a class="mono" href="{{ route('contracts.show', $employee->post->project->contract) }}">{{ $employee->post->project->contract->contract_no }}</a>@endif</p></div>
     <div class="wo-actions d-flex gap-2 flex-wrap align-items-center">
@@ -60,6 +60,36 @@
           @forelse($letters as $l)<li class="list-group-item d-flex justify-content-between"><span>{{ str_replace('_', ' ', ucfirst($l->type)) }}</span><span class="mono">{{ $l->number }}</span></li>
           @empty<li class="list-group-item text-secondary">No letters yet.</li>@endforelse
         </ul>
+      </div>
+    </div>
+    <div class="col-12">
+      {{-- Leave from / to and rejoining (owner, 20 Dec 2026): leave days are not shown in attendance and not paid. --}}
+      <div class="z-card" id="leave">
+        <div class="z-card-h"><h2>Leave</h2>
+          @if($onLeave = $employee->leaveOn(now()))<span class="badge c-LV">On leave now · {{ $onLeave->label() }}</span>@else<span class="small text-secondary">Not on leave today.</span>@endif</div>
+        <div class="p-3">
+          @if($employee->leaves->isNotEmpty())
+          <table class="table table-sm align-middle"><thead><tr><th>From</th><th>To</th><th>Rejoined</th><th>Reason</th><th></th></tr></thead><tbody>
+            @foreach($employee->leaves as $lv)
+              <tr><td>{{ $lv->from_date->format('d.m.Y') }}</td><td>{{ $lv->to_date?->format('d.m.Y') ?? 'open' }}</td>
+                <td>@if($lv->rejoin_date){{ $lv->rejoin_date->format('d.m.Y') }}@else
+                  @can('manage-masters')<form method="post" action="{{ route('employee-leaves.rejoin', $lv) }}" class="d-flex gap-1">@csrf @method('patch')
+                    <input type="date" name="rejoin_date" class="form-control form-control-sm w-auto" required data-no-said><button class="btn btn-sm btn-outline-success">Rejoined</button></form>@else — @endcan @endif</td>
+                <td class="small">{{ $lv->reason ?: '—' }}</td>
+                <td class="text-end">@can('manage-masters')<form method="post" action="{{ route('employee-leaves.destroy', $lv) }}" onsubmit="return confirm('Remove this leave? The days are shown again in attendance.')">@csrf @method('delete')<button class="btn btn-sm btn-outline-danger">Remove</button></form>@endcan</td></tr>
+            @endforeach
+          </tbody></table>
+          @endif
+          @can('manage-masters')
+          <form method="post" action="{{ route('employees.leaves.store', $employee) }}" class="row g-2 align-items-end">@csrf
+            <div class="col-auto"><label class="form-label small mb-0">On leave from</label><input type="date" name="from_date" class="form-control form-control-sm" required></div>
+            <div class="col-auto"><label class="form-label small mb-0">To (blank = not known)</label><input type="date" name="to_date" class="form-control form-control-sm"></div>
+            <div class="col"><label class="form-label small mb-0">Reason</label><input name="reason" maxlength="300" class="form-control form-control-sm" placeholder="e.g. Medical, family"></div>
+            <div class="col-auto"><button class="btn btn-sm wo-btn-primary">Save leave</button></div>
+            <div class="col-12 small text-secondary">Leave days are not shown in attendance and are not paid (code LV). Enter the rejoining date when the person comes back: attendance shows again from that day. Locked months are not changed.</div>
+          </form>
+          @endcan
+        </div>
       </div>
     </div>
     <div class="col-12">

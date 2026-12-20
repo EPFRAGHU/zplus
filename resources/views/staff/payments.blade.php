@@ -29,6 +29,8 @@
     <label class="wo-pick"><span>Work order:</span><select name="contract" class="form-select" onchange="this.form.project.value='';this.form.submit()"><option value="">All</option>@foreach($contracts as $c)<option value="{{ $c->id }}" @selected($filters['contract'] === $c->id)>{{ $c->contract_no }}</option>@endforeach</select></label>
     <label class="wo-pick"><span>Project:</span><select name="project" class="form-select" onchange="this.form.submit()"><option value="">All</option>@foreach($projects as $p)<option value="{{ $p->id }}" @selected($filters['project'] === $p->id)>{{ $p->code }}</option>@endforeach</select></label>
     <label class="wo-pick"><span>Month:</span><select name="state" class="form-select" onchange="this.form.submit()"><option value="">Locked + not locked</option><option value="locked" @selected($state === 'locked')>Locked (paid)</option><option value="open" @selected($state === 'open')>Not locked yet</option></select></label>
+    <label class="wo-pick"><span>Salary batch:</span><select name="batch" class="form-select" onchange="this.form.submit()"><option value="">All</option>@foreach($batches as $b)<option value="{{ $b->id }}" @selected($batch === $b->id)>#{{ $b->id }} · {{ $b->month->format('M Y') }} · {{ $b->paid_on->format('d.m.Y') }} · {{ \App\Models\SalaryPayment::MODES[$b->mode] ?? $b->mode }}{{ $b->sbi_reference ? ' · SBI '.$b->sbi_reference : '' }}{{ $b->neft_reference ? ' · NEFT '.$b->neft_reference : '' }}</option>@endforeach</select></label>
+    <label class="wo-pick"><span>Paid by:</span><select name="channel" class="form-select" onchange="this.form.submit()"><option value="">All</option>@foreach(\App\Services\Payroll\MonthPayments::CHANNELS as $k => $v)<option value="{{ $k }}" @selected($channel === $k)>{{ $v }}</option>@endforeach</select></label>
     <button class="btn wo-btn-primary">Show</button>
   </form>
 
@@ -51,7 +53,10 @@
             <td class="num">{{ rtrim(rtrim((string) $r['entry']->paid_days, '0'), '.') }}</td>
             @if($p)
               <td class="num">{{ $rs($p['earned']) }}</td><td class="num">{{ $rs($p['epf']) }}</td><td class="num">{{ $rs($p['esic']) }}</td><td class="num">{{ $rs($p['tds'] ?? 0) }}</td><td class="num fw-bold">{{ $rs($p['net']) }}</td>
-              <td class="small">{{ $e->bank_name ?? '—' }} <span class="mono">{{ $e->maskedAccount() }}</span>@if($showBank) · <a href="{{ route('attendance.bank-letter', $r['sheet']) }}" target="_blank">bank letter</a>@endif</td>
+              <td class="small"><span class="badge text-bg-light border">{{ \App\Services\Payroll\MonthPayments::CHANNELS[$r['channel']] }}</span>@if(! empty($p['reliever'])) <span class="text-secondary">worked out {{ $rs($p['reliever_net'] ?? 0) }}</span>@endif
+                @if(! in_array($r['channel'], ['hand', 'reliever'], true)) {{ $e->bank_name ?? '—' }} <span class="mono">{{ $e->maskedAccount() }}</span>@endif
+                @if($r['batch'])<div class="em-sub"><a href="{{ route('staff.payments', request()->except('batch') + ['batch' => $r['batch']->id]) }}" title="{{ $r['batch']->instrument() }}">Batch #{{ $r['batch']->id }} · {{ $r['batch']->paid_on->format('d.m.Y') }}{{ $r['channel'] === 'sbi' && $r['batch']->sbi_reference ? ' · '.$r['batch']->sbi_reference : '' }}{{ $r['channel'] === 'neft' && $r['batch']->neft_reference ? ' · '.$r['batch']->neft_reference : '' }}</a></div>@endif
+                @if($showBank) · <a href="{{ route('attendance.bank-letter', $r['sheet']) }}" target="_blank">bank letter</a>@endif</td>
             @else
               <td colspan="6" class="small text-secondary text-center">Month not locked yet</td>
             @endif

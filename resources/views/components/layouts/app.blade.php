@@ -86,7 +86,7 @@
       @can('delete-masters')
       <form method="post" action="{{ route('delete-mode') }}" class="mt-2">@csrf
         <div class="form-check form-switch small mb-0" style="color:var(--z-rail-fg)" title="Show the Delete buttons on lists and pages (only unused records can be deleted)">
-          <input class="form-check-input" type="checkbox" role="switch" id="delete-mode" onchange="this.form.submit()" @checked(session('delete_mode'))>
+          <input class="form-check-input" type="checkbox" role="switch" id="delete-mode" onchange="this.form.submit()" @checked(\App\Support\DeleteMode::on())>
           <label class="form-check-label" for="delete-mode">Show delete options</label></div></form>
       @endcan
       <form method="post" action="{{ route('logout') }}" class="mt-2">@csrf<button class="btn btn-sm btn-outline-light w-100">Sign out</button></form>
@@ -109,7 +109,8 @@
     @unless(auth()->user()->isPi())<x-month-bar />@endunless
     @if (session('status'))<div class="alert alert-success py-2">{{ session('status') }}</div>@endif
     @if ($errors->any())
-      <div class="alert alert-danger py-2"><ul class="mb-0 ps-3">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+      <div class="alert alert-danger py-2"><ul class="mb-0 ps-3">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+        @if(session('delete_fix'))<div class="mt-1 small">To delete it: @foreach(session('delete_fix') as $fixLabel => $fixUrl)<a class="btn btn-sm btn-outline-danger py-0 me-1 mb-1" href="{{ $fixUrl }}">{{ $fixLabel }}</a>@endforeach</div>@endif</div>
     @endif
     {{ $slot }}
   </main>

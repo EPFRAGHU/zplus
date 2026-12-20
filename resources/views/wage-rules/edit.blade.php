@@ -52,8 +52,13 @@
         <div class="col-md-2"><label class="form-label">Fixed ESI (₹)</label><input name="bill_esi_fixed" id="bill_esi_fixed" class="form-control" inputmode="decimal" value="{{ $v('bill_esi_fixed') }}" placeholder="1200"></div>
         <div class="col-md-2"><label class="form-label">Service charge %</label><input name="bill_sc_percent" id="bill_sc_percent" class="form-control" inputmode="decimal" value="{{ $pc($v('bill_sc_percent', '3.85')) }}"></div>
         <div class="col-md-2"><label class="form-label">CPOH % (CPWD)</label><input name="bill_cpoh_percent" id="bill_cpoh_percent" class="form-control" inputmode="decimal" value="{{ $pc($v('bill_cpoh_percent')) }}" placeholder="7.5"></div>
-        <div class="col-md-4"><label class="form-label">Service charge on</label><select name="bill_sc_base" id="bill_sc_base" class="form-select">
-          @foreach(['wages' => 'Wages only (OCC, Khurda, BJB, TBPM Labour)', 'statutory' => 'Wages + EPF + ESI (TBPM Security / Sweeper)', 'subtotal' => 'The whole sub-total (ASI, CPWD, CRPF)'] as $k => $l)<option value="{{ $k }}" @selected($v('bill_sc_base', 'subtotal') === $k)>{{ $l }}</option>@endforeach</select></div>
+        @php($scSw = $rule ? $rule->scSwitches() : [true, true, true])
+        <div class="col-md-6"><label class="form-label d-block">Service charge worked out on</label><input type="hidden" name="sc_switches" value="1"><input type="hidden" name="bill_sc_base" id="bill_sc_base" value="{{ $v('bill_sc_base', 'subtotal') }}">
+          <span class="badge text-bg-light border me-2">Wages: always</span>
+          @foreach(['sc_on_epf' => ['EPF', 0], 'sc_on_esi' => ['ESI', 1], 'sc_on_bonus' => ['Bonus / allowance', 2]] as $name => [$label, $i])
+            <div class="form-check form-switch form-check-inline"><input type="hidden" name="{{ $name }}" value="0"><input class="form-check-input sc-sw" type="checkbox" role="switch" name="{{ $name }}" value="1" id="{{ $name }}" @checked(old($name, $scSw[$i]))><label class="form-check-label" for="{{ $name }}">{{ $label }}</label></div>
+          @endforeach
+          <div class="form-text">On = included in the amount the service charge % is taken on; off = left out. Wages only: OCC, Khurda, BJB, TBPM Labour · wages + EPF + ESI: TBPM Security / Sweeper · all on: ASI, CPWD, CRPF.</div></div>
         <div class="col-md-4"><div class="form-check form-switch mt-4"><input type="hidden" name="bill_sc_incl_gst" value="0"><input class="form-check-input" type="checkbox" role="switch" name="bill_sc_incl_gst" value="1" id="bill_sc_incl_gst" @checked($v('bill_sc_incl_gst', true))><label class="form-check-label" for="bill_sc_incl_gst">The % includes GST: ÷ 1.18 (3.85% → 3.26%)</label></div></div>
         <div class="col-md-4"><div class="form-check form-switch mt-4"><input type="hidden" name="bill_extras_after_sc" value="0"><input class="form-check-input" type="checkbox" role="switch" name="bill_extras_after_sc" value="1" id="bill_extras_after_sc" @checked($v('bill_extras_after_sc', false))><label class="form-check-label" for="bill_extras_after_sc">Bonus and allowance added after the service charge (OCC)</label></div></div>
         <div class="col-md-4"><div class="form-check form-switch mt-2"><input type="hidden" name="bill_calendar_days" value="0"><input class="form-check-input" type="checkbox" role="switch" name="bill_calendar_days" value="1" id="bill_calendar_days" @checked($v('bill_calendar_days', false))><label class="form-check-label" for="bill_calendar_days">Bill every day of the month for the sanctioned posts (TBPM)</label></div></div>
@@ -77,6 +82,8 @@
       f.querySelector('#bill_epf').value = p.bill_epf || 'split';
       f.querySelector('#bill_esi').value = p.bill_esi || 'percent';
       f.querySelector('#bill_sc_base').value = p.bill_sc_base || 'subtotal';
+      const sw = {wages: [0, 0, 0], statutory: [1, 1, 0], subtotal: [1, 1, 1]}[p.bill_sc_base || 'subtotal'] || [1, 1, 1];
+      ['sc_on_epf', 'sc_on_esi', 'sc_on_bonus'].forEach((id, i) => { f.querySelector('#' + id).checked = !!sw[i]; });
       ['bill_sc_incl_gst', 'bill_extras_after_sc', 'bill_calendar_days'].forEach(k => f.querySelector('#' + k).checked = !!p[k]);
       @json(\App\Http\Controllers\WageRuleController::FIELDS).forEach(k => f.querySelector('#' + k).value = p[k] ?? '');
     }));

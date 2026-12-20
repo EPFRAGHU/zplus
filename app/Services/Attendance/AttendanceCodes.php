@@ -23,10 +23,60 @@ final class AttendanceCodes
         'HD' => 'Half day',
         'A' => 'Absent (leave without pay)',
         'L' => 'Leave without pay / leave exhausted',
+        // Z Plus (owner, 20 Dec 2026): weekly off, leave period, and more than one duty a day (paid and billed per duty)
+        'OFF' => 'Off (not paid)',
+        'LV' => 'On leave (not paid)',
+        '2' => '2 duties',
+        '3' => '3 duties',
     ];
 
-    /** Codes that count as a full paid day. HD counts half. A and L are unpaid. */
+    /** Codes that count as a full paid day. HD counts half; 2 and 3 count two and three duties. A, L, OFF and LV are unpaid. */
     private const PAID = ['P', 'CL', 'EL', 'RH', 'CH', 'T', 'H', 'SAT', 'SUN'];
+
+    /** Duties a day for the duty codes. */
+    private const DUTIES = ['2' => 2, '3' => 3];
+
+    /** Codes only Z Plus uses; LV is set by the app from the employee's leave, never chosen. */
+    public const ZPLUS_ONLY = ['OFF', '2', '3'];
+
+    /**
+     * Codes offered in a row's drop-down: everything except LV, and the Z Plus codes only for Z Plus; 2 / 3 duties only
+     * up to the post's most duties a day (2 DEO / MTS, 3 guard, housekeeping, labour).
+     *
+     * @return array<string, string>
+     */
+    public static function choices(bool $zplus, int $maxDuties = 1): array
+    {
+        return array_filter(self::LABELS, fn ($label, $code) => (string) $code !== 'LV'
+            && ($zplus || ! in_array((string) $code, self::ZPLUS_ONLY, true))
+            && (! isset(self::DUTIES[$code]) || self::DUTIES[$code] <= $maxDuties), ARRAY_FILTER_USE_BOTH);
+    }
+
+    /**
+     * Days worked (in halves) and the duties above one a day, for the 26 / 27 day cap: the cap is on days, the extra
+     * duties are paid on top (owner: "26 days, say 45 duties, paid for 45").
+     *
+     * @param  array<int,string>  $codes
+     * @return array{days_halves: int, extra: int}
+     */
+    public static function duties(array $codes): array
+    {
+        $halves = 0;
+        $extra = 0;
+        foreach ($codes as $code) {
+            $code = strtoupper((string) $code);
+            if (isset(self::DUTIES[$code])) {
+                $halves += 2;
+                $extra += self::DUTIES[$code] - 1;
+            } elseif (in_array($code, self::PAID, true)) {
+                $halves += 2;
+            } elseif ($code === 'HD') {
+                $halves += 1;
+            }
+        }
+
+        return ['days_halves' => $halves, 'extra' => $extra];
+    }
 
     /**
      * @param  int[]  $holidays  day numbers that are holidays
@@ -58,7 +108,7 @@ final class AttendanceCodes
             if (! array_key_exists($code, self::LABELS)) {
                 throw new InvalidArgumentException("Unknown attendance code: {$code}");
             }
-            $halves += in_array($code, self::PAID, true) ? 2 : ($code === 'HD' ? 1 : 0);
+            $halves += isset(self::DUTIES[$code]) ? 2 * self::DUTIES[$code] : (in_array($code, self::PAID, true) ? 2 : ($code === 'HD' ? 1 : 0));
         }
 
         return intdiv($halves, 2).'.'.($halves % 2 ? '5' : '0');

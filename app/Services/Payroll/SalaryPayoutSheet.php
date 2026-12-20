@@ -30,7 +30,7 @@ final class SalaryPayoutSheet
         // Z Plus work orders with a pay rule (ASI, CPWD, CRPF, OCC, TBPM …; owner, 9 Dec 2026): day cap, extra hours,
         // bonus, allowance and recovery. Without a rule nothing changes.
         if ($rule = $sheet->project->contract->wageRule) {
-            return app(ZplusPay::class)->lines($sheet, $rule);
+            return self::relievers(app(ZplusPay::class)->lines($sheet, $rule));
         }
         $daily = $sheet->project->contract->isDaily();
         $days = $sheet->month->daysInMonth;
@@ -46,7 +46,7 @@ final class SalaryPayoutSheet
 
         $ceiling = Statutory::epfCeiling($sheet->month);   // live: the rule for that month (owner, 2 Dec 2026: from Sept 2026 too)
 
-        return collect($totals->lines)->map(function (BillLine $line) use ($ceiling) {
+        return self::relievers(collect($totals->lines)->map(function (BillLine $line) use ($ceiling) {
             $employee = $line->ref->employee;
             $earned = Money::toPaise($line->amount);
 
@@ -54,6 +54,29 @@ final class SalaryPayoutSheet
                 'entry' => $line->ref, 'employee' => $employee, 'paid_days' => $line->paidDays, 'rate' => $line->rate,
                 'earned' => $earned, ...$this->deductions($earned, (bool) $employee->pf_applicable, (bool) $employee->esic_applicable, (bool) ($employee->tds_applicable ?? true), $ceiling),
             ];
+        }));
+    }
+
+    /**
+     * Reliever on a guard / housekeeping post (owner, 20 Dec 2026): worked out and shown in the sheet, not paid. The
+     * worked-out amounts stay under reliever_earned / reliever_net; earned, deductions and net are 0, so totals, the bank
+     * letter, NEFT / DCR files and statutory returns leave the reliever out.
+     */
+    public static function relievers(Collection $lines): Collection
+    {
+        return $lines->map(function (array $l) {
+            $l['reliever'] = (bool) ($l['employee']->is_reliever ?? false);
+            if ($l['reliever']) {
+                $l['reliever_earned'] = $l['earned'];
+                $l['reliever_net'] = $l['net'];
+                foreach (['earned', 'epf', 'esic', 'tds', 'net', 'basic', 'extra', 'bonus', 'allowance', 'recovery'] as $k) {
+                    if (array_key_exists($k, $l)) {
+                        $l[$k] = 0;
+                    }
+                }
+            }
+
+            return $l;
         });
     }
 

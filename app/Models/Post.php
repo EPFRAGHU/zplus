@@ -9,14 +9,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['project_id', 'designation', 'sanctioned_qty', 'shifts_per_day', 'rate', 'man_day_rate'])]
+#[Fillable(['project_id', 'designation', 'sanctioned_qty', 'shifts_per_day', 'rate', 'man_day_rate', 'max_duties'])]
 class Post extends Model
 {
     use LogsActivity, ScopedToAgency;
 
     protected function casts(): array
     {
-        return ['rate' => 'decimal:2', 'shifts_per_day' => 'integer', 'man_day_rate' => 'boolean'];
+        return ['rate' => 'decimal:2', 'shifts_per_day' => 'integer', 'man_day_rate' => 'boolean', 'max_duties' => 'integer'];
     }
 
     public function project(): BelongsTo
@@ -104,5 +104,15 @@ class Post extends Model
     public function label(): string
     {
         return $this->project->name.' · '.$this->designation.' · ₹'.number_format((float) $this->rate).($this->man_day_rate ? ' per man-day' : '');
+    }
+
+    /** Most duties a day suggested from the designation (Z Plus, owner 20 Dec 2026): DEO / MTS 2; guard, housekeeping, sweeper, labour 3. */
+    public static function suggestedDuties(string $designation): int
+    {
+        return match (true) {
+            preg_match('/\b(deo|mts)\b|data\s*entry|multi[\s-]*task/i', $designation) === 1 => 2,
+            preg_match('/guard|security|house\s*-?\s*keep|sweeper|safai|cleaner|labou?r/i', $designation) === 1 => 3,
+            default => 1,
+        };
     }
 }

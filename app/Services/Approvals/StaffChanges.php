@@ -20,10 +20,10 @@ use RuntimeException;
  */
 final class StaffChanges
 {
-    public const WATCHED = ['post_id', 'rate_override', 'bank_name', 'account_holder', 'account_number', 'ifsc', 'pf_applicable', 'esic_applicable', 'tds_applicable', 'pay_by_neft'];
+    public const WATCHED = ['post_id', 'rate_override', 'bank_name', 'account_holder', 'account_number', 'ifsc', 'pf_applicable', 'esic_applicable', 'tds_applicable', 'pay_by_neft', 'pay_by_hand', 'is_reliever'];
 
     public const LABELS = ['post_id' => 'Post', 'rate_override' => 'Own rate', 'bank_name' => 'Bank', 'account_holder' => 'Name as per bank',
-        'account_number' => 'Account no.', 'ifsc' => 'IFSC', 'pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS', 'pay_by_neft' => 'Pay by NEFT', 'rate' => 'Rate', 'status' => 'Status'];
+        'account_number' => 'Account no.', 'ifsc' => 'IFSC', 'pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS', 'pay_by_neft' => 'Pay by NEFT', 'pay_by_hand' => 'Paid by hand', 'is_reliever' => 'Reliever (not paid)', 'rate' => 'Rate', 'status' => 'Status'];
 
     public static function applies(): bool
     {
@@ -246,7 +246,7 @@ final class StaffChanges
     }
 
     /** Bank details whose change can wait for the owner (highlighted until approved, owner 4 Dec 2026). */
-    public const BANK_FIELDS = ['bank_name', 'account_holder', 'account_number', 'ifsc', 'pay_by_neft'];
+    public const BANK_FIELDS = ['bank_name', 'account_holder', 'account_number', 'ifsc', 'pay_by_neft', 'pay_by_hand'];
 
     /**
      * Waiting (pending) bank changes of these employees: [employee_id => [field => [old, new]]], bank fields only.
@@ -279,10 +279,11 @@ final class StaffChanges
             return match ($field) {
                 'account_number' => '••••'.substr((string) $v, -4),
                 'pay_by_neft' => $v === '1' ? 'NEFT' : 'SBI',
+                'pay_by_hand' => $v === '1' ? 'By hand' : 'Online (bank)',
                 default => (string) $v,
             };
         };
-        $label = ['pay_by_neft' => 'Paid by'][$field] ?? self::LABELS[$field];
+        $label = ['pay_by_neft' => 'Paid by', 'pay_by_hand' => 'Payment'][$field] ?? self::LABELS[$field];
         $new = ($change[1] ?? null) === null || ($change[1] ?? '') === '' ? '(removed)' : $show($change[1]);
 
         return $label.': '.$show($change[0] ?? null).' → '.$new;
@@ -316,7 +317,7 @@ final class StaffChanges
     {
         $out = ['name' => $employee->name, 'emp_code' => $employee->emp_code];
         foreach (self::WATCHED as $f) {
-            if ($f === 'pay_by_neft' && ! $employee->pay_by_neft) {
+            if (in_array($f, ['pay_by_neft', 'pay_by_hand', 'is_reliever'], true) && ! $employee->{$f}) {
                 continue;   // added 4 Dec 2026: left out while off, so requests sent before then still match
             }
             $out[$f] = self::plain($employee->{$f});

@@ -59,16 +59,23 @@ final class AttendanceService
         $days = $sheet->month->daysInMonth;
         $record = $sheet->isSubmitted();
 
-        return DB::transaction(function () use ($sheet, $codesByEntry, $days, $record, $by) {
+        $zplus = (bool) $sheet->project?->contract?->agency?->isZplus();
+
+        return DB::transaction(function () use ($sheet, $codesByEntry, $days, $record, $by, $zplus) {
             $changed = 0;
             $log = [];
-            foreach ($sheet->entries()->with('employee')->get() as $entry) {
+            foreach ($sheet->entries()->with('employee.post', 'employee.leaves')->get() as $entry) {
                 if (! isset($codesByEntry[$entry->id])) {
                     continue;
                 }
+                $allowed = AttendanceCodes::choices($zplus, (int) ($entry->employee?->post?->max_duties ?? 1));
                 $codes = [];
                 for ($d = 1; $d <= $days; $d++) {
                     $codes[$d] = strtoupper(trim((string) ($codesByEntry[$entry->id][$d] ?? 'A')));
+                    if ($codes[$d] !== 'LV' && ! isset($allowed[$codes[$d]])) {
+                        throw new RuntimeException(($entry->employee?->name ?? 'Staff').', day '.$d.': code '.$codes[$d].' is not allowed'
+                            .(in_array($codes[$d], ['2', '3'], true) ? ' on this post (most duties a day: '.(int) ($entry->employee?->post?->max_duties ?? 1).'; change it on the post).' : '.'));
+                    }
                 }
                 $codes = $entry->employee ? $this->blankOutsideEmployment($codes, $sheet->month, $entry->employee) : $codes;   // nothing is paid after the last working day
                 for ($d = 1; $d <= $days; $d++) {
@@ -275,16 +282,52 @@ final class AttendanceService
         }
     }
 
-    /** Days before joining or after exit are not paid. */
+    /** Days before joining or after exit are not paid; days on leave are LV (not shown, not paid; owner, 20 Dec 2026). */
     private function blankOutsideEmployment(array $codes, CarbonImmutable $month, Employee $e): array
     {
+        $leave = $e->leaveDaysIn($month);
         foreach ($codes as $d => $code) {
             $date = $month->setDay($d);
             if (($e->joining_date && $date->lt($e->joining_date)) || ($e->exit_date && $date->gt($e->exit_date))) {
                 $codes[$d] = 'A';
+            } elseif (in_array((int) $d, $leave, true)) {
+                $codes[$d] = 'LV';
+            } elseif ($code === 'LV') {
+                $codes[$d] = 'A';   // leave taken back: the day is entered again
             }
         }
 
         return $codes;
+    }
+
+    /**
+     * After an employee's leave is added, changed or removed: their not-locked attendance months are worked out again
+     * (leave days LV; days no longer on leave become A to be entered). Locked months are left as they are.
+     */
+    public function applyLeaves(Employee $employee): int
+    {
+        $employee->load('leaves');
+        $n = 0;
+        foreach (\App\Models\AttendanceEntry::query()->with('sheet')->where('employee_id', $employee->id)->get() as $entry) {
+            if (! $entry->sheet || $entry->sheet->isLocked()) {
+                continue;
+            }
+            $codes = $this->blankOutsideEmployment(array_map(fn ($c) => strtoupper((string) $c), (array) $entry->codes), $entry->sheet->month, $employee);
+            if ($codes != $entry->codes) {
+                $entry->update(['codes' => $codes, 'paid_days' => AttendanceCodes::paidDays($codes)]);
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    /** Locked attendance months a leave from $from to $to (null = open) would fall in. @return string[] e.g. ["Nov 2026"] */
+    public static function lockedMonthsFor(Employee $employee, \Carbon\CarbonInterface $from, ?\Carbon\CarbonInterface $to): array
+    {
+        return \App\Models\AttendanceEntry::query()->with('sheet')->where('employee_id', $employee->id)->get()
+            ->map->sheet->filter(fn ($s) => $s && $s->isLocked()
+                && $s->month->copy()->endOfMonth()->gte($from) && ($to === null || $s->month->copy()->startOfMonth()->lte($to)))
+            ->map(fn ($s) => $s->month->format('M Y'))->unique()->values()->all();
     }
 }

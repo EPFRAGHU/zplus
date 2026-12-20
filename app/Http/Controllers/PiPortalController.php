@@ -47,7 +47,7 @@ class PiPortalController extends Controller
     public function sheet(Request $request, AttendanceSheet $sheet): View
     {
         $this->ownSheet($request, $sheet);
-        $sheet->load('entries.employee.post', 'project.contract.agency', 'project.contract.client', 'invoice', 'submitter');
+        $sheet->load('entries.employee.post', 'entries.employee.leaves', 'project.contract.agency', 'project.contract.client', 'invoice', 'submitter');
 
         return view('pi.sheet', ['sheet' => $sheet, 'codes' => AttendanceCodes::LABELS]);
     }

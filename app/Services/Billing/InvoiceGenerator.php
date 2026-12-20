@@ -118,6 +118,9 @@ final class InvoiceGenerator
         $lines = [];
         foreach ($sheet->entries as $entry) {
             $e = $entry->employee;
+            if ($e->is_reliever) {
+                continue;   // reliever: shown in the attendance and salary sheet, not billed (owner, 20 Dec 2026)
+            }
             $paid = number_format((float) $entry->paid_days, 1, '.', '');
             // Day rate for the whole work order, or for a post billed per man-day (owner, 2 Dec 2026).
             $lines[] = $contract->isDaily() || $e->post?->man_day_rate

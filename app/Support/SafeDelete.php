@@ -71,6 +71,55 @@ final class SafeDelete
         return null;
     }
 
+    /**
+     * Links that clear what blocks a delete (owner, 20 Dec 2026: "solutions as hyperlink so the delete is done at once").
+     * Shown under the refusal as "To delete it: …". Paid / locked data is never opened up by these links.
+     *
+     * @return array<string, string> label => URL
+     */
+    public static function fixes(object $record): array
+    {
+        $links = match (true) {
+            $record instanceof Employee => [
+                'See where '.$record->name.' is used' => route('employees.show', $record).'#usage',
+                'Set Inactive instead' => route('employees.edit', $record),
+                'Same name entries' => route('employees.index', ['use' => 'duplicate', 'q' => $record->name]),
+            ],
+            $record instanceof Client => [
+                'Work orders of this client' => route('contracts.index', ['client' => $record->id]),
+                'Employees of this client' => route('employees.index', ['client' => $record->id]),
+            ] + (\Illuminate\Support\Facades\Gate::allows('merge-clients') ? ['Merge into another client' => route('clients.merge')] : []),
+            $record instanceof GemContract => ['Open the work order (projects, sub-bills)' => route('contracts.show', $record)],
+            $record instanceof ProjectIncharge => ['Untick the projects' => route('incharges.edit', $record)],
+            $record instanceof \App\Models\Project => [
+                'Open the work order' => route('contracts.show', $record->gem_contract_id),
+                'Attendance of this project' => route('attendance.index', ['project' => $record->id]),
+                'Employees on this project' => route('employees.index', ['project' => $record->id]),
+            ],
+            $record instanceof \App\Models\Post => ['Employees on this post' => route('employees.index', ['project' => $record->project_id])],
+            $record instanceof Invoice => self::billFixes($record),
+            $record instanceof TaxInvoice => array_merge(...array_map(fn ($b) => self::billFixes($b, false), $record->subBills()->get()->all())) ?: [],
+            default => [],
+        };
+
+        return array_filter($links);
+    }
+
+    /** @return array<string, string> */
+    private static function billFixes(Invoice $bill, bool $withTax = true): array
+    {
+        $links = [];
+        $receipts = \App\Models\PaymentReceiptLine::query()->withoutGlobalScopes()->where('invoice_id', $bill->id)->pluck('payment_receipt_id')->unique();
+        foreach ($receipts as $id) {
+            $links['Payment entry #'.$id.' (pull back / delete)'] = route('payments.show', $id);
+        }
+        if ($withTax && $bill->tax_invoice_id) {
+            $links['Open its tax invoice'] = route('tax-invoices.show', $bill->tax_invoice_id);
+        }
+
+        return $links;
+    }
+
     /** @param array<int, array{0: int, 1: string}> $checks */
     private static function first(array $checks): ?string
     {

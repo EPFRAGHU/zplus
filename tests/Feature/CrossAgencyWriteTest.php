@@ -26,7 +26,7 @@ class CrossAgencyWriteTest extends TestCase
     use RefreshDatabase;
 
     private const TABLES = ['agencies', 'clients', 'gem_contracts', 'projects', 'posts', 'employees', 'employee_documents',
-        'attendance_sheets', 'attendance_entries', 'invoices', 'invoice_lines', 'tax_invoices', 'users', 'project_user', 'project_incharges', 'signed_documents', 'sent_emails', 'monthly_papers', 'approvals', 'payment_receipts', 'payment_receipt_lines', 'post_replacements', 'wage_rules', 'wage_rule_posts', 'wage_extras', 'invoice_extra_lines', 'salary_payments', 'salary_payment_projects'];
+        'attendance_sheets', 'attendance_entries', 'invoices', 'invoice_lines', 'tax_invoices', 'users', 'project_user', 'project_incharges', 'signed_documents', 'sent_emails', 'monthly_papers', 'approvals', 'payment_receipts', 'payment_receipt_lines', 'post_replacements', 'wage_rules', 'wage_rule_posts', 'wage_extras', 'invoice_extra_lines', 'salary_payments', 'salary_payment_projects', 'employee_leaves'];
 
     private User $owner;
 
@@ -82,6 +82,7 @@ class CrossAgencyWriteTest extends TestCase
         \App\Models\WageRule::query()->create(['agency_id' => $agency->id, 'gem_contract_id' => $contract->id, 'day_cap' => true, 'epf_base' => 'wages', 'extra_hour_rate' => '100']);
         \App\Models\WageRulePost::query()->create(['agency_id' => $agency->id, 'post_id' => $post->id, 'bonus_monthly' => '1000']);
         \App\Models\WageExtra::query()->create(['agency_id' => $agency->id, 'attendance_sheet_id' => $locked->id, 'employee_id' => $employee->id, 'extra_hours' => '5']);
+        $leave = \App\Models\EmployeeLeave::query()->create(['agency_id' => $agency->id, 'employee_id' => $employee->id, 'from_date' => '2026-12-01']);
 
         // Direct bill (owner, 9 Dec 2026): a bill that is the tax invoice, with a hand-added line
         $july = $service->open($project, CarbonImmutable::parse('2026-07-01'));
@@ -94,7 +95,7 @@ class CrossAgencyWriteTest extends TestCase
         $salary = \App\Models\SalaryPayment::query()->create(['agency_id' => $agency->id, 'month' => '2026-06-01', 'paid_on' => '2026-07-05', 'mode' => 'neft', 'neft_reference' => "NEFT{$code}"]);
         $salary->projects()->create(['agency_id' => $agency->id, 'project_id' => $project->id, 'month' => '2026-06-01']);
 
-        return compact('salary', 'direct', 'extraLine', 'agency', 'client', 'contract', 'project', 'post', 'employee', 'document', 'open', 'locked', 'invoice', 'tax', 'admin', 'accounts', 'pi', 'incharge', 'paper', 'approval', 'payment');
+        return compact('leave', 'salary', 'direct', 'extraLine', 'agency', 'client', 'contract', 'project', 'post', 'employee', 'document', 'open', 'locked', 'invoice', 'tax', 'admin', 'accounts', 'pi', 'incharge', 'paper', 'approval', 'payment');
     }
 
     private function fingerprint(): string
@@ -137,6 +138,10 @@ class CrossAgencyWriteTest extends TestCase
             'upload document to their employee' => fn () => $this->post("/employees/{$o['employee']->id}/documents", ['type' => 'pan', 'file' => $pdf()]),
             'delete their employee document' => fn () => $this->delete("/documents/{$o['document']->id}"),
             'start a month for their project' => fn () => $this->post('/attendance', ['project_id' => $o['project']->id, 'month' => '2026-11']),
+            'put their employee on leave' => fn () => $this->post("/employees/{$o['employee']->id}/leaves", ['from_date' => '2026-12-10']),
+            'rejoin their leave' => fn () => $this->patch("/employee-leaves/{$o['leave']->id}/rejoin", ['rejoin_date' => '2026-12-20']),
+            'remove their leave' => fn () => $this->delete("/employee-leaves/{$o['leave']->id}"),
+            'enter overtime on their month' => fn () => $this->put("/attendance/{$o['open']->id}", ['codes' => $codes, 'ot' => [$o['employee']->id => '40']]),
             'change their attendance' => fn () => $this->put("/attendance/{$o['open']->id}", ['codes' => $codes]),
             'lock their month' => fn () => $this->post("/attendance/{$o['open']->id}/lock", ['certificate' => $pdf()]),
             'reset their month' => fn () => $this->post("/attendance/{$o['locked']->id}/reset", ['confirm' => 'RESET']),

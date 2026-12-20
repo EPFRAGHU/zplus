@@ -90,9 +90,9 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::post('contracts/{contract}/projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::post('delete-mode', function (\Illuminate\Http\Request $request) {
         \Illuminate\Support\Facades\Gate::authorize('delete-masters');
-        $request->session()->put('delete_mode', ! $request->session()->get('delete_mode'));
+        $request->session()->put('delete_mode', ! \App\Support\DeleteMode::on());
 
-        return back()->with('status', $request->session()->get('delete_mode') ? 'Delete options shown. Switch them off when you are done.' : 'Delete options hidden.');
+        return back()->with('status', \App\Support\DeleteMode::on() ? 'Delete options shown. Switch them off when you are done.' : 'Delete options hidden.');
     })->name('delete-mode');
     Route::delete('agencies/{agency}', [AgencyController::class, 'destroy'])->name('agencies.destroy');
     Route::delete('clients/{client}', [ClientController::class, 'destroy'])->name('clients.destroy');
@@ -117,6 +117,10 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::patch('employees/{employee}/statutory', [EmployeeController::class, 'statutory'])->name('employees.statutory');
     Route::post('employees/{employee}/account-number', [EmployeeController::class, 'accountNumber'])->name('employees.account-number');
     Route::patch('employees/{employee}/pay-by-neft', [EmployeeController::class, 'payByNeft'])->name('employees.pay-by-neft');
+    // Leave from / to with the rejoining date (owner, 20 Dec 2026)
+    Route::post('employees/{employee}/leaves', [\App\Http\Controllers\EmployeeLeaveController::class, 'store'])->name('employees.leaves.store');
+    Route::patch('employee-leaves/{leave}/rejoin', [\App\Http\Controllers\EmployeeLeaveController::class, 'rejoin'])->name('employee-leaves.rejoin');
+    Route::delete('employee-leaves/{leave}', [\App\Http\Controllers\EmployeeLeaveController::class, 'destroy'])->name('employee-leaves.destroy');
     Route::get('employees/{employee}/appointment-letter', [EmployeeController::class, 'appointmentLetter'])->name('employees.appointment-letter');
     Route::post('employees/{employee}/documents', [EmployeeDocumentController::class, 'store'])->name('employees.documents.store');
     Route::get('documents/{document}', [EmployeeDocumentController::class, 'show'])->name('documents.show');

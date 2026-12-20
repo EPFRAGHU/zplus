@@ -579,9 +579,11 @@ class OwnerChangesTest extends TestCase
         $a = $contract->projects()->create(['name' => 'A', 'code' => 'A']);
         $a->posts()->create(['designation' => 'Empty post', 'sanctioned_qty' => 1, 'rate' => 1000]);
 
-        $this->get('/attendance?month=2026-10')->assertDontSee('Delete this empty project');   // hidden until the switch is on
-        $this->post('/delete-mode');
+        // Delete options are on by default since v2.111.0 (owner, 20 Dec 2026); the switch still hides them.
         $this->get('/attendance?month=2026-10')->assertSee('Delete this empty project');
+        $this->post('/delete-mode');
+        $this->get('/attendance?month=2026-10')->assertDontSee('Delete this empty project');
+        $this->post('/delete-mode');
         $this->get("/contracts/{$contract->id}")->assertSee('Delete project');
 
         // Not for projects with staff (HTA) or attendance; not for Operator or an ordinary Admin. Accounts makers may (owner, 22 Nov 2026).
@@ -611,8 +613,10 @@ class OwnerChangesTest extends TestCase
         [$agency, $client, $contract, $people] = $this->swachha();
 
         // The switch: only the Super Admin has it; buttons appear only while it is on.
-        $this->get('/clients')->assertSee('Show delete options')->assertDontSee('clients/'.$client->id.'"', false);
+        $this->get('/clients')->assertSee('Show delete options');   // on by default since v2.111.0 (owner, 20 Dec 2026)
         $this->post('/delete-mode')->assertSessionHas('status');
+        $this->get('/clients')->assertDontSee('clients/'.$client->id.'"', false);   // switched off: hidden
+        $this->post('/delete-mode');
         $this->get("/contracts/{$contract->id}")->assertSee('Delete work order');
         $this->get('/clients')->assertSee('title="It still has 1 work order. Delete or move it first."', false);   // in use: disabled, with the reason
 

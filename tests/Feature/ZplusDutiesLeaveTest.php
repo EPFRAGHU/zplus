@@ -1,0 +1,221 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AttendanceSheet;
+use App\Models\Employee;
+use App\Models\Post;
+use App\Models\Project;
+use App\Models\User;
+use App\Models\WageExtra;
+use App\Models\WageRule;
+use App\Services\Attendance\AttendanceCodes;
+use App\Services\Attendance\AttendanceService;
+use App\Services\Billing\InvoiceGenerator;
+use App\Services\Payroll\BankLetter;
+use App\Services\Payroll\SalaryPayoutSheet;
+use App\Support\Agency\AgencyContext;
+use Carbon\CarbonImmutable;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * Owner, 20 Dec 2026 (Z Plus): Off and 2 / 3 duties in attendance (paid per duty, cap on days), leave from / to with the
+ * rejoining date, pay by hand, reliever (shown, not paid or billed), same bank account on guard / sweeper posts, overtime
+ * in attendance, service charge switches, salary batch filter, delete options on by default with fix-it links.
+ */
+class ZplusDutiesLeaveTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Project $project;
+
+    private Post $post;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+        $this->withoutOwnerApproval();
+        $this->seed(DemoSeeder::class);
+        $this->artisan('zplus:setup-asi', ['--apply' => true])->assertSuccessful();
+        $this->project = AgencyContext::unscoped(fn () => Project::query()->with('posts', 'contract.agency')->where('code', 'ASI-US-I')->firstOrFail());
+        $this->post = $this->project->posts->first();
+        $this->post->update(['designation' => 'Security Guard', 'sanctioned_qty' => 3, 'rate' => '600']);
+        $this->admin = User::factory()->create(['role' => 'admin', 'is_super_admin' => true]);
+    }
+
+    private function staff(string $name, array $extra = []): Employee
+    {
+        return Employee::query()->create($extra + ['name' => $name, 'emp_code' => Employee::nextCode(), 'agency_id' => $this->project->contract->agency_id,
+            'client_id' => $this->project->contract->client_id, 'post_id' => $this->post->id, 'joining_date' => '2026-10-01', 'status' => 'active',
+            'bank_name' => 'State Bank of India', 'account_number' => '30000000'.random_int(1000, 9999), 'ifsc' => 'SBIN0000001']);
+    }
+
+    private function sheet(): AttendanceSheet
+    {
+        return app(AttendanceService::class)->open($this->project, CarbonImmutable::parse('2026-10-01'));
+    }
+
+    public function test_codes_offered_by_agency_and_post_and_counted_per_duty(): void
+    {
+        $this->assertArrayHasKey('OFF', AttendanceCodes::choices(true, 1));
+        $this->assertArrayNotHasKey('2', AttendanceCodes::choices(true, 1));
+        $this->assertArrayHasKey('2', AttendanceCodes::choices(true, 2));
+        $this->assertArrayNotHasKey('3', AttendanceCodes::choices(true, 2));
+        $this->assertArrayHasKey('3', AttendanceCodes::choices(true, 3));
+        $this->assertArrayNotHasKey('OFF', AttendanceCodes::choices(false, 3));   // SWACHHA unchanged
+        $this->assertArrayNotHasKey('2', AttendanceCodes::choices(false, 3));
+        $this->assertArrayNotHasKey('LV', AttendanceCodes::choices(true, 3));     // set from the leave, never chosen
+        $this->assertSame('6.0', AttendanceCodes::paidDays(['P', '2', '3', 'OFF', 'LV', 'A']));
+        $this->assertSame(['days_halves' => 6, 'extra' => 3], AttendanceCodes::duties(['P', '2', '3', 'OFF']));
+    }
+
+    public function test_duties_saved_only_up_to_the_posts_limit(): void
+    {
+        $e = $this->staff('Guard One (sample)');
+        $sheet = $this->sheet();
+        $entry = $sheet->entries->firstWhere('employee_id', $e->id);
+        $codes = array_fill(1, 31, 'P');
+        $codes[1] = '3';
+        $this->expectExceptionMessage('most duties a day: 1');
+        app(AttendanceService::class)->save($sheet, [$entry->id => $codes]);
+    }
+
+    public function test_duties_paid_on_top_of_the_26_27_day_cap(): void
+    {
+        $this->post->update(['max_duties' => 3]);
+        $e = $this->staff('Guard Two (sample)');
+        $sheet = $this->sheet();
+        $entry = $sheet->entries->firstWhere('employee_id', $e->id);
+        $codes = array_fill(1, 31, 'P');                    // 31 days present
+        foreach ([1, 2, 3, 4, 5] as $d) {
+            $codes[$d] = '2';                                // 5 days with 2 duties
+        }
+        $codes[6] = '3';                                     // 1 day with 3 duties
+        $codes[7] = 'OFF';
+        app(AttendanceService::class)->save($sheet, [$entry->id => $codes]);
+        $this->assertSame('37.0', (string) $entry->fresh()->paid_days);   // 30 days + 7 extra duties
+        AgencyContext::unscoped(fn () => WageRule::query()->where('gem_contract_id', $this->project->gem_contract_id)->update(['day_cap' => true]));
+        $line = app(SalaryPayoutSheet::class)->lines($sheet->fresh())->firstWhere('employee.id', $e->id);
+        $this->assertSame('34.0', $line['paid_days']);       // capped at 27 days (31-day month) + 7 extra duties
+        $this->assertSame(34 * 600 * 100, $line['basic']);
+    }
+
+    public function test_leave_days_are_lv_and_come_back_on_rejoining(): void
+    {
+        $e = $this->staff('Guard Three (sample)');
+        $sheet = $this->sheet();
+        $this->actingAs($this->admin)->post(route('employees.leaves.store', $e), ['from_date' => '2026-10-10', 'to_date' => '2026-10-20', 'reason' => 'Medical'])->assertRedirect();
+        $entry = $sheet->entries()->where('employee_id', $e->id)->first();
+        $this->assertSame('LV', $entry->codes[10]);
+        $this->assertSame('LV', $entry->codes[20]);
+        $this->assertNotSame('LV', $entry->codes[21]);
+        $this->assertSame(31 - 11, (int) AttendanceCodes::paidDays(array_map(fn ($c) => $c === 'LV' ? 'LV' : 'P', $entry->codes)));
+        $this->actingAs($this->admin)->get(route('attendance.show', $sheet))->assertOk()->assertSee('On leave from 10.10.2026');
+
+        $leave = $e->leaves()->first();
+        $this->actingAs($this->admin)->patch(route('employee-leaves.rejoin', $leave), ['rejoin_date' => '2026-10-15'])->assertRedirect();
+        $entry->refresh();
+        $this->assertSame('LV', $entry->codes[14]);
+        $this->assertSame('A', $entry->codes[15]);           // back from the rejoining date, to be entered
+
+        app(AttendanceService::class)->lock($sheet->fresh(), $this->admin, null);
+        $this->actingAs($this->admin)->delete(route('employee-leaves.destroy', $leave))->assertSessionHasErrors('leave');
+        $this->assertDatabaseHas('employee_leaves', ['id' => $leave->id]);
+    }
+
+    public function test_pay_by_hand_and_reliever_are_left_out_of_the_bank_and_the_bill(): void
+    {
+        $paid = $this->staff('Guard Paid (sample)');
+        $hand = $this->staff('Guard Cash (sample)', ['pay_by_hand' => true]);
+        $rel = $this->staff('Guard Reliever (sample)', ['is_reliever' => true]);
+        $sheet = $this->sheet();
+        app(AttendanceService::class)->lock($sheet, $this->admin, null);
+        $sheet = $sheet->fresh('project.contract');
+
+        $lines = app(SalaryPayoutSheet::class)->lines($sheet)->keyBy('employee.id');
+        $this->assertTrue($lines[$rel->id]['reliever']);
+        $this->assertSame(0, $lines[$rel->id]['net']);
+        $this->assertGreaterThan(0, $lines[$rel->id]['reliever_net']);
+
+        $letter = app(BankLetter::class)->build($this->project->contract->agency, CarbonImmutable::parse('2026-10-01'), collect([$sheet]));
+        $this->assertSame([$hand->id], $letter['hand']->pluck('employee.id')->all());
+        $this->assertSame([$paid->id], $letter['sbi']->pluck('employee.id')->all());
+        $this->assertSame($lines[$paid->id]['net'], $letter['total']);
+
+        $this->actingAs($this->admin)->get(route('staff.payments', ['from' => '2026-10', 'to' => '2026-10', 'channel' => 'hand']))
+            ->assertOk()->assertSee('Guard Cash (sample)')->assertDontSee('Guard Paid (sample)');
+    }
+
+    public function test_reliever_is_not_billed_on_a_regular_sub_bill(): void
+    {
+        $contract = AgencyContext::unscoped(fn () => \App\Models\GemContract::query()->where('contract_no', 'GEMC-511687731718030')->firstOrFail());
+        $mph = $contract->projects()->where('code', 'MPH')->first();
+        $rel = Employee::query()->where('name', 'Ritu Panda (sample)')->first();
+        $rel->update(['is_reliever' => true]);
+        $service = app(AttendanceService::class);
+        $sheet = $service->open($mph, CarbonImmutable::parse('2026-10-01'));
+        $service->lock($sheet, $this->admin, null);
+        $bill = app(InvoiceGenerator::class)->generate($sheet->fresh(), $this->admin);
+        $this->assertSame(['Amit Kumar (sample)'], $bill->lines()->pluck('employee_name')->all());
+    }
+
+    public function test_same_bank_account_warns_on_guard_posts_and_is_refused_elsewhere(): void
+    {
+        $first = $this->staff('Ramesh (sample)', ['account_number' => '123456789012']);
+        $form = ['agency_id' => $first->agency_id, 'post_id' => $this->post->id, 'name' => 'Ramesh second ID (sample)', 'status' => 'active',
+            'account_number' => '123456789012', 'ifsc' => 'SBIN0000001', 'pay_by_hand' => '0'];
+        $this->actingAs($this->admin)->post(route('employees.store'), $form)->assertSessionHasErrors('same_account');
+        $this->assertSame(1, Employee::query()->where('name', 'like', 'Ramesh%')->count());
+        // "Yes": the typed number is kept from the warning, so it need not be typed again
+        $this->actingAs($this->admin)->post(route('employees.store'), ['account_number' => ''] + $form + ['confirm_same_account' => '1'])->assertSessionHasNoErrors();
+        $second = Employee::query()->where('name', 'Ramesh second ID (sample)')->firstOrFail();
+        $this->assertSame('123456789012', $second->account_number);
+
+        $other = AgencyContext::unscoped(fn () => Post::query()->where('designation', 'Academic Programme Manager')->first());
+        $other->update(['sanctioned_qty' => 5]);
+        $this->actingAs($this->admin)->post(route('employees.store'), ['post_id' => $other->id, 'name' => 'Third (sample)', 'confirm_same_account' => '1'] + $form)
+            ->assertSessionHasErrors('account_number');
+    }
+
+    public function test_overtime_typed_in_attendance_is_saved_as_extra_hours(): void
+    {
+        $e = $this->staff('Guard OT (sample)');
+        AgencyContext::unscoped(fn () => WageRule::query()->where('gem_contract_id', $this->project->gem_contract_id)->update(['extra_hour_mode' => 'fixed', 'extra_hour_rate' => '80']));
+        $sheet = $this->sheet();
+        $entry = $sheet->entries->firstWhere('employee_id', $e->id);
+        $this->actingAs($this->admin)->get(route('attendance.show', $sheet))->assertOk()->assertSee('OT hours');
+        $this->actingAs($this->admin)->put(route('attendance.update', $sheet), ['codes' => [$entry->id => array_fill(1, 31, 'P')], 'ot' => [$e->id => '12.5']])->assertSessionHasNoErrors();
+        $this->assertSame('12.50', (string) WageExtra::query()->where('attendance_sheet_id', $sheet->id)->where('employee_id', $e->id)->value('extra_hours'));
+    }
+
+    public function test_service_charge_switches(): void
+    {
+        $this->assertSame('wages', WageRule::scBaseFromSwitches(false, false, false));
+        $this->assertSame('statutory', WageRule::scBaseFromSwitches(true, true, false));
+        $this->assertSame('subtotal', WageRule::scBaseFromSwitches(true, true, true));
+        $this->assertSame('custom', WageRule::scBaseFromSwitches(true, false, false));
+        $rule = new WageRule(['bill_sc_base' => 'custom', 'bill_sc_on_epf' => true, 'bill_sc_on_esi' => false, 'bill_sc_on_bonus' => true]);
+        $this->assertSame([true, false, true], $rule->scSwitches());
+        $this->assertSame([true, true, false], (new WageRule(['bill_sc_base' => 'statutory']))->scSwitches());
+    }
+
+    public function test_delete_options_on_by_default_with_fix_links(): void
+    {
+        $this->actingAs($this->admin);
+        $this->assertTrue(Gate::allows('show-delete'));
+        $this->post(route('delete-mode'))->assertRedirect();
+        $this->assertFalse(Gate::allows('show-delete'));       // can still be switched off
+
+        $e = $this->staff('Used Guard (sample)');
+        $this->sheet();
+        $this->actingAs($this->admin)->delete(route('employees.destroy', $e))->assertSessionHasErrors('delete')->assertSessionHas('delete_fix');
+        $this->assertArrayHasKey('Set Inactive instead', session('delete_fix'));
+    }
+}

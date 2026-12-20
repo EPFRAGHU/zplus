@@ -119,6 +119,9 @@ final class DirectBill
         $posts = [];
         foreach ($pay as $l) {
             $e = $l['employee'];
+            if ($e->is_reliever) {
+                continue;   // reliever: shown, not billed (owner, 20 Dec 2026)
+            }
             $days = Exact::of($l['paid_days']);
             $rate = Exact::of($e->rate());
             $amount = $l['daily'] ? $rate->multipliedBy($days) : Exact::mulDiv($rate, $days, $dim);
@@ -228,12 +231,17 @@ final class DirectBill
         $scBase = match ($rule->bill_sc_base) {
             'wages' => $wagesX,
             'statutory' => $wagesX->plus($epf)->plus($esi),
+            // switches (owner, 20 Dec 2026): wages + each of EPF / ESI / bonus and allowance switched on
+            'custom' => $wagesX->plus($rule->bill_sc_on_epf ? $epf : Exact::zero())->plus($rule->bill_sc_on_esi ? $esi : Exact::zero())
+                ->plus($rule->bill_sc_on_bonus ? $bonus->plus($allow) : Exact::zero()),
             default => $pre,
         };
         $sc = $rule->bill_sc_incl_gst
             ? Exact::mulDiv($scBase, (string) $rule->bill_sc_percent, Exact::of(100)->plus(Exact::of($gst)))
             : Exact::mulDiv($scBase, (string) $rule->bill_sc_percent, 100);
-        $scOn = ['wages' => 'wages', 'statutory' => 'wages + EPF + ESI', 'subtotal' => 'sub-total'][$rule->bill_sc_base] ?? 'sub-total';
+        $scOn = $rule->bill_sc_base === 'custom'
+            ? implode(' + ', array_filter(['wages', $rule->bill_sc_on_epf ? 'EPF' : null, $rule->bill_sc_on_esi ? 'ESI' : null, $rule->bill_sc_on_bonus ? 'bonus / allowance' : null]))
+            : (['wages' => 'wages', 'statutory' => 'wages + EPF + ESI', 'subtotal' => 'sub-total'][$rule->bill_sc_base] ?? 'sub-total');
         $add('Service charge @ '.self::pct($rule->bill_sc_percent).'% on '.$scOn.($rule->bill_sc_incl_gst ? ' (including GST) ÷ '.rtrim(rtrim(number_format(1 + (float) $gst / 100, 2), '0'), '.').' = excluding GST' : ''), $sc, 'on '.$rs($scBase));
         if ($after) {
             $extrasRows();

@@ -38,10 +38,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('edit-bill-number', fn (User $u) => $u->hasRole('accounts') || $u->isSuperAdmin());   // owner, 1 Dec 2026
         Gate::define('delete-records', fn (User $u) => $u->isSuperAdmin());
         Gate::define('move-projects', fn (User $u) => $u->isSuperAdmin());   // project to another work order (owner, 23 Nov 2026)
-        Gate::define('show-delete', fn (User $u) => Gate::forUser($u)->allows('delete-masters') && (bool) session('delete_mode'));
+        Gate::define('show-delete', fn (User $u) => Gate::forUser($u)->allows('delete-masters') && \App\Support\DeleteMode::on());
         // Agencies stay with the Super Admins; unpaid bills and tax invoices: makers too (owner, 7 Dec 2026).
-        Gate::define('show-delete-bills', fn (User $u) => $u->isSuperAdmin() && (bool) session('delete_mode'));
-        Gate::define('show-delete-unpaid', fn (User $u) => Gate::forUser($u)->allows('maker-change') && (bool) session('delete_mode'));
+        Gate::define('show-delete-bills', fn (User $u) => $u->isSuperAdmin() && \App\Support\DeleteMode::on());
+        Gate::define('show-delete-unpaid', fn (User $u) => Gate::forUser($u)->allows('maker-change') && \App\Support\DeleteMode::on());
         // Developer only (owner, 19 Nov 2026): Data Upload, GeM import, Users, Activity log. Super Admins approve and delete.
         Gate::define('import', fn (User $u) => $u->isDeveloper());   // Data Upload (each agency's own data)
         Gate::define('gem-import', fn (User $u) => $u->isDeveloper() && $u->worksForBothAgencies() && \App\Support\Agency\AgencyContext::id() === null);   // GeM workbook covers both agencies

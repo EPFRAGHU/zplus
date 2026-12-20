@@ -353,7 +353,7 @@ class GemContractController extends Controller
     {
         \Illuminate\Support\Facades\Gate::authorize('delete-masters');
         if ($why = \App\Support\SafeDelete::contract($contract)) {
-            return back()->withErrors(['delete' => $why]);
+            return back()->withErrors(['delete' => $why])->with('delete_fix', \App\Support\SafeDelete::fixes($contract));
         }
         $label = $contract->contract_no;
         $contract->delete();

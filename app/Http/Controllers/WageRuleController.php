@@ -73,7 +73,8 @@ class WageRuleController extends Controller
             'tds' => ['nullable', 'boolean'],
             'note' => ['nullable', 'string', 'max:255'],
             'bill_sc_percent' => ['required', 'numeric', 'min:0', 'max:50'],
-            'bill_sc_base' => ['required', 'in:wages,statutory,subtotal'],
+            'bill_sc_base' => ['nullable', 'in:wages,statutory,subtotal,custom'],
+            'sc_on_epf' => ['nullable', 'boolean'], 'sc_on_esi' => ['nullable', 'boolean'], 'sc_on_bonus' => ['nullable', 'boolean'],
             'bill_sc_incl_gst' => ['nullable', 'boolean'],
             'bill_cpoh_percent' => ['nullable', 'numeric', 'min:0', 'max:50'],
             'bill_epf' => ['required', 'in:split,p12,p13,none'],
@@ -92,6 +93,11 @@ class WageRuleController extends Controller
         abort_if($foreign !== [], 404);
         $money = fn ($v) => $v === null || $v === '' ? null : number_format((float) $v, 2, '.', '');
 
+        // Service charge base switches (owner, 20 Dec 2026); a form without them (older page) keeps sending bill_sc_base.
+        $data['bill_sc_base'] = $request->has('sc_switches')
+            ? WageRule::scBaseFromSwitches($request->boolean('sc_on_epf'), $request->boolean('sc_on_esi'), $request->boolean('sc_on_bonus'))
+            : ($data['bill_sc_base'] ?? 'subtotal');
+
         DB::transaction(function () use ($request, $contract, $data, $money) {
             WageRule::query()->updateOrCreate(['gem_contract_id' => $contract->id], [
                 'agency_id' => $contract->agency_id, 'day_cap' => $request->boolean('day_cap'), 'epf_base' => $data['epf_base'],
@@ -102,6 +108,7 @@ class WageRuleController extends Controller
                 'bonus_per_day' => $money($data['bonus_per_day'] ?? null), 'note' => $data['note'] ?? null, 'updated_by' => $request->user()->id,
                 'pay_paise' => $request->boolean('pay_paise'), 'tds' => $request->boolean('tds'),
                 'bill_sc_percent' => number_format((float) $data['bill_sc_percent'], 3, '.', ''), 'bill_sc_base' => $data['bill_sc_base'], 'bill_sc_incl_gst' => $request->boolean('bill_sc_incl_gst'),
+                'bill_sc_on_epf' => $request->boolean('sc_on_epf'), 'bill_sc_on_esi' => $request->boolean('sc_on_esi'), 'bill_sc_on_bonus' => $request->boolean('sc_on_bonus'),
                 'bill_cpoh_percent' => ($data['bill_cpoh_percent'] ?? null) === null || (float) $data['bill_cpoh_percent'] == 0 ? null : number_format((float) $data['bill_cpoh_percent'], 3, '.', ''),
                 'bill_epf' => $data['bill_epf'], 'bill_esi' => $data['bill_esi'], 'bill_esi_fixed' => $data['bill_esi'] === 'fixed' ? $money($data['bill_esi_fixed'] ?? null) : null,
                 'bill_extras_after_sc' => $request->boolean('bill_extras_after_sc'), 'bill_calendar_days' => $request->boolean('bill_calendar_days'),

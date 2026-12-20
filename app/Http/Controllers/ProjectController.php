@@ -52,7 +52,7 @@ class ProjectController extends Controller
     {
         Gate::authorize('delete-project');
         if ($why = self::cannotDelete($project)) {
-            return back()->withErrors(['project' => $why]);
+            return back()->withErrors(['project' => $why])->with('delete_fix', \App\Support\SafeDelete::fixes($project));
         }
         $label = $project->name.' ('.$project->code.')';
         $contractId = $project->gem_contract_id;

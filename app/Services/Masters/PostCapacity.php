@@ -27,7 +27,7 @@ final class PostCapacity
     {
         $exceptId = $except?->id;
         $from = ($from ?? now())->toDateString();
-        $count = Employee::query()->where('post_id', $post->id)->whereIn('status', self::ON_POST)
+        $count = Employee::query()->where('post_id', $post->id)->whereIn('status', self::ON_POST)->where('is_reliever', false)   // a reliever holds no place (owner, 20 Dec 2026)
             ->where(fn ($q) => $q->whereNull('exit_date')->orWhere('exit_date', '>=', $from))
             ->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))->count();
         if (! $withWaiting) {

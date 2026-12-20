@@ -85,7 +85,7 @@ class AttendanceController extends Controller
 
     public function show(AttendanceSheet $sheet): View
     {
-        $sheet->load('entries.employee.post', 'project.contract.agency', 'project.contract.client', 'invoice', 'submitter', 'changes.user');
+        $sheet->load('entries.employee.post', 'entries.employee.leaves', 'project.contract.agency', 'project.contract.client', 'invoice', 'submitter', 'changes.user');
 
         return view('attendance.show', ['sheet' => $sheet, 'codes' => AttendanceCodes::LABELS]);
     }
@@ -97,6 +97,7 @@ class AttendanceController extends Controller
             'codes.*' => ['array'],
             'codes.*.*' => ['required', 'string', 'in:'.implode(',', array_keys(AttendanceCodes::LABELS))],
             'exit' => ['nullable', 'array'], 'exit.*' => ['nullable', 'date'],
+            'ot' => ['nullable', 'array'], 'ot.*' => ['nullable', 'numeric', 'min:0', 'max:744'],
         ]);
 
         $changed = 0;
@@ -104,10 +105,45 @@ class AttendanceController extends Controller
             \Illuminate\Support\Facades\DB::transaction(function () use ($sheet, $data, $request, &$changed) {
                 $this->attendance->setExits($sheet, $data['exit'] ?? []);
                 $changed = $this->attendance->save($sheet, $data['codes'], $request->user());
+                $this->saveOvertime($sheet, $data['ot'] ?? [], $request->user());
             });
         }, 'Attendance saved.');
 
         return $changed ? $response->with('status', "Attendance saved. {$changed} ".\Illuminate\Support\Str::plural('change', $changed).' recorded as made by the agency after the PI submitted.') : $response;
+    }
+
+    /**
+     * Overtime hours typed in the attendance grid (Z Plus guard / housekeeping under a pay rule with a ₹ an hour or double
+     * rate; owner, 20 Dec 2026). Stored as the month's extra hours, the same as the extras page: paid and billed.
+     */
+    private function saveOvertime(AttendanceSheet $sheet, array $ot, $user): void
+    {
+        if ($ot === []) {
+            return;
+        }
+        $sheet->loadMissing('project.contract.wageRule', 'entries.employee.post', 'invoice');
+        $rule = $sheet->project->contract->wageRule;
+        if (! $rule || ! ($rule->extra_hour_rate !== null || $rule->extra_hour_mode === 'double')) {
+            return;
+        }
+        if ($sheet->invoice?->status === 'paid') {
+            throw new RuntimeException('The sub-bill of this month is paid; overtime can no longer be changed.');
+        }
+        $staff = $sheet->entries->keyBy('employee_id');
+        foreach ($ot as $employeeId => $hours) {
+            $entry = $staff->get((int) $employeeId);
+            if (! $entry || ! \App\Services\Masters\SameAccount::allowedOn($entry->employee->post ?? new \App\Models\Post)) {
+                continue;   // only staff of this month, on guard / housekeeping posts
+            }
+            $row = \App\Models\WageExtra::query()->firstOrNew(['attendance_sheet_id' => $sheet->id, 'employee_id' => (int) $employeeId]);
+            $value = number_format((float) ($hours ?? 0), 2, '.', '');
+            if ((float) $value === 0.0 && ! $row->exists) {
+                continue;
+            }
+            if (! $row->exists || (string) $row->extra_hours !== $value) {
+                $row->fill(['agency_id' => $sheet->project->contract->agency_id, 'extra_hours' => $value, 'recovery' => $row->recovery ?? 0, 'updated_by' => $user?->id])->save();
+            }
+        }
     }
 
     public function lock(Request $request, AttendanceSheet $sheet): RedirectResponse

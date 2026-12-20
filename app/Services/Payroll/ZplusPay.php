@@ -15,7 +15,8 @@ use Illuminate\Support\Collection;
  * everything pro rata. Per employee, amounts in paise; to the paisa as in the owner's wage sheets (pay_paise, the default),
  * or every amount rounded to the rupee:
  *
- *   days paid   = days present, at most days in month − 4 when the rule says so (26 / 27)
+ *   days paid   = days present, at most days in month − 4 when the rule says so (26 / 27); duties above one a day
+ *                 (codes 2 / 3) are added on top of the capped days (owner, 20 Dec 2026)
  *   basic       = rate × days paid (daily rate) or monthly rate ÷ days in month × days paid (monthly rate)
  *   extra hours = hours (at most the rule's maximum) × hourly rate                       CPWD BBSR ₹114.75, 50 h
  *                 or, at double rate, × day rate ÷ 4 (twice the rate of an 8-hour day)  ASI
@@ -49,7 +50,10 @@ final class ZplusPay
         return $sheet->entries->sortBy('employee.name')->values()->map(function ($entry) use ($rule, $maxH, $daysInMonth, $contractDaily, $ceiling, $postRules, $extras, $r, $nearest, $up) {
             $e = $entry->employee;
             $attendedH = Money::scaled(number_format((float) $entry->paid_days, 2, '.', ''), 2);
-            $daysH = $maxH === null ? $attendedH : min($attendedH, $maxH);
+            // Cap on days (26 / 27), duties above one a day paid on top (owner, 20 Dec 2026: 26 days, 45 duties → 45)
+            $duties = \App\Services\Attendance\AttendanceCodes::duties((array) $entry->codes);
+            $extraH = min($duties['extra'] * 100, $attendedH);
+            $daysH = $maxH === null ? $attendedH : min($attendedH - $extraH, $maxH) + $extraH;
             $rate = Money::toPaise($e->rate());
             $daily = $contractDaily || $e->post?->man_day_rate;
             $basic = $r($daily ? Money::mulDiv($rate, $daysH, 100) : Money::mulDiv($rate, $daysH, $daysInMonth * 100));

@@ -96,12 +96,17 @@ class StaffController extends Controller
             ->when($agency, fn ($c) => $c->filter(fn ($r) => $r['employee']->agency_id === $agency))
             ->when($request->query('state') === 'locked', fn ($c) => $c->filter(fn ($r) => $r['pay']))
             ->when($request->query('state') === 'open', fn ($c) => $c->reject(fn ($r) => $r['pay']))
+            ->when($request->integer('batch'), fn ($c, $id) => $c->filter(fn ($r) => $r['batch']?->id === $id))
+            ->when(array_key_exists((string) $request->query('channel'), \App\Services\Payroll\MonthPayments::CHANNELS), fn ($c) => $c->filter(fn ($r) => $r['channel'] === $request->query('channel')))
             ->when($q !== '', fn ($c) => $c->filter(fn ($r) => str_contains(mb_strtolower($r['employee']->emp_code.' '.$r['employee']->name.' '.$r['sheet']->project->code), mb_strtolower($q))))
             ->values();
 
         return view('staff.payments', [
             'rows' => $rows, 'totals' => \App\Services\Payroll\MonthPayments::totals($rows), 'from' => $from, 'to' => $to, 'q' => $q,
             'agency' => $agency, 'filters' => $filters, 'state' => $request->query('state'),
+            'batch' => $request->integer('batch') ?: null, 'channel' => $request->query('channel'),
+            'batches' => \App\Models\SalaryPayment::query()->where('status', 'paid')->when($agency, fn ($b, $id) => $b->where('agency_id', $id))
+                ->whereBetween('month', [$from->startOfMonth()->toDateString(), $to->endOfMonth()->toDateString().' 23:59:59'])->orderByDesc('paid_on')->get(),
             'agencies' => \App\Models\Agency::query()->orderBy('name')->get(['id', 'name']),
             'contracts' => \App\Models\GemContract::query()->when($agency, fn ($c, $id) => $c->where('agency_id', $id))->orderBy('contract_no')->get(['id', 'contract_no']),
             'projects' => \App\Models\Project::query()->when($filters['contract'], fn ($p, $id) => $p->where('gem_contract_id', $id))

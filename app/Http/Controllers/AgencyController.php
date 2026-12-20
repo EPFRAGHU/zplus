@@ -157,7 +157,7 @@ class AgencyController extends Controller
     {
         \Illuminate\Support\Facades\Gate::authorize('delete-records');
         if ($why = \App\Support\SafeDelete::agency($agency)) {
-            return back()->withErrors(['delete' => $why]);
+            return back()->withErrors(['delete' => $why])->with('delete_fix', \App\Support\SafeDelete::fixes($agency));
         }
         $label = $agency->name.' ('.$agency->code.')';
         if ($agency->logo_path) {

@@ -98,6 +98,17 @@
         <div class="col-md-8"><div class="form-check mt-md-4"><input type="hidden" name="pay_by_neft" value="0">
           <input class="form-check-input" type="checkbox" name="pay_by_neft" value="1" id="f-pay_by_neft" @checked(old('pay_by_neft', $employee->pay_by_neft))>
           <label class="form-check-label" for="f-pay_by_neft"><b>Pay by NEFT</b> – the IFSC starts with SBIN but the account is with another bank (e.g. a Grameen bank). IFSCs starting SBIN0RR are taken as NEFT automatically.</label></div></div>
+        <div class="col-12"><div class="border rounded p-2 px-3 bg-light"><span class="fw-semibold me-3">Salary payment</span><input type="hidden" name="pay_by_hand" value="0">
+          <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="pay_by_hand" value="0" id="f-pay-online" @checked(! old('pay_by_hand', $employee->pay_by_hand))>
+            <label class="form-check-label" for="f-pay-online"><b>Online</b> – SBI or NEFT, chosen from the bank details</label></div>
+          <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="pay_by_hand" value="1" id="f-pay-hand" @checked(old('pay_by_hand', $employee->pay_by_hand))>
+            <label class="form-check-label" for="f-pay-hand"><b>By hand</b> (cash) – left out of the SBI / NEFT lists and files; listed apart in the bank letter page</label></div></div></div>
+        @if($errors->has('same_account'))
+          <div class="col-12"><div class="alert alert-warning mb-0"><div>{{ $errors->first('same_account') }}</div>
+            <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="confirm_same_account" value="1" id="f-same-acct">
+              <label class="form-check-label fw-semibold" for="f-same-acct">Yes, add for this project too (same person, another Employee ID)</label></div>
+            <div class="small text-secondary">The account number you typed is kept; you need not type it again.</div></div></div>
+        @endif
         <x-field name="upi_id" label="UPI ID (optional)" :value="$employee->upi_id" col="col-md-4" class="mono" />
         <div class="col-12"><div class="alert alert-light border small mb-0">Bank account verification and Cashfree payouts arrive in the next update. Changing the account number clears any earlier verification.</div></div>
       </div></div>
@@ -119,6 +130,10 @@
           <div class="form-check form-switch mt-1"><input class="form-check-input" type="checkbox" role="switch" name="tds_applicable" value="1" id="tds" @checked(old('tds_applicable', $employee->tds_applicable ?? false))>
             <label class="form-check-label" for="tds"><b>TDS</b>: deduct {{ \App\Support\Statutory::TDS_PERCENT }}% of the earned salary on the salary payout sheet and bank letter (not on the bill)</label></div>
           <div class="form-text">Bills and salary sheets made after a change use the new setting; bills already made keep their figures.</div>
+          @if($employee->agency?->isZplus() || \App\Support\Agency\AgencyContext::agency()?->isZplus() || (! $employee->exists && \App\Support\Agency\AgencyContext::agency() === null))
+          <div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" role="switch" name="is_reliever" value="1" id="f-reliever" @checked(old('is_reliever', $employee->is_reliever))>
+            <label class="form-check-label" for="f-reliever"><b>Reliever</b> (Z Plus, guard / housekeeping): works the others' off days; attendance and pay are worked out and shown in the sheet, but <b>not paid and not billed</b>, and the reliever holds no place on the post</label></div>
+          @endif
         </div></div>
       </div></div>
     </div>

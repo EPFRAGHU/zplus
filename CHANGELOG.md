@@ -2,6 +2,19 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.111.0 (2026-12-20): Z Plus: duties, Off, leave, reliever, pay by hand, overtime, delete always on
+
+- Attendance (Z Plus only, SWACHHA unchanged): new code OFF (not paid) and duty codes 2 and 3 - one person may do 2 or 3 duties a day and is paid AND billed per duty (26 days with 45 duties = 45). Each post has "Most duties a day" (1 / 2 DEO-MTS / 3 guard, housekeeping, labour) on the work order page; command zplus:set-duties [--apply] sets it on the Z Plus posts from their designations. Under a pay rule with the 26 / 27 day cap, the cap is on days and the extra duties are paid on top. CHANGES AMOUNTS once 2 / 3 duties are entered
+- Employee leave: on the employee page, "On leave from - to" with a reason, and "Rejoined" with the date. Leave days show as LV in attendance (not paid, not editable); from the rejoining date the attendance shows again. Locked months are never changed (unlock first). Badge "On leave" on the employee page
+- Salary payment per employee: Online (SBI or NEFT from the bank details, as before) or By hand (cash). By-hand staff are left out of the SBI / NEFT lists, DCR / NEFT files and the letter total, and listed apart on the Bank Letter page with their wage slips. Held for owner approval like bank changes
+- Reliever (Z Plus, guard / housekeeping): tick on the employee. Works the others' off days; attendance and pay are worked out and shown, but not paid (net 0 on the payout sheet, bank letter, files) and not billed; holds no place on the post
+- Same bank account: when a new or changed account number is already on another employee of the company, security guard / sweeper / housekeeping posts get a warning "this person is working in … - add for this project too?" with a Yes tick (the typed number is kept); other posts are refused
+- Overtime: "OT hours" column in the attendance grid for guard / housekeeping staff of Z Plus work orders whose Pay rules have an ₹ an hour (or double) rate; saved as the month's extra hours, paid and billed as before
+- Pay rules → service charge: % typed by the user (as before) and switches for what it is worked out on - wages always, EPF on/off, ESI on/off, bonus / allowance on/off. Existing rules read the same; a new mix changes the bill when saved
+- Month-wise payments: filters "Salary batch" (each batch marked paid on the Bank Letter page, with SBI / NEFT references) and "Paid by" (SBI DCR / NEFT / by hand / reliever / bank missing); each row shows how and in which batch the person was paid
+- Delete: "Show delete options" is now ON by default for both companies (can still be switched off). When a delete is refused, the reason now comes with links that clear it ("To delete it: Payment entry #12 (pull back / delete)", "Open its tax invoice", "Set Inactive instead", "Work orders of this client" …). Paid and locked records stay protected
+- Database: new table employee_leaves; new columns employees.pay_by_hand / is_reliever, posts.max_duties, wage_rules.bill_sc_on_epf / esi / bonus - all additive with safe defaults, nothing existing changes
+
 ## 2.110.4 (2026-12-15): Client-wise shown once
 
 - Payments received → Client-wise: the figure boxes and the client table were shown twice (the second copy an old version). Now shown once on every level - all clients, a client's work orders, a work order's sub-bills. Display only

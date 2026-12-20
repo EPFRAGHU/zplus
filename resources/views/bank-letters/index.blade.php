@@ -231,6 +231,11 @@
           <tr class="fw-bold" data-part="total"><td colspan="6">Total to be debited</td><td class="num">{{ $rs($letter['total']) }}</td><td></td><td></td></tr>
         </tfoot>
       </table></div>
+      @if(($letter['hand'] ?? collect())->isNotEmpty())
+        <div class="alert alert-secondary small m-3 bl-hand"><b>C. Paid by hand (cash)</b> – {{ $letter['hand']->count() }} {{ \Illuminate\Support\Str::plural('employee', $letter['hand']->count()) }}, total <b>{{ inr($letter['handTotal'] / 100, true) }}</b>; not in the SBI / NEFT lists, files or the letter total:
+          {{ $letter['hand']->map(fn ($l) => $l['employee']->emp_code.' '.$l['employee']->name.' ('.inr($l['net'] / 100, true).')')->implode('; ') }}
+          <div class="mt-1">@foreach($letter['hand'] as $l)<a class="btn btn-sm wo-btn-pdf py-0 me-1 mb-1" target="_blank" href="{{ route('wage-register.slips', ['agency' => $agency->id, 'month' => $month->format('Y-m'), 'employee' => $l['employee']->id]) }}">Slip {{ $l['employee']->emp_code }}</a>@endforeach</div></div>
+      @endif
       @if($letter['missing']->isNotEmpty())
         <div class="alert alert-danger small m-3 bl-missing"><b>Bank details missing</b> – not in the letter until added on the employee: {{ $letter['missing']->map(fn ($l) => $l['employee']->emp_code.' '.$l['employee']->name.' ('.inr($l['net'] / 100, true).')'.(isset($bankWait[$l['employee']->id]) ? ' – bank details waiting for approval' : ''))->implode('; ') }}</div>
       @endif

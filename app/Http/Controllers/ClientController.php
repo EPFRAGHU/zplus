@@ -133,7 +133,7 @@ class ClientController extends Controller
     {
         \Illuminate\Support\Facades\Gate::authorize('delete-masters');
         if ($why = \App\Support\SafeDelete::client($client)) {
-            return back()->withErrors(['delete' => $why]);
+            return back()->withErrors(['delete' => $why])->with('delete_fix', \App\Support\SafeDelete::fixes($client));
         }
         $label = $client->name.' ('.$client->short_code.')';
         $client->delete();

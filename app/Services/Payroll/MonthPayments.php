@@ -37,17 +37,34 @@ final class MonthPayments
         // Pay worked out once per locked sheet, exactly as on the salary payout sheet.
         $pay = $sheets->filter(fn ($s) => $s->isLocked())->mapWithKeys(fn ($s) => [$s->id => $this->payouts->lines($s)->keyBy(fn ($l) => $l['employee']->id)]);
         $byId = $sheets->keyBy('id');
+        // Salary batch of each project + month (SBI DCR / NEFT batch marked paid on the Bank Letter page), owner 20 Dec 2026.
+        $batches = $sheets->mapWithKeys(fn ($s) => [$s->id => SalaryLock::batchFor($s->project_id, $s->month)]);
 
-        return $entries->map(function ($entry) use ($byId, $pay, $bills) {
+        return $entries->map(function ($entry) use ($byId, $pay, $bills, $batches) {
             $sheet = $byId[$entry->attendance_sheet_id];
 
             return ['sheet' => $sheet, 'entry' => $entry, 'employee' => $entry->employee,
+                'channel' => self::channel($entry->employee), 'batch' => $batches[$sheet->id] ?? null,
                 'codes' => collect($entry->codes ?? [])->filter()->countBy()->sortDesc(),
                 'pay' => $pay[$sheet->id][$entry->employee_id] ?? null,
                 'bill' => $bills[$sheet->id.'-'.$entry->employee_id] ?? null];
         })->sortBy([fn ($a, $b) => strcmp($b['sheet']->month->format('Y-m'), $a['sheet']->month->format('Y-m')),
             fn ($a, $b) => strnatcasecmp((string) $a['employee']->emp_code, (string) $b['employee']->emp_code)])->values();
     }
+
+    /** How the person is paid: sbi (DCR list), neft, hand (cash), reliever (not paid) or missing (no bank details). */
+    public static function channel($employee): string
+    {
+        return match (true) {
+            (bool) ($employee->is_reliever ?? false) => 'reliever',
+            (bool) ($employee->pay_by_hand ?? false) => 'hand',
+            ! BankLetter::canPay($employee) => 'missing',
+            BankLetter::isSbi($employee) => 'sbi',
+            default => 'neft',
+        };
+    }
+
+    public const CHANNELS = ['sbi' => 'SBI (DCR)', 'neft' => 'NEFT', 'hand' => 'By hand', 'reliever' => 'Reliever (not paid)', 'missing' => 'Bank details missing'];
 
     /** Totals in paise over the rows that have pay (locked months). */
     public static function totals(Collection $rows): array

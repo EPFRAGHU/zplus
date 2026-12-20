@@ -190,7 +190,7 @@ class ProjectInchargeController extends Controller
     {
         \Illuminate\Support\Facades\Gate::authorize('delete-masters');
         if ($why = \App\Support\SafeDelete::incharge($incharge)) {
-            return back()->withErrors(['delete' => $why]);
+            return back()->withErrors(['delete' => $why])->with('delete_fix', \App\Support\SafeDelete::fixes($incharge));
         }
         $label = $incharge->name;
         $incharge->delete();

@@ -77,6 +77,8 @@ final class BankLetter
             ->map(fn ($l) => $l + ['project' => $sheet->project]))
             ->filter(fn ($l) => $l['net'] > 0)
             ->sortBy(fn ($l) => $l['employee']->emp_code, SORT_NATURAL)->values();
+        // Paid by hand (cash; owner, 20 Dec 2026): listed apart, not in the SBI / NEFT lists, files or the letter total.
+        [$hand, $lines] = $lines->partition(fn ($l) => (bool) ($l['employee']->pay_by_hand ?? false));
         [$withBank, $missing] = $lines->partition(fn ($l) => self::canPay($l['employee']));
         [$sbi, $neft] = $withBank->partition(fn ($l) => self::isSbi($l['employee']));
         $total = (int) $withBank->sum('net');
@@ -85,6 +87,7 @@ final class BankLetter
         return [
             'agency' => $agency, 'month' => $month, 'sheets' => $sheets,
             'sbi' => $sbi->values(), 'neft' => $neft->values(), 'missing' => $missing->values(),
+            'hand' => $hand->values(), 'handTotal' => (int) $hand->sum('net'),
             'total' => $total, 'totalWords' => AmountInWords::rupees(Money::format($total)),
             'reference' => $agency->numberPrefix().'/BANK/'.($projectCode ? $projectCode.'/' : '').$month->format('m').'/'.$fy,
         ];

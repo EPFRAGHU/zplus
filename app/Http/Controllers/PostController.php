@@ -181,7 +181,7 @@ class PostController extends Controller
     {
         Gate::authorize('manage-masters');
         if ($post->employees()->exists()) {
-            return back()->withErrors(['post' => 'Move or remove the employees on this post first.']);
+            return back()->withErrors(['post' => 'Move or remove the employees on this post first.'])->with('delete_fix', \App\Support\SafeDelete::fixes($post));
         }
         $post->delete();
 
@@ -196,8 +196,12 @@ class PostController extends Controller
             'shifts_per_day' => ['nullable', 'integer', 'min:1', 'max:4'],
             'rate' => ['required', 'numeric', 'min:0', 'max:9999999', 'decimal:0,2'],
             'man_day_rate' => ['nullable', 'boolean'],
+            'max_duties' => ['nullable', 'integer', 'min:1', 'max:3'],
         ]);
         $data['shifts_per_day'] = (int) ($data['shifts_per_day'] ?? 1) ?: 1;   // man-days (owner, 2 Dec 2026)
+        if (! $request->has('max_duties')) {
+            unset($data['max_duties']);   // the field shows for Z Plus only; others keep 1
+        }
         $data['man_day_rate'] = $request->boolean('man_day_rate');
 
         return $data;

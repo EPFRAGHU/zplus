@@ -293,7 +293,7 @@ class InvoiceController extends Controller
     {
         Gate::authorize('billing');
         if (\App\Models\PaymentReceiptLine::query()->withoutGlobalScopes()->where('invoice_id', $invoice->id)->exists()) {
-            return back()->withErrors(['invoice' => 'A payment received is entered against this sub-bill. Delete that payment first (it must not be approved).']);
+            return back()->withErrors(['invoice' => 'A payment received is entered against this sub-bill. Delete that payment first (it must not be approved).'])->with('delete_fix', \App\Support\SafeDelete::fixes($invoice));
         }
         // Accounts makers and Super Admins (owner, 7 Dec 2026; Super Admin only since 17 Nov): any bill that is not paid,
         // with remarks; it is taken out of its tax invoice first (the tax invoice is worked out again, or deleted if empty).
@@ -321,7 +321,7 @@ class InvoiceController extends Controller
             return back()->withErrors(['invoice' => 'Only draft bills can be deleted.']);
         }
         if ($invoice->tax_invoice_id) {
-            return back()->withErrors(['invoice' => 'This sub-bill is in a tax invoice. Delete the draft tax invoice first.']);
+            return back()->withErrors(['invoice' => 'This sub-bill is in a tax invoice. Delete the draft tax invoice first.'])->with('delete_fix', \App\Support\SafeDelete::fixes($invoice));
         }
         $invoice->delete();
 

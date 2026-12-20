@@ -207,7 +207,7 @@ class TaxInvoiceController extends Controller
                 return back()->withErrors(['tax' => 'Write why the tax invoice is deleted (at least 5 letters).']);
             }
             if (\App\Models\PaymentReceiptLine::query()->withoutGlobalScopes()->whereIn('invoice_id', $taxInvoice->subBills()->pluck('id'))->exists()) {
-                return back()->withErrors(['tax' => 'A payment received is entered against a sub-bill of this tax invoice. Delete that payment first (it must not be approved).']);
+                return back()->withErrors(['tax' => 'A payment received is entered against a sub-bill of this tax invoice. Delete that payment first (it must not be approved).'])->with('delete_fix', \App\Support\SafeDelete::fixes($taxInvoice));
             }
         }
         try {
