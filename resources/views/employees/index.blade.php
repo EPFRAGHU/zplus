@@ -54,7 +54,7 @@
     <div class="wo-card"><div class="table-responsive"><table class="table align-middle wo-table m-0 wo-list-table wo-emps">
       {{-- Fixed widths so every column lines up (owner, 22 Nov 2026). --}}
       <colgroup><col style="width:10%"><col style="width:14%"><col style="width:6%"><col style="width:12%"><col style="width:13%"><col style="width:7%"><col style="width:15%"><col style="width:9%"><col style="width:6%"><col style="width:8%"></colgroup>
-      <thead><tr><th>Employee</th><th>Post</th><th>Project</th><th>Project In-charge</th><th>Work order</th><th class="num">Rate</th><th>EPF / ESIC / TDS</th><th>Bank</th><th>Paid by</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <thead><tr><th>Employee</th><th>Post</th><th>Project</th><th>Project In-charge</th><th>Work order</th><th class="num">Rate</th><th>EPF / ESIC / TDS</th><th class="num" title="₹ a month taken from the net salary; change it here and press ✓">Admin charges</th><th>Bank</th><th>Paid by</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
       <tbody>
       @php($group = false)
       @forelse ($employees as $e)
@@ -62,7 +62,7 @@
           @php($starts = $group === false && $carriedAgency !== false && $carriedAgency === $e->agency_id)
           @php($group = $e->agency_id.'-'.$e->client_id)
           @php($cc = $clientCounts[$group] ?? null)
-          <tr class="wo-group"><td colspan="11">
+          <tr class="wo-group"><td colspan="12">
             <i class="bi bi-buildings me-1"></i>@if($e->agency)<b>{{ $e->agency->name }}</b>@else<b>No agency set</b>@endif
             <span class="mx-2 text-secondary">›</span><i class="bi bi-bank me-1 text-secondary"></i><b>{{ $e->client?->name ?? 'Not assigned to a client yet' }}</b>
             @if($cc)<span class="wo-meta ms-2">{{ $cc->total }} {{ \Illuminate\Support\Str::plural('employee', $cc->total) }} · {{ $cc->placed }} placed on posts{{ $starts ? ' · continued from the previous page' : '' }}</span>@endif
@@ -96,15 +96,22 @@
               <span class="badge text-bg-{{ $e->tds_applicable ? 'success' : 'light border' }}">TDS {{ $e->tds_applicable ? 'on' : 'off' }}</span>
             @endcan
           </td>
+          {{-- Admin charges here too (owner, 21 Dec 2026), as on the Bank Letter: seen and changed at once; waits for owner approval like other pay changes. --}}
+          @php($admWait = $adminWait[$e->id] ?? null)
+          <td class="num text-nowrap {{ $admWait !== null ? 'bank-pending' : '' }}">@can('manage-masters')<form method="post" action="{{ route('employees.admin-charges', $e) }}" class="d-inline-flex align-items-center gap-1">@csrf @method('PATCH')
+              <input type="number" step="0.01" min="0" name="admin_charges" value="{{ (float) $e->admin_charges ? rtrim(rtrim((string) $e->admin_charges, '0'), '.') : 0 }}" class="form-control form-control-sm text-end" style="width:5.5rem" aria-label="Admin charges of {{ $e->name }}">
+              <button class="btn btn-sm wo-btn-blue py-0 px-2" title="Save admin charges of {{ $e->name }}">✓</button></form>
+            @else{{ (float) $e->admin_charges ? '₹'.rtrim(rtrim((string) $e->admin_charges, '0'), '.') : '–' }}@endcan
+            @if($admWait !== null)<div class="small">waiting: ₹{{ rtrim(rtrim((string) $admWait, '0'), '.') }}</div>@endif</td>
           <td>@if($e->bankComplete())<span class="mono small">{{ $e->maskedAccount() }}</span> <span class="badge text-bg-{{ $e->bank_verified_at ? 'success' : 'light border' }}">{{ $e->bank_verified_at ? 'Verified' : 'Not verified' }}</span>
               @else<span class="badge text-bg-danger">{{ $e->account_last4 ? 'IFSC missing' : 'No account' }}</span>@endif</td>
-          <td class="text-nowrap"><x-paid-by :employee="$e" />@if((float) $e->admin_charges > 0)<div class="small text-secondary">Admin ₹{{ rtrim(rtrim((string) $e->admin_charges, '0'), '.') }}/mo</div>@endif</td>
+          <td class="text-nowrap"><x-paid-by :employee="$e" /></td>
           <td><x-status :value="$e->status" /></td>
           <td class="text-end text-nowrap">@can('manage-masters')<a class="btn btn-sm wo-btn-blue" href="{{ route('employees.edit', $e) }}"><i class="bi bi-pencil me-1"></i>Edit</a>@endcan
             @can('show-delete')<x-delete-button :action="route('employees.destroy', $e)" :blocked="\App\Support\SafeDelete::employee($e)" :confirm="'Delete employee '.$e->name.' ('.$e->emp_code.')? Only possible while they are on no attendance, bill or payout.'" />@endcan</td>
         </tr>
       @empty
-        <tr><td colspan="11" class="text-center text-secondary py-4">No employees match these filters.</td></tr>
+        <tr><td colspan="12" class="text-center text-secondary py-4">No employees match these filters.</td></tr>
       @endforelse
       </tbody></table></div></div>
   </div>

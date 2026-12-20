@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.116.1 (2026-12-20): Admin charges on the Employees list
+
+- Employees list: new "Admin charges" column after EPF / ESIC / TDS - each person's ₹ a month in a small box, changed right there and saved with ✓ (same as on the Bank Letter and the employee form; waits for owner approval like other pay changes, shown amber "waiting: ₹…"). No database change
+
 ## 2.116.0 (2026-12-20): Admin charges on the Bank Letter
 
 - Bank Letter list: new "Admin charges" column before Net salary - each person's ₹ a month in a small box, changed right there and saved with ✓; under it "deducted ₹…" for the month. A change waits for owner approval like other pay changes (shown amber with "waiting: ₹…"); months already marked paid are not changed. No database change

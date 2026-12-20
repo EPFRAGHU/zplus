@@ -61,7 +61,9 @@ class EmployeeController extends Controller
 
         $usage = \App\Services\Masters\EmployeeUsage::counts($employees->pluck('id')->all());
 
-        return view('employees.index', ['usage' => $usage, 'figures' => $figures, 'statusCounts' => $statusCounts, 'workingAgency' => \App\Support\Agency\AgencyContext::agency(), 'employees' => $employees, 'blockCounts' => $blockCounts, 'carriedAgency' => $carriedAgency, 'clientCounts' => $clientCounts, 'projects' => Project::query()->with('contract')->orderBy('name')->get(),
+        $adminWait = \App\Services\Approvals\StaffChanges::pendingField(collect($employees instanceof \Illuminate\Pagination\AbstractPaginator ? $employees->items() : $employees)->pluck('id'), 'admin_charges');
+
+        return view('employees.index', ['adminWait' => $adminWait, 'usage' => $usage, 'figures' => $figures, 'statusCounts' => $statusCounts, 'workingAgency' => \App\Support\Agency\AgencyContext::agency(), 'employees' => $employees, 'blockCounts' => $blockCounts, 'carriedAgency' => $carriedAgency, 'clientCounts' => $clientCounts, 'projects' => Project::query()->with('contract')->orderBy('name')->get(),
             'contracts' => GemContract::query()->with('client:id,name,short_code')->orderBy('bid_no')->orderBy('contract_no')->get(['id', 'agency_id', 'client_id', 'bid_no', 'contract_no']),
             'agencies' => Agency::query()->orderBy('name')->get(), 'clients' => Client::query()->with('agency')->orderBy('name')->get()]);
     }

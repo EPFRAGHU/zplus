@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.116.1', 'date' => '2026-12-20 16:42', 'title' => 'Admin charges on the Employees list', 'type' => 'fix', 'notes' => [
+            'Employees list: new "Admin charges" column after EPF / ESIC / TDS - each person\'s ₹ a month in a small box, changed right there and saved with ✓ (same as on the Bank Letter and the employee form; waits for owner approval like other pay changes, shown amber "waiting: ₹…"). No database change',
+        ]],
         ['version' => '2.116.0', 'date' => '2026-12-20 16:29', 'title' => 'Admin charges on the Bank Letter', 'type' => 'feature', 'notes' => [
             'Bank Letter list: new "Admin charges" column before Net salary - each person\'s ₹ a month in a small box, changed right there and saved with ✓; under it "deducted ₹…" for the month. A change waits for owner approval like other pay changes (shown amber with "waiting: ₹…"); months already marked paid are not changed. No database change',
         ]],

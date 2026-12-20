@@ -305,7 +305,8 @@ class ZplusDutiesLeaveTest extends TestCase
         $this->actingAs($this->admin)->get(route('employees.edit', $e))->assertSee('name="admin_charges"', false);
 
         // shown as Bank · SBI, switched to By hand from the Bank Letter row
-        $this->actingAs($this->admin)->get(route('employees.index'))->assertSee('Bank · SBI');
+        $this->actingAs($this->admin)->get(route('employees.index'))->assertSee('Bank · SBI')
+            ->assertSee('action="'.route('employees.admin-charges', $e).'"', false)->assertSee('name="admin_charges" value="500"', false);   // edited from the list too
         $this->actingAs($this->admin)->patch(route('employees.pay-by-hand', $cash), ['pay_by_hand' => '1'])->assertSessionHas('status');
         $this->assertTrue($cash->fresh()->pay_by_hand);
         $this->assertSame('By hand', $cash->fresh()->payChannelLabel());
