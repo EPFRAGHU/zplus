@@ -229,6 +229,15 @@ class DirectBillTest extends TestCase
         $this->assertStringNotContainsString('TAX INVOICE', $html);
     }
 
+    /** Khurda in a 31-day month (owner, 20 Dec 2026): still ₹12,000 a month a cook, days shown as people × 31. */
+    public function test_khurda_31_day_month_is_12000_a_month_and_days_people_times_31(): void
+    {
+        $sheet = $this->month('12000', array_fill(0, 7, '31.0'), 'monthly', [], ['man_day_rate' => false, 'designation' => 'Cook cum Attendant', 'place' => 'Thakarbapa ST Boys Hostel, Unit-3']);
+        $sheet->project->contract->update(['billing_type' => 'monthly']);
+        $bill = $this->bill($sheet);
+        $this->assertSame([[7, '217', '84000.00']], array_map(fn ($p) => [$p['qty'], $p['days'], $p['amount']], $bill->bill_rows['posts']));
+    }
+
     /** Khurda cooks (owner, 20 Dec 2026): one row per hostel, hostel name above COOK CUM ATTENDANT, rate per day and per month. */
     public function test_khurda_hostel_rows(): void
     {
