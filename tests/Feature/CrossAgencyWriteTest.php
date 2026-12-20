@@ -138,6 +138,7 @@ class CrossAgencyWriteTest extends TestCase
             'upload document to their employee' => fn () => $this->post("/employees/{$o['employee']->id}/documents", ['type' => 'pan', 'file' => $pdf()]),
             'delete their employee document' => fn () => $this->delete("/documents/{$o['document']->id}"),
             'start a month for their project' => fn () => $this->post('/attendance', ['project_id' => $o['project']->id, 'month' => '2026-11']),
+            'set admin charges on their employee' => fn () => $this->patch("/employees/{$o['employee']->id}/admin-charges", ['admin_charges' => '9999']),
             'pay their employee by hand' => fn () => $this->patch("/employees/{$o['employee']->id}/pay-by-hand", ['pay_by_hand' => '1']),
             'put their employee on leave' => fn () => $this->post("/employees/{$o['employee']->id}/leaves", ['from_date' => '2026-12-10']),
             'rejoin their leave' => fn () => $this->patch("/employee-leaves/{$o['leave']->id}/rejoin", ['rejoin_date' => '2026-12-20']),

@@ -118,6 +118,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::post('employees/{employee}/account-number', [EmployeeController::class, 'accountNumber'])->name('employees.account-number');
     Route::patch('employees/{employee}/pay-by-neft', [EmployeeController::class, 'payByNeft'])->name('employees.pay-by-neft');
     Route::patch('employees/{employee}/pay-by-hand', [EmployeeController::class, 'payByHand'])->name('employees.pay-by-hand');   // owner, 21 Dec 2026
+    Route::patch('employees/{employee}/admin-charges', [EmployeeController::class, 'adminCharges'])->name('employees.admin-charges');   // Bank Letter row
     // Leave from / to with the rejoining date (owner, 20 Dec 2026)
     Route::post('employees/{employee}/leaves', [\App\Http\Controllers\EmployeeLeaveController::class, 'store'])->name('employees.leaves.store');
     Route::patch('employee-leaves/{leave}/rejoin', [\App\Http\Controllers\EmployeeLeaveController::class, 'rejoin'])->name('employee-leaves.rejoin');

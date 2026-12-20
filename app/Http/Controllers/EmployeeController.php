@@ -226,6 +226,25 @@ class EmployeeController extends Controller
             : "{$employee->emp_code} {$employee->name}: now paid ".($on ? 'by hand (cash)' : 'through the bank ('.(\App\Services\Payroll\BankLetter::isSbi($employee) ? 'SBI' : 'NEFT').')').'.');
     }
 
+    /** Admin charges changed straight from the Bank Letter row (owner, 21 Dec 2026); held for the owner like other pay changes. */
+    public function adminCharges(Request $request, Employee $employee): RedirectResponse
+    {
+        Gate::authorize('manage-masters');
+        $data = $request->validate(['admin_charges' => ['nullable', 'numeric', 'min:0', 'max:100000', 'decimal:0,2']]);
+        $value = number_format((float) ($data['admin_charges'] ?? 0), 2, '.', '');
+        if ($value === number_format((float) $employee->admin_charges, 2, '.', '')) {
+            return back()->with('status', "{$employee->emp_code} {$employee->name}: admin charges unchanged.");
+        }
+        try {
+            $held = app(\App\Services\Approvals\StaffChanges::class)->update($employee, ['admin_charges' => $value], $request->user());
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['approval' => $e->getMessage()]);
+        }
+
+        return back()->with('status', "{$employee->emp_code} {$employee->name}: admin charges ₹".rtrim(rtrim($value, '0'), '.').' a month'
+            .($held ? ' sent to the owner for approval; the letter changes once approved.' : ' saved; the net salary is worked out again.'));
+    }
+
     private function formData(): array
     {
         return [

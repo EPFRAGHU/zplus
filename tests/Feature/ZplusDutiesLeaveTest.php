@@ -312,5 +312,12 @@ class ZplusDutiesLeaveTest extends TestCase
         $this->actingAs($this->admin)->get(route('employees.show', $cash))->assertSee('By hand');
         $this->actingAs($this->admin)->patch(route('employees.pay-by-hand', $cash), ['pay_by_hand' => '0']);
         $this->assertSame('sbi', $cash->fresh()->payChannel());
+
+        // admin charges seen and changed straight from the Bank Letter row
+        $page = $this->actingAs($this->admin)->get('/bank-letters?agency='.$cash->agency_id.'&month=2026-10')->assertOk();
+        $page->assertSee('Admin charges')->assertSee('form="adm-'.$cash->id.'"', false);
+        $this->actingAs($this->admin)->patch(route('employees.admin-charges', $cash), ['admin_charges' => '250'])->assertSessionHas('status');
+        $this->assertSame('250.00', (string) $cash->fresh()->admin_charges);
+        $this->assertSame(0, app(SalaryPayoutSheet::class)->lines($sheet->fresh())->firstWhere('employee.id', $cash->id)['admin']);   // October is already marked paid
     }
 }

@@ -269,6 +269,24 @@ final class StaffChanges
         return $out;
     }
 
+    /** Waiting new value of one watched field per employee: [employee_id => new value] (e.g. admin charges on the Bank Letter). */
+    public static function pendingField(iterable $employeeIds, string $field): array
+    {
+        $ids = collect($employeeIds)->filter()->unique()->values();
+        if ($ids->isEmpty()) {
+            return [];
+        }
+        $out = [];
+        foreach (Approval::query()->where('type', 'employee_change')->where('status', 'pending')->whereIn('employee_id', $ids)->get() as $a) {
+            $c = is_array($a->changes) ? $a->changes : [];
+            if (array_key_exists($field, $c)) {
+                $out[$a->employee_id] = $c[$field][1] ?? null;
+            }
+        }
+
+        return $out;
+    }
+
     /** "IFSC: SBIN0000001 → (removed)" for the highlight; account numbers only as ••••last4. */
     public static function bankChangeText(string $field, array $change): string
     {

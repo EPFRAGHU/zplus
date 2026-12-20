@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.116.0 (2026-12-20): Admin charges on the Bank Letter
+
+- Bank Letter list: new "Admin charges" column before Net salary - each person's ₹ a month in a small box, changed right there and saved with ✓; under it "deducted ₹…" for the month. A change waits for owner approval like other pay changes (shown amber with "waiting: ₹…"); months already marked paid are not changed. No database change
+
 ## 2.115.1 (2026-12-20): Admin charges only on months not yet paid
 
 - Admin charges are taken only in months whose salary is not yet marked paid (Bank Letter → Salary payment). Months already paid keep the net that was paid, so old wage slips, bank letters and payout sheets do not change when admin charges are set later

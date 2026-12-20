@@ -197,13 +197,14 @@
       {{-- Clicking a figure box above shows only that list (owner, 4 Dec 2026); display only, the letter and files keep everyone. --}}
       <div class="px-3 pb-2 small bl-showing" hidden><i class="bi bi-funnel me-1"></i>Showing <b class="bl-showing-what"></b> only (the letter and files still have everyone). <a href="#" class="bl-show-all">Show all</a></div>
       <div class="table-responsive bl-table"><table class="table align-middle wo-table mb-0">
-        <thead><tr><th>Emp ID</th><th>Employee (name as per bank)</th><th>Project</th><th>Bank</th><th>Account no.</th><th>IFSC</th><th class="num">Net salary</th><th>Paid by</th><th class="text-center">Wage slip</th></tr></thead>
+        <thead><tr><th>Emp ID</th><th>Employee (name as per bank)</th><th>Project</th><th>Bank</th><th>Account no.</th><th>IFSC</th><th class="num" title="₹ a month taken from the net salary (Employee → EPF, ESIC and TDS). Change it here and press ✓">Admin charges</th><th class="num">Net salary</th><th>Paid by</th><th class="text-center">Wage slip</th></tr></thead>
         <tbody>
         {{-- SBI accounts first, then other banks by NEFT, as in the letter (owner, 4 Dec 2026). --}}
+        @php($adminWait = \App\Services\Approvals\StaffChanges::pendingField($letter['sbi']->concat($letter['neft'])->map(fn ($l) => $l['employee']->id), 'admin_charges'))
         @php($bankWait = \App\Services\Approvals\StaffChanges::pendingBank($letter['sbi']->concat($letter['neft'])->concat($letter['missing'])->map(fn ($l) => $l['employee']->id)))
         @foreach(['sbi' => 'A. SBI accounts', 'neft' => 'B. Other banks by NEFT'] as $part => $heading)
           @continue($letter[$part]->isEmpty())
-          <tr class="table-light" data-part="{{ $part }}"><td colspan="9" class="fw-semibold">{{ $heading }} ({{ $letter[$part]->count() }})</td></tr>
+          <tr class="table-light" data-part="{{ $part }}"><td colspan="10" class="fw-semibold">{{ $heading }} ({{ $letter[$part]->count() }})</td></tr>
           @foreach($letter[$part] as $l)
             @php($e = $l['employee'])
             @php($isSbi = $part === 'sbi')
@@ -211,6 +212,14 @@
             @php($hl = fn (array $fields) => array_intersect_key($w, array_flip($fields)) ? 'bank-pending' : '')
             <tr data-part="{{ $part }}"><td class="mono">{{ $e->emp_code }}</td><td class="{{ $hl(['account_holder']) }}">{{ $e->account_holder ?: $e->name }}</td><td class="mono small">{{ $l['project']->code }}</td>
               <td class="small {{ $hl(['bank_name']) }}">{{ $e->bank_name }}</td><td class="mono {{ $hl(['account_number']) }}">{{ $e->account_number }}</td><td class="mono {{ $hl(['ifsc', 'pay_by_neft']) }}">{{ $isSbi ? ($e->ifsc ?: '—') : $e->ifsc }}</td>
+              {{-- Admin charges right here (owner, 21 Dec 2026): seen and changed at once; a change waits for owner approval like other pay changes. --}}
+              @php($admWait = $adminWait[$e->id] ?? null)
+              <td class="num text-nowrap {{ $admWait !== null ? 'bank-pending' : '' }}">@can('manage-masters')<span class="d-inline-flex align-items-center gap-1">
+                  <input type="number" step="0.01" min="0" form="adm-{{ $e->id }}" name="admin_charges" value="{{ (float) $e->admin_charges ? rtrim(rtrim((string) $e->admin_charges, '0'), '.') : 0 }}" class="form-control form-control-sm text-end bl-adm" style="width:5.5rem" aria-label="Admin charges of {{ $e->name }}">
+                  <button type="submit" form="adm-{{ $e->id }}" class="btn btn-sm wo-btn-blue py-0 px-2" title="Save admin charges of {{ $e->name }}">✓</button></span>
+                @else{{ (float) $e->admin_charges ? $rs((int) round((float) $e->admin_charges * 100)) : '–' }}@endcan
+                @if(($l['admin'] ?? 0) > 0)<div class="small text-secondary">deducted {{ $rs($l['admin']) }}</div>@endif
+                @if($admWait !== null)<div class="small">waiting: ₹{{ rtrim(rtrim((string) $admWait, '0'), '.') }}</div>@endif</td>
               <td class="num">{{ $rs($l['net']) }}</td>
               <td class="text-nowrap"><span class="badge {{ $isSbi ? 'text-bg-primary' : 'text-bg-secondary' }}">{{ $isSbi ? 'SBI' : 'NEFT' }}</span>
                 @if(! $isSbi && \App\Services\Payroll\BankLetter::isSbiSponsored($e->ifsc))<span class="small text-secondary ms-1" title="IFSC starting SBIN0RR: a Grameen (regional rural) bank sponsored by SBI">Grameen</span>@endif
@@ -223,14 +232,14 @@
                 @endcan</td>
               {{-- This employee's wage slip of the month, to open and print (owner, 14 Dec 2026). --}}
               <td class="text-center text-nowrap">@can('billing')<a class="btn btn-sm wo-btn-pdf py-0 px-2" href="{{ route('wage-register.slips', ['agency' => $agency->id, 'month' => $month->format('Y-m'), 'employee' => $e->id]) }}" target="_blank" title="Wage slip of {{ $e->name }}, {{ $month->format('M Y') }} (PDF, to print)"><i class="bi bi-file-earmark-pdf me-1"></i>Slip</a>@endcan</td></tr>
-            @if($w)<tr class="bank-pending-row" data-part="{{ $part }}"><td></td><td colspan="8" class="pt-0 border-top-0"><x-bank-pending :changes="$w" class="mt-0" /></td></tr>@endif
+            @if($w)<tr class="bank-pending-row" data-part="{{ $part }}"><td></td><td colspan="9" class="pt-0 border-top-0"><x-bank-pending :changes="$w" class="mt-0" /></td></tr>@endif
           @endforeach
         @endforeach
         </tbody>
         <tfoot>
-          <tr data-part="sbi"><td colspan="6">SBI ({{ $letter['sbi']->count() }})</td><td class="num">{{ $rs((int) $letter['sbi']->sum('net')) }}</td><td></td><td></td></tr>
-          <tr data-part="neft"><td colspan="6">Other banks by NEFT ({{ $letter['neft']->count() }})</td><td class="num">{{ $rs((int) $letter['neft']->sum('net')) }}</td><td></td><td></td></tr>
-          <tr class="fw-bold" data-part="total"><td colspan="6">Total to be debited</td><td class="num">{{ $rs($letter['total']) }}</td><td></td><td></td></tr>
+          <tr data-part="sbi"><td colspan="7">SBI ({{ $letter['sbi']->count() }})</td><td class="num">{{ $rs((int) $letter['sbi']->sum('net')) }}</td><td></td><td></td></tr>
+          <tr data-part="neft"><td colspan="7">Other banks by NEFT ({{ $letter['neft']->count() }})</td><td class="num">{{ $rs((int) $letter['neft']->sum('net')) }}</td><td></td><td></td></tr>
+          <tr class="fw-bold" data-part="total"><td colspan="7">Total to be debited</td><td class="num">{{ $rs($letter['total']) }}</td><td></td><td></td></tr>
         </tfoot>
       </table></div>
       @if(($letter['hand'] ?? collect())->isNotEmpty())
@@ -253,6 +262,9 @@
     <div class="mt-2"><a class="btn wo-btn-zip" href="{{ route('month-documents.zip', ['agency' => $agency->id, 'month' => $month->format('Y-m')]) }}"><i class="bi bi-file-zip me-1"></i>Download all {{ $month->format('M Y') }} PDFs (ZIP)</a>
       <span class="small text-secondary ms-2">Sub-bills, covering letters, tax invoices and this bank letter – sign them together with the DSC token.</span></div>
     @can('manage-masters')
+      @foreach($letter['sbi']->concat($letter['neft'])->unique(fn ($l) => $l['employee']->id) as $l)
+        <form id="adm-{{ $l['employee']->id }}" method="post" action="{{ route('employees.admin-charges', $l['employee']) }}" class="d-none">@csrf @method('PATCH')</form>
+      @endforeach
       @foreach($letter['sbi']->concat($letter['neft'])->concat($letter['hand'] ?? collect())->unique(fn ($l) => $l['employee']->id) as $l)
         <form id="hand-{{ $l['employee']->id }}" method="post" action="{{ route('employees.pay-by-hand', $l['employee']) }}" class="d-none">@csrf @method('PATCH')
           <input type="hidden" name="pay_by_hand" value="{{ $l['employee']->pay_by_hand ? 0 : 1 }}"></form>
