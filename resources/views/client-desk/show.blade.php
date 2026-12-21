@@ -15,11 +15,11 @@
     </div>
 
     <form class="wo-bar" method="get" action="{{ route('client-desk.show') }}">
-      <label class="wo-pick"><span>Client:</span>
+      <label class="wo-pick"><span>Client</span>
         <select name="client" class="form-select" style="min-width:280px"><option value="">Choose the client…</option>
           @foreach($clients as $c)<option value="{{ $c->id }}" @selected($client?->id === $c->id)>{{ $c->name }}{{ $c->short_code ? ' ('.$c->short_code.')' : '' }} · {{ $c->contracts_count }} WO</option>@endforeach
         </select></label>
-      <div class="wo-pick"><span>Month:</span><x-month-picker id="cd-month" :value="$m" /></div>
+      <div class="wo-pick"><span>Month</span><x-month-picker id="cd-month" :value="$m" /></div>
       <button class="btn wo-btn-primary">Show</button>
     </form>
 

@@ -34,23 +34,23 @@
       @if($tab === 'receipts' && $status)<input type="hidden" name="status" value="{{ $status }}">@endif
       <nav class="wo-tabs" aria-label="Payments">
         @foreach($tabs as $k => $label)
-          <a href="{{ route('payments.index', $q(['tab' => $k, 'status' => null])) }}" @class(['on' => $tab === $k])>{{ $label }}@if($k === 'outstanding') ({{ $outstanding['rows']->count() }})@elseif($k === 'receipts') ({{ $allReceipts->count() }})@endif</a>
+          <a href="{{ route('payments.index', $q(['tab' => $k, 'status' => null])) }}" @class([['outstanding' => 't-unpaid', 'month' => 't-pending', 'tds' => 't-paid'][$k] ?? 't-all', 'on' => $tab === $k])>{{ $label }}@if($k === 'outstanding') ({{ $outstanding['rows']->count() }})@elseif($k === 'receipts') ({{ $allReceipts->count() }})@endif</a>
         @endforeach
       </nav>
       <span class="wo-break" aria-hidden="true"></span>{{-- tabs on line 1, filters on line 2 (owner, 21 Dec 2026) --}}
       @if(! in_array($tab, ['outstanding', 'month', 'workorder', 'clients'], true))
-        <label class="wo-pick"><span>From:</span><input type="date" class="form-control" name="from" value="{{ $from->format('Y-m-d') }}"></label>
-        <label class="wo-pick"><span>To:</span><input type="date" class="form-control" name="to" value="{{ $to->format('Y-m-d') }}"></label>
+        <label class="wo-pick"><span>From</span><input type="date" class="form-control" name="from" value="{{ $from->format('Y-m-d') }}"></label>
+        <label class="wo-pick"><span>To</span><input type="date" class="form-control" name="to" value="{{ $to->format('Y-m-d') }}"></label>
       @endif
       @if($tab !== 'tds')
-        <label class="wo-pick"><span>Client:</span>
+        <label class="wo-pick"><span>Client</span>
           <select name="client" class="form-select"><option value="">All clients</option>
             @foreach($clients as $c)<option value="{{ $c->id }}" @selected($client?->id === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
-        <label class="wo-pick"><span>Bill month:</span>
+        <label class="wo-pick"><span>Bill month</span>
           <select name="month" class="form-select"><option value="">All months</option>
             @foreach($months as $mm)<option value="{{ $mm }}" @selected($month === $mm)>{{ \Carbon\CarbonImmutable::parse($mm.'-01')->format('M Y') }}</option>@endforeach</select></label>
       @endif
-      <label class="wo-pick"><span>Work order:</span>
+      <label class="wo-pick"><span>Work order</span>
         <select name="contract" class="form-select"><option value="">All</option>
           @foreach($contracts as $c)<option value="{{ $c->id }}" @selected($contract?->id === $c->id)>{{ $c->contract_no }}</option>@endforeach</select></label>
       @if($tab === 'tds')<label class="form-check ms-1"><input class="form-check-input" type="checkbox" name="pending" value="1" @checked(request('pending'))> <span class="form-check-label small">Only not yet seen / accepted</span></label>@endif

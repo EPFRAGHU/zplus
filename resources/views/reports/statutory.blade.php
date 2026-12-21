@@ -33,13 +33,13 @@
     <form class="wo-bar" method="get" action="{{ route('statutory.show') }}">
       <input type="hidden" name="tab" value="{{ $kind }}">
       @if($canPickAgency)
-        <label class="wo-pick"><span>Agency:</span><select name="agency" class="form-select">@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agency?->id === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
+        <label class="wo-pick"><span>Agency</span><select name="agency" class="form-select">@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agency?->id === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
       @endif
-      <div class="wo-pick"><span>Month:</span><x-month-picker id="st-month" :value="$month->format('Y-m')" /></div>
-      <label class="wo-pick"><span>Work order:</span>
+      <div class="wo-pick"><span>Month</span><x-month-picker id="st-month" :value="$month->format('Y-m')" /></div>
+      <label class="wo-pick"><span>Work order</span>
         <select name="contract" class="form-select"><option value="">All work orders</option>
           @foreach($contracts as $c)<option value="{{ $c->id }}" @selected($contract?->id === $c->id)>{{ $c->contract_no }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Project:</span>
+      <label class="wo-pick"><span>Project</span>
         <select name="project" class="form-select" @disabled(! $contract)><option value="">All projects</option>
           @foreach($projects as $p)<option value="{{ $p->id }}" @selected($project?->id === $p->id)>{{ $p->code }} – {{ $p->name }}</option>@endforeach</select></label>
       @include('partials.people-filters', ['agencyId' => $agency?->id])

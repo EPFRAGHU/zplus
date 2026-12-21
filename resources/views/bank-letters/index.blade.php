@@ -23,14 +23,14 @@
   @endif
 
   <form method="get" class="wo-bar" action="{{ route('bank-letters.index') }}">
-    <div class="wo-pick"><span>Month:</span><x-month-picker :value="$month->format('Y-m')" required /></div>
-    <label class="wo-pick" for="f-agency"><span>Agency:</span>
+    <div class="wo-pick"><span>Month</span><x-month-picker :value="$month->format('Y-m')" required /></div>
+    <label class="wo-pick" for="f-agency"><span>Agency</span>
       <select id="f-agency" name="agency" class="form-select" required><option value="">Choose agency</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agency?->id === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
-    <label class="wo-pick" for="f-client"><span>Client:</span>
+    <label class="wo-pick" for="f-client"><span>Client</span>
       <select id="f-client" name="client" class="form-select"><option value="">All clients</option>@foreach($clients as $c)<option value="{{ $c->id }}" data-agency="{{ $c->agency_id }}" @selected($filters['client'] === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
-    <label class="wo-pick" for="f-contract"><span>Work order:</span>
+    <label class="wo-pick" for="f-contract"><span>Work order</span>
       <select id="f-contract" name="contract" class="form-select"><option value="">All work orders</option>@foreach($contracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected($filters['contract'] === $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
-    <label class="wo-pick" for="f-project"><span>Project:</span>
+    <label class="wo-pick" for="f-project"><span>Project</span>
       <select id="f-project" name="project" class="form-select"><option value="">All projects</option>@foreach($projects as $pp)<option value="{{ $pp->id }}" data-agency="{{ $pp->contract->agency_id }}" data-client="{{ $pp->contract->client_id }}" data-contract="{{ $pp->gem_contract_id }}" @selected($filters['project'] === $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
     <button class="btn wo-btn-primary">Show employees</button>
     @if(array_filter($filters))<a class="btn btn-link px-1" href="{{ route('bank-letters.index', ['agency' => $agency?->id, 'month' => $month->format('Y-m')]) }}">Clear</a>@endif

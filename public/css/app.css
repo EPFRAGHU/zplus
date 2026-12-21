@@ -558,9 +558,66 @@ a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,[t
 
 /* Tabs on their own line, filters below (Sub-bills, Tax invoices, Payments received; owner 21 Dec 2026). */
 .wo-break{flex-basis:100%;height:0;margin:0;padding:0}
-@media (min-width:769px){
-.wo-break ~ .wo-pick{flex:1 1 0;min-width:140px}
-.wo-break ~ .wo-pick .form-select,.wo-break ~ .wo-pick .form-control{min-width:0;text-overflow:ellipsis}
-.wo-break ~ div.wo-pick{min-width:210px;white-space:nowrap}
-.wo-break ~ .wo-pick:has(input[type=date]){min-width:200px;flex-grow:0}
+
+/* ===== Colourful filters + status tabs, every module (owner, 21 Dec 2026, v2.122.0) =====
+   Each filter is a pastel card with its own colour: month / dates violet, agency blue, client cyan, work order orange,
+   project green, search pink, any other filter indigo. Coloured by the field inside it (name=…), so no page markup
+   changes; .filter-month … .filter-search classes do the same where a page sets them. Tabs: pastel, chosen = solid. */
+.wo-bar{--fgap:12px;gap:var(--fgap);align-items:flex-end}
+.wo-bar > .wo-tabs,.wo-bar .wo-tabs{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:8px;padding:0;border:0;background:transparent;width:auto;overflow:visible}
+.wo-tabs{gap:8px;border:0;background:transparent;padding:0;flex-wrap:wrap}
+.wo-tabs a{--t:#2448A5;--tb:#E8EEFB;--tl:#BCCBEE;background:var(--tb);color:var(--t);border:1px solid var(--tl);border-radius:8px;padding:7px 14px;font-weight:650;font-size:.86rem;transition:background-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.wo-tabs a:hover{background:var(--tb);color:var(--t);box-shadow:0 3px 10px rgba(16,24,40,.08);transform:translateY(-1px)}
+.wo-tabs a.on,.wo-tabs a.on:hover{background:var(--t);border-color:var(--t);color:#fff}
+.wo-tabs a.t-all{--t:#2448A5;--tb:#E8EEFB;--tl:#BCCBEE}
+.wo-tabs a.t-draft{--t:#667085;--tb:#F0F2F5;--tl:#D0D5DD}
+.wo-tabs a.t-submitted{--t:#1875BD;--tb:#E3F1FC;--tl:#A9D2F2}
+.wo-tabs a.t-paid{--t:#16834E;--tb:#E3F5EA;--tl:#A9DDBF}
+.wo-tabs a.t-unpaid{--t:#D83C46;--tb:#FDE8E9;--tl:#F4BCC0}
+.wo-tabs a.t-pending{--t:#D48A16;--tb:#FFF2DC;--tl:#F2CF94}
+
+.wo-bar .wo-pick:not(:has(input[type=checkbox])),.wo-bar .wo-search{
+  flex:0 0 calc((100% - 2 * var(--fgap)) / 3);max-width:calc((100% - 2 * var(--fgap)) / 3);min-width:0;
+  display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px 12px;
+  border:1px solid var(--fcl);border-radius:12px;background:var(--fcb);color:var(--fc);
+  transition:transform .2s ease,box-shadow .2s ease}
+.wo-bar .wo-pick:not(:has(input[type=checkbox])):hover,.wo-bar .wo-search:hover{transform:translateY(-2px);box-shadow:0 5px 14px rgba(0,0,0,.08)}
+.wo-bar .wo-pick:not(:has(input[type=checkbox])) > span,.wo-bar .wo-search::before{
+  display:flex;align-items:center;gap:7px;color:var(--fc);font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wo-bar .wo-pick:not(:has(input[type=checkbox])) > span::before{content:var(--fi);font-size:13px;letter-spacing:0}
+.wo-bar .wo-search::before{content:"🔎  Search by";white-space:pre}
+.wo-bar .wo-search > i{display:none}
+.wo-bar .wo-pick select,.wo-bar .wo-pick input.form-control,.wo-bar .wo-pick .z-month .form-select,.wo-bar .wo-search input{
+  width:100%!important;max-width:none;min-width:0!important;min-height:40px;padding:8px 30px 8px 10px;
+  border:1px solid currentColor;border-radius:8px;background-color:rgba(255,255,255,.75);color:inherit;
+  font-size:13px;font-weight:650;cursor:pointer;text-overflow:ellipsis}
+.wo-bar .wo-search input{padding-right:10px;cursor:text}
+.wo-bar .wo-pick input[type=date]{cursor:text;padding-right:10px}
+.wo-bar .wo-pick .z-month,.wo-bar .wo-pick .z-month .form-select{width:100%}
+.wo-bar .wo-pick .z-month .form-select i{color:inherit!important}
+.wo-bar .wo-pick select:focus,.wo-bar .wo-pick input:focus,.wo-bar .wo-pick .z-month .form-select:focus,.wo-bar .wo-search input:focus{outline:none;border-color:currentColor;box-shadow:0 0 0 3px rgba(100,116,139,.20)}
+.wo-bar .wo-pick option{color:#1f2937;font-weight:500}
+
+/* colour by field (default indigo, then by the field inside) */
+.wo-bar .wo-pick,.wo-bar .wo-search{--fc:#3F4AA8;--fcb:#EEF0FF;--fcl:#C7CCF5;--fi:"🔧"}
+.filter-month,.wo-bar .wo-pick:is(:has([name=month]),:has([name=from]),:has([name=to]),:has([name=year])){--fc:#6540B0;--fcb:#EEE7FF;--fcl:#C8B5FF;--fi:"📅"}
+.filter-agency,.wo-bar .wo-pick:has([name=agency]){--fc:#205EAC;--fcb:#E2EFFF;--fcl:#AACDFF;--fi:"🏢"}
+.filter-client,.wo-bar .wo-pick:has([name=client]){--fc:#087D8B;--fcb:#DDF7FA;--fcl:#A6E4E9;--fi:"👥"}
+.filter-workorder,.wo-bar .wo-pick:has([name=contract]){--fc:#A65A12;--fcb:#FFF0DF;--fcl:#F4C99D;--fi:"📋"}
+.filter-project,.wo-bar .wo-pick:is(:has([name=project]),:has([name^=projects])){--fc:#26733C;--fcb:#E5F6E6;--fcl:#B5DFB8;--fi:"📁"}
+.filter-search,.wo-bar .wo-search,.wo-bar .wo-pick:has([name=q]){--fc:#A73565;--fcb:#FFE8F0;--fcl:#F4B9CE;--fi:"🔎"}
+
+/* Show / Clear */
+.wo-bar .wo-btn-primary{background:#2454D6;border-color:#2454D6;color:#fff;border-radius:8px;min-height:40px;font-weight:650;transition:background-color .2s ease}
+.wo-bar .wo-btn-primary:hover,.wo-bar .wo-btn-primary:focus{background:#1B43AE;border-color:#1B43AE;color:#fff}
+.wo-bar a.btn-link{background:#FFE8E8;color:#B52D36;border:1px solid #F4CACA;border-radius:8px;min-height:40px;display:inline-flex;align-items:center;padding:0 14px!important;text-decoration:none;font-weight:650;transition:background-color .2s ease}
+.wo-bar a.btn-link:hover{background:#FCD4D6;color:#9B2430}
+.wo-bar .wo-btn-excel,.wo-bar .wo-btn-pdf,.wo-bar .wo-btn-word,.wo-bar .wo-btn-zip{min-height:40px;border-radius:8px}
+
+@media (max-width:768px){
+  .wo-bar .wo-pick:not(:has(input[type=checkbox])),.wo-bar .wo-search{flex-basis:calc((100% - var(--fgap)) / 2);max-width:calc((100% - var(--fgap)) / 2)}
 }
+@media (max-width:480px){
+  .wo-bar .wo-pick:not(:has(input[type=checkbox])),.wo-bar .wo-search{flex-basis:100%;max-width:100%}
+}
+@media (prefers-reduced-motion:reduce){.wo-tabs a,.wo-bar .wo-pick,.wo-bar .wo-search{transition:none}.wo-tabs a:hover,.wo-bar .wo-pick:hover,.wo-bar .wo-search:hover{transform:none}}

@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.122.0 (2026-12-21): Colourful filters and tabs in every module
+
+- Every list page (Sub-bills, Tax invoices, Payments received, Employees, Employee Management, Attendance, Work Orders, Bank Letter, Register of wages, Statutory deductions and the rest): each filter is a pastel card with a coloured label and icon, three to a row: month / dates violet, agency blue, client cyan, work order orange, project green, search pink, other filters indigo. Phone: two to a row, one on a small phone
+- Tabs are colour-coded: All navy, Draft grey, Submitted blue, Paid green, Not paid / Outstanding red, Paid / pending amber; the chosen tab is solid with white text. Show is blue, Clear is light red
+- Display only: the same filters, values and choices as before (only the ":" after each label is gone). No database change
+
 ## 2.121.3 (2026-12-21): Tabs on one line, filters on the next
 
 - Sub-bills, Tax invoices and Payments received: the blue tabs (All / Draft / Submitted / Paid / Not paid …, or Client-wise / Work order-wise / Receipts …) are on their own line, and all the filters (month, agency, client, work order, project, dates) share the line below, so every field is easy to see. On a phone the filters stay one under another. Display only, no database change

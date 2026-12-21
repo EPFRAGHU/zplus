@@ -13,7 +13,7 @@
   <form method="get" action="{{ route('tax-invoices.create') }}" class="wo-bar">
     <div class="wo-pick" style="min-width:320px"><label class="text-secondary m-0" for="c">Work order:</label>
       <select id="c" name="contract" class="form-select" required><option value="">Choose work order</option>@foreach($contracts as $k)<option value="{{ $k->id }}" @selected($contract?->id === $k->id)>{{ $k->contract_no }} ({{ $k->projects->pluck('code')->implode(', ') }}) · {{ $k->client->name }}</option>@endforeach</select></div>
-    <div class="wo-pick"><span>Month:</span><x-month-picker :value="$month->format('Y-m')" required /></div>
+    <div class="wo-pick"><span>Month</span><x-month-picker :value="$month->format('Y-m')" required /></div>
     <button class="btn wo-btn-primary">Show sub-bills</button>
   </form>
 

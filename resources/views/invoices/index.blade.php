@@ -26,23 +26,23 @@
 
   <form class="wo-bar" method="get" action="{{ route('invoices.index') }}">
     <nav class="wo-tabs" aria-label="Sub-bill status">
-      <a href="{{ $tabUrl(null) }}" @class(['on' => ! request('status')])>All ({{ $statusCounts->sum() }})</a>
+      <a href="{{ $tabUrl(null) }}" @class(['t-all', 'on' => ! request('status')])>All ({{ $statusCounts->sum() }})</a>
       @foreach(\App\Models\Invoice::STATUSES as $k => $v)
-        @if($k !== 'approved' || ($statusCounts[$k] ?? 0))<a href="{{ $tabUrl($k) }}" @class(['on' => request('status') === $k])>{{ $v }} ({{ $statusCounts[$k] ?? 0 }})</a>@endif
+        @if($k !== 'approved' || ($statusCounts[$k] ?? 0))<a href="{{ $tabUrl($k) }}" @class(['t-'.($k === 'approved' ? 'submitted' : $k), 'on' => request('status') === $k])>{{ $v }} ({{ $statusCounts[$k] ?? 0 }})</a>@endif
       @endforeach
-      <a href="{{ $tabUrl('unpaid') }}" @class(['on' => request('status') === 'unpaid']) title="Sent to the client and not yet paid">Not paid ({{ ($statusCounts['approved'] ?? 0) + ($statusCounts['submitted'] ?? 0) }})</a>
-      <a href="{{ route('payments.index', array_filter(['tab' => 'month', 'client' => request('client'), 'month' => request('month')])) }}" title="Paid / pending sub-bills client by client on the Payments page">Paid / pending by client <i class="bi bi-box-arrow-up-right small"></i></a>
+      <a href="{{ $tabUrl('unpaid') }}" @class(['t-unpaid', 'on' => request('status') === 'unpaid']) title="Sent to the client and not yet paid">Not paid ({{ ($statusCounts['approved'] ?? 0) + ($statusCounts['submitted'] ?? 0) }})</a>
+      <a href="{{ route('payments.index', array_filter(['tab' => 'month', 'client' => request('client'), 'month' => request('month')])) }}" class="t-pending" title="Paid / pending sub-bills client by client on the Payments page">Paid / pending by client <i class="bi bi-box-arrow-up-right small"></i></a>
     </nav>
     <span class="wo-break" aria-hidden="true"></span>{{-- tabs on line 1, filters on line 2 (owner, 21 Dec 2026) --}}
     @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
-    <div class="wo-pick"><span>Month:</span><x-month-picker :value="request('month')" clearable /></div>
-    <label class="wo-pick" for="f-agency"><span>Agency:</span>
+    <div class="wo-pick"><span>Month</span><x-month-picker :value="request('month')" clearable /></div>
+    <label class="wo-pick" for="f-agency"><span>Agency</span>
       <select id="f-agency" name="agency" class="form-select"><option value="">All agencies</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
-    <label class="wo-pick" for="f-client"><span>Client:</span>
+    <label class="wo-pick" for="f-client"><span>Client</span>
       <select id="f-client" name="client" class="form-select"><option value="">All clients</option>@foreach($clients as $c)<option value="{{ $c->id }}" data-agency="{{ $c->agency_id }}" @selected($clientId === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
-    <label class="wo-pick" for="f-contract"><span>Work order:</span>
+    <label class="wo-pick" for="f-contract"><span>Work order</span>
       <select id="f-contract" name="contract" class="form-select"><option value="">All work orders</option>@foreach($contracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected(request('contract') == $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
-    <label class="wo-pick" for="f-project"><span>Project:</span>
+    <label class="wo-pick" for="f-project"><span>Project</span>
       <select id="f-project" name="project" class="form-select"><option value="">All projects</option>@foreach($allProjects as $pp)<option value="{{ $pp->id }}" data-agency="{{ $pp->contract->agency_id }}" data-client="{{ $pp->contract->client_id }}" data-contract="{{ $pp->gem_contract_id }}" @selected(request('project') == $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
     <button class="btn wo-btn-primary">Show</button>
     @if(request()->hasAny(['month', 'agency', 'client', 'contract', 'project', 'status']))<a class="btn btn-link px-1" href="{{ route('invoices.index') }}">Clear</a>@endif

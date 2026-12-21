@@ -37,17 +37,17 @@
         <a href="{{ $leaveUrl('on_leave') }}" @class(['on' => $leave === 'on_leave'])><span class="wo-dot" style="background:#7c3aed"></span>On leave ({{ $leaveCounts['on_leave'] }})</a>
         <a href="{{ $leaveUrl('rejoined') }}" @class(['on' => $leave === 'rejoined'])><span class="wo-dot" style="background:#0ea5e9"></span>Rejoined ({{ $leaveCounts['rejoined'] }})</a>
       </nav>
-      <label class="wo-pick"><span>Agency:</span>
+      <label class="wo-pick"><span>Agency</span>
         <select id="f-agency" class="form-select" name="agency"><option value="">All</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Client:</span>
+      <label class="wo-pick"><span>Client</span>
         <select id="f-client" class="form-select" name="client"><option value="">All clients</option>@foreach($clients as $c)<option value="{{ $c->id }}" data-agency="{{ $c->agency_id }}" @selected($clientId === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Work order:</span>
+      <label class="wo-pick"><span>Work order</span>
         <select id="f-contract" class="form-select" name="contract"><option value="">All contracts</option>@foreach($contracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected(request('contract') == $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Project:</span>
+      <label class="wo-pick"><span>Project</span>
         <select id="f-project" class="form-select" name="project"><option value="">All projects</option>@foreach($projects as $p)<option value="{{ $p->id }}" data-agency="{{ $p->contract->agency_id }}" data-client="{{ $p->contract->client_id }}" data-contract="{{ $p->gem_contract_id }}" @selected(request('project') == $p->id)>{{ $p->label() }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Bank details:</span>
+      <label class="wo-pick"><span>Bank details</span>
         <select id="f-bank" class="form-select" name="bank"><option value="">Any</option><option value="problem" @selected(request('bank') === 'problem')>Bank details missing</option></select></label>
-      <label class="wo-pick" title="Used = has attendance in any month, a sub-bill line or a letter (kept for the history). Not used = can be deleted."><span>Used in bills:</span>
+      <label class="wo-pick" title="Used = has attendance in any month, a sub-bill line or a letter (kept for the history). Not used = can be deleted."><span>Used in bills</span>
         <select id="f-use" class="form-select" name="use"><option value="">Any</option>
           <option value="used" @selected(request('use') === 'used')>Used (attendance / sub-bill)</option>
           <option value="unused" @selected(request('use') === 'unused')>Not used (can be deleted)</option>

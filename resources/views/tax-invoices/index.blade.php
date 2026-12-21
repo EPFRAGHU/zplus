@@ -22,17 +22,17 @@
 
   <form class="wo-bar" method="get" action="{{ route('tax-invoices.index') }}">
     <nav class="wo-tabs" aria-label="Tax invoice status">
-      <a href="{{ $tabUrl(null) }}" @class(['on' => ! request('status')])>All ({{ $statusCounts->sum() }})</a>
-      @foreach(\App\Models\TaxInvoice::STATUSES as $k => $v)<a href="{{ $tabUrl($k) }}" @class(['on' => request('status') === $k])>{{ $v }} ({{ $statusCounts[$k] ?? 0 }})</a>@endforeach
-      <a href="{{ $tabUrl('unpaid') }}" @class(['on' => request('status') === 'unpaid']) title="Sent to the client and not yet paid">Not paid ({{ $statusCounts->except(['draft', 'paid'])->sum() }})</a>
-      <a href="{{ route('payments.index', array_filter(['tab' => 'month', 'client' => request('client'), 'month' => request('month')])) }}" title="Paid / pending sub-bills client by client on the Payments page">Paid / pending by client <i class="bi bi-box-arrow-up-right small"></i></a>
+      <a href="{{ $tabUrl(null) }}" @class(['t-all', 'on' => ! request('status')])>All ({{ $statusCounts->sum() }})</a>
+      @foreach(\App\Models\TaxInvoice::STATUSES as $k => $v)<a href="{{ $tabUrl($k) }}" @class(['t-'.($k === 'approved' ? 'submitted' : $k), 'on' => request('status') === $k])>{{ $v }} ({{ $statusCounts[$k] ?? 0 }})</a>@endforeach
+      <a href="{{ $tabUrl('unpaid') }}" @class(['t-unpaid', 'on' => request('status') === 'unpaid']) title="Sent to the client and not yet paid">Not paid ({{ $statusCounts->except(['draft', 'paid'])->sum() }})</a>
+      <a href="{{ route('payments.index', array_filter(['tab' => 'month', 'client' => request('client'), 'month' => request('month')])) }}" class="t-pending" title="Paid / pending sub-bills client by client on the Payments page">Paid / pending by client <i class="bi bi-box-arrow-up-right small"></i></a>
     </nav>
     <span class="wo-break" aria-hidden="true"></span>{{-- tabs on line 1, filters on line 2 (owner, 21 Dec 2026) --}}
     @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
-    <div class="wo-pick"><span>Month:</span><x-month-picker :value="request('month')" clearable /></div>
-    <label class="wo-pick" for="f-agency"><span>Agency:</span>
+    <div class="wo-pick"><span>Month</span><x-month-picker :value="request('month')" clearable /></div>
+    <label class="wo-pick" for="f-agency"><span>Agency</span>
       <select id="f-agency" name="agency" class="form-select"><option value="">All agencies</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
-    <label class="wo-pick" for="f-client"><span>Client:</span>
+    <label class="wo-pick" for="f-client"><span>Client</span>
       <select id="f-client" name="client" class="form-select"><option value="">All clients</option>@foreach($clients as $c)<option value="{{ $c->id }}" @selected($clientId === $c->id)>{{ $c->label() }}</option>@endforeach</select></label>
     <button class="btn wo-btn-primary">Show</button>
     @if(request()->hasAny(['month', 'agency', 'client', 'status']))<a class="btn btn-link px-1" href="{{ route('tax-invoices.index') }}">Clear</a>@endif

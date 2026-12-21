@@ -24,7 +24,7 @@ class WorkOrderFilterTest extends TestCase
         $b = $other->projects()->create(['name' => 'Filter Beta', 'code' => 'FBETA']);
 
         $page = $this->actingAs($owner)->get(route('contracts.index'))->assertOk()
-            ->assertSee('<span>Work order:</span>', false)->assertSee('<span>Project:</span>', false);
+            ->assertSee('<span>Work order</span>', false)->assertSee('<span>Project</span>', false);
         $this->assertGreaterThanOrEqual(2, $page->viewData('contracts')->total());
 
         // Work order filter: only that card; the project list offers only its projects.

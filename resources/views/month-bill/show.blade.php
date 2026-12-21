@@ -16,8 +16,8 @@
     </div>
 
     <form class="wo-bar" method="get" action="{{ route('month-bill.show') }}">
-      <div class="wo-pick"><span>Month:</span><x-month-picker :value="$month->format('Y-m')" /></div>
-      <label class="wo-pick"><span>Agency:</span>
+      <div class="wo-pick"><span>Month</span><x-month-picker :value="$month->format('Y-m')" /></div>
+      <label class="wo-pick"><span>Agency</span>
         <select name="agency" class="form-select"><option value="">Choose…</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agency?->id === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
       <button class="btn wo-btn-primary">Show</button>
       <a class="btn btn-link px-1" href="{{ route('invoices.index', array_filter(['month' => $month->format('Y-m'), 'agency' => $agency?->id])) }}">Back to Sub-bills</a>

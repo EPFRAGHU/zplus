@@ -31,15 +31,15 @@
         <a href="{{ $tabUrl('filled') }}" @class(['on' => $tab === 'filled'])><span class="wo-dot" style="background:#16a34a"></span>Fully filled ({{ $counts['filled'] }})</a>
         <a href="{{ $tabUrl('over') }}" @class(['on' => $tab === 'over'])><span class="wo-dot" style="background:#dc2626"></span>Over-filled ({{ $counts['over'] }})</a>
       </nav>
-      <label class="wo-pick"><span>Agency:</span>
+      <label class="wo-pick"><span>Agency</span>
         <select id="f-agency" name="agency" class="form-select" onchange="this.form.submit()"><option value="">All</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Client:</span>
+      <label class="wo-pick"><span>Client</span>
         <select id="f-client" name="client" class="form-select" onchange="this.form.submit()"><option value="">All clients</option>@foreach($clients as $c)<option value="{{ $c->id }}" data-agency="{{ $c->agency_id }}" @selected($clientId === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Work order:</span>
+      <label class="wo-pick"><span>Work order</span>
         <select id="f-contract" name="contract" class="form-select" onchange="this.form.submit()"><option value="">All contracts</option>@foreach($pickContracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected(request('contract') == $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Project:</span>
+      <label class="wo-pick"><span>Project</span>
         <select id="f-project" name="project" class="form-select" onchange="this.form.submit()"><option value="">All projects</option>@foreach($pickProjects as $pp)<option value="{{ $pp->id }}" data-contract="{{ $pp->gem_contract_id }}" @selected(request('project') == $pp->id)>{{ $pp->name }}{{ $pp->pi_name ? ' · '.$pp->pi_name : '' }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Post:</span>
+      <label class="wo-pick"><span>Post</span>
         <select id="f-post" name="post" class="form-select" onchange="this.form.submit()"><option value="">All posts</option>@foreach($designations as $d)<option value="{{ $d }}" @selected($post && \App\Http\Controllers\PostController::postKey($post) === \App\Http\Controllers\PostController::postKey($d))>{{ $d }}</option>@endforeach</select></label>
       @if(request()->query())<a class="btn btn-link px-1" href="{{ route('posts.index') }}">Clear</a>@endif
       <noscript><button class="btn wo-btn-line">Show</button></noscript>

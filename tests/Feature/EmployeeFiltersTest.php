@@ -33,18 +33,18 @@ class EmployeeFiltersTest extends TestCase
         $this->actingAs($admin);
 
         // Employee Management: status tabs, search
-        $this->get(route('staff.index', ['month' => '2026-10']))->assertOk()->assertSee('Used in bills:')->assertSee('Amit Kumar (sample)')->assertSee('Ritu Panda (sample)');
+        $this->get(route('staff.index', ['month' => '2026-10']))->assertOk()->assertSee('<span>Used in bills</span>', false)->assertSee('Amit Kumar (sample)')->assertSee('Ritu Panda (sample)');
         $this->get(route('staff.index', ['month' => '2026-10', 'q' => 'Ritu']))->assertOk()->assertSee('Ritu Panda (sample)')->assertDontSee('Amit Kumar (sample)');
         $this->get(route('staff.index', ['status' => 'inactive']))->assertOk()->assertDontSee('Amit Kumar (sample)');
 
         // Statutory deductions and Register of wages: rows (and files) follow the search
-        $this->get(route('statutory.show', ['month' => '2026-10', 'tab' => 'epf']))->assertOk()->assertSee('Bank details:')->assertSee('Amit Kumar (sample)');
+        $this->get(route('statutory.show', ['month' => '2026-10', 'tab' => 'epf']))->assertOk()->assertSee('<span>Bank details</span>', false)->assertSee('Amit Kumar (sample)');
         $this->get(route('statutory.show', ['month' => '2026-10', 'tab' => 'epf', 'q' => 'Ritu']))->assertOk()->assertSee('Ritu Panda (sample)')->assertDontSee('Amit Kumar (sample)');
         $this->get(route('wage-register.show', ['month' => '2026-10']))->assertOk()->assertSee('Amit Kumar (sample)');
         $this->get(route('wage-register.show', ['month' => '2026-10', 'q' => 'Ritu']))->assertOk()->assertSee('Ritu Panda (sample)')->assertDontSee('Amit Kumar (sample)');
 
         // Clients: client / work order / project
-        $this->get(route('clients.index'))->assertOk()->assertSee('Work order:');
+        $this->get(route('clients.index'))->assertOk()->assertSee('<span>Work order</span>', false);
         $this->get(route('clients.index', ['project' => $mph->id]))->assertOk()->assertSee($mph->contract->contract_no);
     }
 }

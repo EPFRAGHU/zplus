@@ -23,10 +23,10 @@
   </div>
 
   <form method="get" class="wo-bar" action="{{ route('month-tracker.index') }}">
-    <label class="wo-pick"><span>Agency:</span><select name="agency" class="form-select" onchange="this.form.contract.value='';this.form.client.value='';this.form.submit()"><option value="">All</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($filters['agency'] === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
-    <div class="wo-pick"><span>Month:</span><x-month-picker :value="$month->format('Y-m')" /></div>
-    <label class="wo-pick"><span>Client:</span><select name="client" class="form-select" onchange="this.form.contract.value='';this.form.submit()"><option value="">All</option>@foreach($clients as $c)<option value="{{ $c->id }}" @selected($filters['client'] === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
-    <label class="wo-pick"><span>Work order:</span><select name="contract" class="form-select" onchange="this.form.submit()"><option value="">All</option>@foreach($contracts as $c)<option value="{{ $c->id }}" @selected($filters['contract'] === $c->id)>{{ $c->contract_no }}</option>@endforeach</select></label>
+    <label class="wo-pick"><span>Agency</span><select name="agency" class="form-select" onchange="this.form.contract.value='';this.form.client.value='';this.form.submit()"><option value="">All</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($filters['agency'] === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
+    <div class="wo-pick"><span>Month</span><x-month-picker :value="$month->format('Y-m')" /></div>
+    <label class="wo-pick"><span>Client</span><select name="client" class="form-select" onchange="this.form.contract.value='';this.form.submit()"><option value="">All</option>@foreach($clients as $c)<option value="{{ $c->id }}" @selected($filters['client'] === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
+    <label class="wo-pick"><span>Work order</span><select name="contract" class="form-select" onchange="this.form.submit()"><option value="">All</option>@foreach($contracts as $c)<option value="{{ $c->id }}" @selected($filters['contract'] === $c->id)>{{ $c->contract_no }}</option>@endforeach</select></label>
     @if($show)<input type="hidden" name="show" value="{{ $show }}">@endif
     <button class="btn wo-btn-primary">Show</button>
   </form>

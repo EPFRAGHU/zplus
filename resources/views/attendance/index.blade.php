@@ -27,14 +27,14 @@
         <a href="{{ $tabUrl('submitted') }}" @class(['on' => $tab === 'submitted'])><span class="wo-dot" style="background:#0ea5e9"></span>Submitted by PI ({{ $counts['submitted'] }})</a>
         <a href="{{ $tabUrl('locked') }}" @class(['on' => $tab === 'locked'])><span class="wo-dot" style="background:#16a34a"></span>Locked ({{ $counts['locked'] }})</a>
       </nav>
-      <div class="wo-pick"><span>Month:</span><x-month-picker :value="$month->format('Y-m')" /></div>
-      <label class="wo-pick"><span>Agency:</span>
+      <div class="wo-pick"><span>Month</span><x-month-picker :value="$month->format('Y-m')" /></div>
+      <label class="wo-pick"><span>Agency</span>
         <select id="f-agency" name="agency" class="form-select"><option value="">All</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Client:</span>
+      <label class="wo-pick"><span>Client</span>
         <select id="f-client" name="client" class="form-select"><option value="">All clients</option>@foreach($clients as $c)<option value="{{ $c->id }}" data-agency="{{ $c->agency_id }}" @selected($clientId === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Work order:</span>
+      <label class="wo-pick"><span>Work order</span>
         <select id="f-contract" name="contract" class="form-select"><option value="">All contracts</option>@foreach($contracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected(request('contract') == $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Project:</span>
+      <label class="wo-pick"><span>Project</span>
         <select id="f-project" name="project" class="form-select"><option value="">All projects</option>@foreach($allProjects as $pp)<option value="{{ $pp->id }}" data-agency="{{ $pp->contract->agency_id }}" data-client="{{ $pp->contract->client_id }}" data-contract="{{ $pp->gem_contract_id }}" @selected(request('project') == $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
       <button class="btn wo-btn-primary">Show</button>
       @if(request()->except('month'))<a class="btn btn-link px-1" href="{{ route('attendance.index', ['month' => $month->format('Y-m')]) }}">Clear</a>@endif

@@ -156,7 +156,7 @@ class PaymentReceiptTest extends TestCase
         $this->enter($this->lines([$open]), ['utr_no' => 'WAITUTR2'])->assertSessionHasNoErrors();   // entered, not yet approved
 
         $page = $this->get(route('payments.index', ['tab' => 'month', 'month' => '2026-10', 'client' => $this->contract->client_id]))->assertOk()
-            ->assertSee('Paid / pending')->assertSee('Bill month:')->assertSee('Oct 2026')->assertSee($paid->invoice_no)->assertSee($open->invoice_no)
+            ->assertSee('Paid / pending')->assertSee('<span>Bill month</span>', false)->assertSee('Oct 2026')->assertSee($paid->invoice_no)->assertSee($open->invoice_no)
             ->assertSee('Entered, waiting for approval')
             ->assertSee('Figures below are only')->assertSee('for Oct 2026 bills');   // the figure boxes say what they count (owner, 10 Dec 2026)
         $this->get(route('payments.index', ['tab' => 'month', 'month' => 'all', 'client' => '']))->assertOk()->assertDontSee('Figures below are only');   // "All clients" (the client chosen above is otherwise kept, owner 21 Dec 2026)

@@ -17,17 +17,17 @@
   </div>
 
   <form class="wo-bar" method="get" action="{{ route('activity.index') }}">
-    <label class="wo-pick" for="f-user"><span>User:</span>
+    <label class="wo-pick" for="f-user"><span>User</span>
       <select id="f-user" name="user" class="form-select"><option value="">Everyone</option>
         @foreach($users as $u)<option value="{{ $u->id }}" @selected(($filters['user'] ?? '') == $u->id)>{{ $u->name }} ({{ \App\Models\User::ROLES[$u->role] ?? $u->role }})</option>@endforeach</select></label>
-    <label class="wo-pick" for="f-action"><span>Action:</span>
+    <label class="wo-pick" for="f-action"><span>Action</span>
       <select id="f-action" name="action" class="form-select"><option value="">All actions</option>
         @foreach(\App\Models\ActivityLog::ACTIONS as $k => [$label])<option value="{{ $k }}" @selected(($filters['action'] ?? '') === $k)>{{ $label }}</option>@endforeach</select></label>
-    <label class="wo-pick" for="f-section"><span>Section:</span>
+    <label class="wo-pick" for="f-section"><span>Section</span>
       <select id="f-section" name="section" class="form-select"><option value="">All sections</option>
         @foreach($sections as $s)<option @selected(($filters['section'] ?? '') === $s)>{{ $s }}</option>@endforeach</select></label>
-    <label class="wo-pick" for="f-from"><span>From:</span><input id="f-from" type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="form-control"></label>
-    <label class="wo-pick" for="f-to"><span>To:</span><input id="f-to" type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="form-control"></label>
+    <label class="wo-pick" for="f-from"><span>From</span><input id="f-from" type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="form-control"></label>
+    <label class="wo-pick" for="f-to"><span>To</span><input id="f-to" type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="form-control"></label>
     <div class="wo-search"><i class="bi bi-search"></i><input id="f-q" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Name, code, bill no." class="form-control" aria-label="Search"></div>
     <button class="btn wo-btn-primary">Show</button><a class="btn btn-link px-1" href="{{ route('activity.index') }}">Clear</a>
     <span class="small text-secondary w-100">{{ number_format($logs->total()) }} {{ \Illuminate\Support\Str::plural('entry', $logs->total()) }} · {{ $today }} today · entries cannot be changed or deleted</span>

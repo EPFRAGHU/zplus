@@ -20,17 +20,17 @@
       <a href="{{ $tabUrl(null, 'rejoined') }}" @class(['on' => $leave === 'rejoined'])><span class="wo-dot" style="background:#0ea5e9"></span>Rejoined{{ $leaveCounts ? ' ('.$leaveCounts['rejoined'].')' : '' }}</a>
     </nav>
   @endif
-  @if($has('agency'))<label class="wo-pick"><span>Agency:</span>
+  @if($has('agency'))<label class="wo-pick"><span>Agency</span>
     <select class="form-select ef-agency" name="agency"><option value="">All</option>@foreach($o['agencies'] as $a)<option value="{{ $a->id }}" @selected(request()->integer('agency') === $a->id)>{{ $a->name }}</option>@endforeach</select></label>@endif
-  @if($has('client'))<label class="wo-pick"><span>Client:</span>
+  @if($has('client'))<label class="wo-pick"><span>Client</span>
     <select class="form-select ef-client" name="client"><option value="">All clients</option>@foreach($o['clients'] as $c)<option value="{{ $c->id }}" data-agency="{{ $c->agency_id }}" @selected(request()->integer('client') === $c->id)>{{ $c->name }}</option>@endforeach</select></label>@endif
-  @if($has('contract'))<label class="wo-pick"><span>Work order:</span>
+  @if($has('contract'))<label class="wo-pick"><span>Work order</span>
     <select class="form-select ef-contract" name="contract"><option value="">All contracts</option>@foreach($o['contracts'] as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected(request()->integer('contract') === $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>@endif
-  @if($has('project'))<label class="wo-pick"><span>Project:</span>
+  @if($has('project'))<label class="wo-pick"><span>Project</span>
     <select class="form-select ef-project" name="project"><option value="">All projects</option>@foreach($o['projects'] as $p)<option value="{{ $p->id }}" data-agency="{{ $p->contract?->agency_id }}" data-client="{{ $p->contract?->client_id }}" data-contract="{{ $p->gem_contract_id }}" @selected(request()->integer('project') === $p->id)>{{ $p->label() }}</option>@endforeach</select></label>@endif
-  @if($has('bank'))<label class="wo-pick"><span>Bank details:</span>
+  @if($has('bank'))<label class="wo-pick"><span>Bank details</span>
     <select class="form-select" name="bank"><option value="">Any</option><option value="problem" @selected(request('bank') === 'problem')>Bank details missing</option></select></label>@endif
-  @if($has('use'))<label class="wo-pick" title="Used = has attendance in any month or a sub-bill line. Not used = can be deleted."><span>Used in bills:</span>
+  @if($has('use'))<label class="wo-pick" title="Used = has attendance in any month or a sub-bill line. Not used = can be deleted."><span>Used in bills</span>
     <select class="form-select" name="use"><option value="">Any</option>
       <option value="used" @selected(request('use') === 'used')>Used (attendance / sub-bill)</option>
       <option value="unused" @selected(request('use') === 'unused')>Not used (can be deleted)</option>

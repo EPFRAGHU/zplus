@@ -19,14 +19,14 @@
     </div>
 
     <form class="wo-bar" method="get" action="{{ route('post-summary.show') }}" id="ps-form">
-      <div class="wo-pick"><span>Month:</span><x-month-picker :value="$month->format('Y-m')" /></div>
-      <label class="wo-pick"><span>Work order:</span>
+      <div class="wo-pick"><span>Month</span><x-month-picker :value="$month->format('Y-m')" /></div>
+      <label class="wo-pick"><span>Work order</span>
         <select name="contract" class="form-select" data-ps="contract"><option value="">Choose…</option>
           @foreach($contracts as $c)<option value="{{ $c->id }}" @selected($contract?->id === $c->id)>{{ $c->contract_no }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Sub-bill:</span>
+      <label class="wo-pick"><span>Sub-bill</span>
         <select name="bill" class="form-select" data-ps="bill" @disabled(! $contract)><option value="">All sub-bills</option>
           @foreach($bills as $b)<option value="{{ $b->id }}" @selected($bill?->id === $b->id)>{{ $b->invoice_no }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Post:</span>
+      <label class="wo-pick"><span>Post</span>
         <select name="post" class="form-select" data-ps="post" @disabled(! $contract)><option value="">All posts</option>
           @foreach($posts as $p)<option value="{{ $p }}" @selected($post !== null && \App\Http\Controllers\PostController::postKey($p) === \App\Http\Controllers\PostController::postKey($post))>{{ $p }}</option>@endforeach</select></label>
       <button class="btn wo-btn-primary">Show</button>

@@ -57,10 +57,10 @@
         <a href="{{ route('approvals.index', $q(['tab' => 'recent'])) }}" data-ap-tab="recent" @class(['on' => $tab === 'recent'])>Recent decisions ({{ $rec->count() }})</a>
       </nav>
       @if($agencies->count() > 1)
-        <label class="wo-pick"><span>Agency:</span>
+        <label class="wo-pick"><span>Agency</span>
           <select name="agency" class="form-select" onchange="this.form.submit()"><option value="">All</option>@foreach($agencies as $ag)<option value="{{ $ag->id }}" @selected($fAgency === $ag->id)>{{ $ag->name }}</option>@endforeach</select></label>
       @endif
-      <label class="wo-pick"><span>Type:</span>
+      <label class="wo-pick"><span>Type</span>
         <select name="type" class="form-select" onchange="this.form.submit()"><option value="">All</option>
           @foreach($types as $k => $label)<option value="{{ $k }}" @selected($fType === $k)>{{ $label }}</option>@endforeach
           <option value="payment" @selected($fType === 'payment')>Payment received</option></select></label>

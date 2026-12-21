@@ -19,7 +19,7 @@
 
     @unless($receipt->exists)
       <form class="wo-bar" method="get" action="{{ route('payments.create') }}">
-        <label class="wo-pick"><span>Work order:</span>
+        <label class="wo-pick"><span>Work order</span>
           <select name="contract" class="form-select" onchange="this.form.submit()"><option value="">Choose…</option>
             @foreach($contracts as $c)<option value="{{ $c->id }}" @selected($contract?->id === $c->id)>{{ $c->contract_no }} – {{ $c->client?->short_code ?: $c->client?->name }}</option>@endforeach</select></label>
         <a class="btn btn-link px-1" href="{{ route('payments.index') }}">Back to Payments</a>

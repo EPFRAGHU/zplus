@@ -29,11 +29,11 @@
         <a href="{{ $tabUrl('active') }}" @class(['on' => $tab === 'active'])><span class="wo-dot" style="background:#16a34a"></span>Active ({{ $counts['active'] }})</a>
         <a href="{{ $tabUrl('inactive') }}" @class(['on' => $tab === 'inactive'])><span class="wo-dot" style="background:#94a3b8"></span>Inactive ({{ $counts['inactive'] }})</a>
       </nav>
-      <label class="wo-pick"><span>Agency:</span>
+      <label class="wo-pick"><span>Agency</span>
         <select name="agency" class="form-select" onchange="this.form.submit()"><option value="">All</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId == $a->id)>{{ $a->name }}</option>@endforeach</select></label>
-      <label class="wo-pick"><span>Project In-charge:</span>
+      <label class="wo-pick"><span>Project In-charge</span>
         <select name="pi" class="form-select" aria-label="Project In-charge" onchange="this.form.submit()"><option value="">All Project In-charges</option>@foreach($piOptions as $o)<option value="{{ $o->id }}" @selected($piId === $o->id)>{{ $o->name }}</option>@endforeach</select></label>
-      <div class="wo-pick"><span>Month:</span><x-month-picker id="pi-month" :value="$month->format('Y-m')" /></div>
+      <div class="wo-pick"><span>Month</span><x-month-picker id="pi-month" :value="$month->format('Y-m')" /></div>
       <div class="wo-search"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ request('q') }}" placeholder="Search by name, mobile or e-mail" aria-label="Search"></div>
       @if(request()->query())<a class="btn btn-link px-1" href="{{ route('incharges.index') }}">Clear</a>@endif
       <button class="visually-hidden">Search</button>
