@@ -32,7 +32,8 @@ final class EmployeeFilters
             ->when($r->string('bank')->value() === 'problem', fn ($q) => $q->whereIn('id', EmployeeController::bankMissingIds(clone $q)))
             ->when($r->string('use')->value() === 'unused', fn ($q) => EmployeeUsage::onlyUnused($q))
             ->when($r->string('use')->value() === 'used', fn ($q) => EmployeeUsage::onlyUsed($q))
-            ->when($r->string('use')->value() === 'duplicate', fn ($q) => EmployeeUsage::onlyDuplicateNames($q));
+            ->when($r->string('use')->value() === 'duplicate', fn ($q) => EmployeeUsage::onlyDuplicateNames($q))
+            ->when($r->string('use')->value() === 'same_account', fn ($q) => $q->whereIn('id', array_keys(SameAccount::sharedMap())));
         if ($withStatus) {
             $q->when($r->string('status')->value(), fn ($q, $s) => $q->where('status', $s));
         }

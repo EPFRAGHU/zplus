@@ -323,4 +323,34 @@ class ZplusDutiesLeaveTest extends TestCase
         $this->assertSame('250.00', (string) $cash->fresh()->admin_charges);
         $this->assertSame(0, app(SalaryPayoutSheet::class)->lines($sheet->fresh())->firstWhere('employee.id', $cash->id)['admin']);   // October is already marked paid
     }
+
+    /** Owner, 21 Dec 2026: "Same bank account" filter and badge; the same check on Fill vacancy (and Replace / Data Upload). */
+    public function test_same_bank_account_filter_badge_and_fill_vacancy_check(): void
+    {
+        $a = $this->staff('Ravi First ID (sample)', ['account_number' => '998877665544']);
+        $other = $this->staff('Someone Else (sample)', ['account_number' => '111122223333']);
+        $this->post->update(['sanctioned_qty' => 5]);
+
+        // Fill vacancy with the same account: warning first, then saved after "Yes, same person"
+        $form = ['name' => 'Ravi Second ID (sample)', 'account_number' => '998877665544', 'joining_date' => '2026-12-01'];
+        $this->actingAs($this->admin)->post(route('posts.fill', $this->post), $form)->assertSessionHasErrors('same_account', null, 'fill');
+        $this->assertNull(Employee::query()->where('name', 'Ravi Second ID (sample)')->first());
+        $this->actingAs($this->admin)->post(route('posts.fill', $this->post), $form + ['confirm_same_account' => '1'])->assertSessionHasNoErrors();
+        $b = Employee::query()->where('name', 'Ravi Second ID (sample)')->firstOrFail();
+
+        // on a post that is not guard / sweeper: refused
+        $office = AgencyContext::unscoped(fn () => Post::query()->where('designation', 'Academic Programme Assistant')->first());
+        $office->update(['sanctioned_qty' => 5]);
+        $this->actingAs($this->admin)->post(route('posts.fill', $office), ['name' => 'Third (sample)', 'account_number' => '998877665544', 'confirm_same_account' => '1'])
+            ->assertSessionHasErrors('account_number', null, 'fill');
+
+        // filter + badge
+        $map = \App\Services\Masters\SameAccount::sharedMap();
+        $this->assertArrayHasKey($a->id, $map);
+        $this->assertArrayHasKey($b->id, $map);
+        $this->assertArrayNotHasKey($other->id, $map);
+        $this->actingAs($this->admin)->get(route('employees.index', ['use' => 'same_account']))->assertOk()
+            ->assertSee('Ravi First ID (sample)')->assertSee('Ravi Second ID (sample)')->assertDontSee('Someone Else (sample)')->assertSee('Same bank as '.$b->emp_code);
+        $this->actingAs($this->admin)->get(route('staff.index', ['use' => 'same_account']))->assertOk()->assertSee('Same bank as')->assertDontSee('Someone Else (sample)');
+    }
 }

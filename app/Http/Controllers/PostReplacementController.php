@@ -53,7 +53,8 @@ class PostReplacementController extends Controller
     {
         Gate::authorize('manage-masters');
         $data = $request->validateWithBag('fill', $this->personRules(false), $this->personMessages());
-        $data += ['pf_applicable' => $request->boolean('pf_applicable'), 'esic_applicable' => $request->boolean('esic_applicable'), 'tds_applicable' => $request->boolean('tds_applicable')];
+        $data += ['pf_applicable' => $request->boolean('pf_applicable'), 'esic_applicable' => $request->boolean('esic_applicable'), 'tds_applicable' => $request->boolean('tds_applicable'),
+            'confirm_same_account' => $request->boolean('confirm_same_account')];
         try {
             $e = $replacements->fill($post, $data, $request->user());
         } catch (\Illuminate\Validation\ValidationException $ex) {
@@ -96,7 +97,8 @@ class PostReplacementController extends Controller
             'reason' => ['required', Rule::in(array_keys(PostReplacement::REASONS))],
             'note' => ['nullable', 'string', 'max:255'],
         ] + $rules, $this->personMessages());
-        $data += ['pf_applicable' => $request->boolean('pf_applicable'), 'esic_applicable' => $request->boolean('esic_applicable'), 'tds_applicable' => $request->boolean('tds_applicable')];
+        $data += ['pf_applicable' => $request->boolean('pf_applicable'), 'esic_applicable' => $request->boolean('esic_applicable'), 'tds_applicable' => $request->boolean('tds_applicable'),
+            'confirm_same_account' => $request->boolean('confirm_same_account')];
 
         try {
             $r = $replacements->replace($post, $data, $request->user());

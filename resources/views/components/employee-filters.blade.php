@@ -30,7 +30,7 @@
     <select class="form-select" name="use"><option value="">Any</option>
       <option value="used" @selected(request('use') === 'used')>Used (attendance / sub-bill)</option>
       <option value="unused" @selected(request('use') === 'unused')>Not used (can be deleted)</option>
-      <option value="duplicate" @selected(request('use') === 'duplicate')>Same name twice</option></select></label>@endif
+      <option value="duplicate" @selected(request('use') === 'duplicate')>Same name twice</option><option value="same_account" @selected(request('use') === 'same_account')>Same bank account (multiple projects)</option></select></label>@endif
   @if($has('q'))<div class="wo-search"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ request('q') }}" placeholder="Search by name, Emp ID or mobile" aria-label="Search"></div>@endif
   <button class="btn wo-btn-primary">Show</button>
   @if(collect(['status', 'agency', 'client', 'contract', 'project', 'bank', 'use', 'q'])->contains(fn ($k) => $has($k) && filled(request($k))))<a class="btn btn-link px-1" href="{{ $action.'?'.http_build_query(array_filter($keep, fn ($v) => filled($v))) }}">Clear</a>@endif

@@ -169,7 +169,7 @@
         @php($mine = $monthPay->get($e->id, collect()))
         <tr @class(['table-active' => $employee?->id === $e->id])>
           <td class="mono"><a href="{{ $link }}">{{ $e->emp_code }}</a></td>
-          <td><a class="fw-semibold" href="{{ $link }}">{{ $e->name }}</a><div class="em-sub">@if($e->mobile)<i class="bi bi-telephone me-1"></i>{{ $e->mobile }}@else—@endif</div></td>
+          <td><a class="fw-semibold" href="{{ $link }}">{{ $e->name }}</a><div class="em-sub">@if($e->mobile)<i class="bi bi-telephone me-1"></i>{{ $e->mobile }}@else—@endif</div>@if(isset($sharedAccounts[$e->id]))<span class="badge text-bg-warning" title="Same bank account as {{ $sharedAccounts[$e->id] }}">Same bank as {{ \Illuminate\Support\Str::limit($sharedAccounts[$e->id], 30) }}</span>@endif</td>
           <td class="small"><div class="fw-semibold">{{ $e->post?->designation ?? '—' }}</div>
             <div class="em-sub">@if($e->post)<span class="wo-code" title="{{ $e->post->project->name }}">{{ $e->post->project->code }}</span>@endif {{ \App\Http\Controllers\StaffController::inchargeName($e) ?? '' }}</div></td>
           <td class="small"><x-paid-by :employee="$e" /><div class="text-truncate" title="{{ $e->bank_name }}">@unless($e->pay_by_hand){{ $e->bank_name ?? '—' }} <span class="mono">{{ $e->maskedAccount() }}</span>@endunless</div>

@@ -173,6 +173,14 @@ final class EmployeeSheet extends MasterSheet
                 $this->planned[$post->id] = ($this->planned[$post->id] ?? 0) + 1;
             }
         }
+        // Same bank account on another employee of the agency (owner, 21 Dec 2026): only on guard / sweeper / housekeeping
+        // posts (one person on several projects); elsewhere the row is refused.
+        if (! $errors && filled($v['account_number'] ?? null) && $agency) {
+            $others = \App\Services\Masters\SameAccount::find((string) $v['account_number'], (int) $agency->id, $existing);
+            if ($others->isNotEmpty() && (! $post || ! \App\Services\Masters\SameAccount::allowedOn($post))) {
+                $errors[] = 'Bank account no. is already used by '.\App\Services\Masters\SameAccount::describe($others).'. The same account on two employees is allowed only on security guard and sweeper / housekeeping posts.';
+            }
+        }
         $data = [
             'emp_code' => $code, 'name' => $v['name'], 'agency_id' => $agency?->id,
             'client_id' => $post ? $post->project->contract->client_id : $client?->id, 'post_id' => $post?->id,

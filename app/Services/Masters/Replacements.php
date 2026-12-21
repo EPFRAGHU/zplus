@@ -41,6 +41,8 @@ final class Replacements
         }
         $join = filled($data['joining_date'] ?? null) ? CarbonImmutable::parse($data['joining_date'])->startOfDay() : null;
         $this->capacity->assertRoom($post, null, from: $join, field: 'name');
+        // Same bank account on another employee: guard / sweeper posts after "Yes, same person"; others refused (owner, 21 Dec 2026).
+        SameAccount::assertAllowed($data['account_number'] ?? null, (int) $post->project->contract->agency_id, $post, (bool) ($data['confirm_same_account'] ?? false));
 
         return DB::transaction(function () use ($post, $data, $user, $join) {
             $b = $this->staff->create($this->basics($post, $data, $join), $user);
@@ -104,6 +106,8 @@ final class Replacements
         if (Employee::query()->where('post_id', $post->id)->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['name']))])->exists()) {
             throw ValidationException::withMessages(['name' => 'Someone with this name is already on this post. Is it the same person?']);
         }
+
+        SameAccount::assertAllowed($data['account_number'] ?? null, (int) $post->project->contract->agency_id, $post, (bool) ($data['confirm_same_account'] ?? false));
 
         return DB::transaction(function () use ($post, $data, $user, $a, $last, $join, $sheet, $afterLock) {
             // 1. A's last working day; on an open sheet the days after it are cleared at once. When that month is

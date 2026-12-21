@@ -37,7 +37,9 @@ class EmployeeController extends Controller
             // Where the record is used (owner, 8 Dec 2026): find duplicates and the ones that can be deleted.
             ->when($request->string('use')->value() === 'unused', fn ($q) => \App\Services\Masters\EmployeeUsage::onlyUnused($q))
             ->when($request->string('use')->value() === 'used', fn ($q) => \App\Services\Masters\EmployeeUsage::onlyUsed($q))
-            ->when($request->string('use')->value() === 'duplicate', fn ($q) => \App\Services\Masters\EmployeeUsage::onlyDuplicateNames($q));
+            ->when($request->string('use')->value() === 'duplicate', fn ($q) => \App\Services\Masters\EmployeeUsage::onlyDuplicateNames($q))
+            // One person on several projects with the same bank account (owner, 21 Dec 2026)
+            ->when($request->string('use')->value() === 'same_account', fn ($q) => $q->whereIn('id', array_keys(\App\Services\Masters\SameAccount::sharedMap())));
         // Figures and status tabs in the Work Orders style (owner, 23 Nov 2026), counted before the status tab is applied.
         $statusCounts = (clone $filtered)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $figures = ['total' => (int) $statusCounts->sum(), 'active' => (int) ($statusCounts['active'] ?? 0), 'notice' => (int) ($statusCounts['notice'] ?? 0),
@@ -63,7 +65,7 @@ class EmployeeController extends Controller
 
         $adminWait = \App\Services\Approvals\StaffChanges::pendingField(collect($employees instanceof \Illuminate\Pagination\AbstractPaginator ? $employees->items() : $employees)->pluck('id'), 'admin_charges');
 
-        return view('employees.index', ['adminWait' => $adminWait, 'usage' => $usage, 'figures' => $figures, 'statusCounts' => $statusCounts, 'workingAgency' => \App\Support\Agency\AgencyContext::agency(), 'employees' => $employees, 'blockCounts' => $blockCounts, 'carriedAgency' => $carriedAgency, 'clientCounts' => $clientCounts, 'projects' => Project::query()->with('contract')->orderBy('name')->get(),
+        return view('employees.index', ['sharedAccounts' => \App\Services\Masters\SameAccount::sharedMap(), 'adminWait' => $adminWait, 'usage' => $usage, 'figures' => $figures, 'statusCounts' => $statusCounts, 'workingAgency' => \App\Support\Agency\AgencyContext::agency(), 'employees' => $employees, 'blockCounts' => $blockCounts, 'carriedAgency' => $carriedAgency, 'clientCounts' => $clientCounts, 'projects' => Project::query()->with('contract')->orderBy('name')->get(),
             'contracts' => GemContract::query()->with('client:id,name,short_code')->orderBy('bid_no')->orderBy('contract_no')->get(['id', 'agency_id', 'client_id', 'bid_no', 'contract_no']),
             'agencies' => Agency::query()->orderBy('name')->get(), 'clients' => Client::query()->with('agency')->orderBy('name')->get()]);
     }

@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.119.0', 'date' => '2026-12-21 08:20', 'title' => 'Same bank account: filter, badge and checks everywhere', 'type' => 'feature', 'notes' => [
+            'Employees list, Employee Management, Statutory deductions and Register of wages: "Used in bills" filter has "Same bank account (multiple projects)" - everyone whose bank account is also on another employee of the company (one person on several projects with different Employee IDs). A yellow badge "Same bank as ZP-1166 (ASI-US-II)" shows under the name on the Employees list and Employee Management',
+            'The same check as on the employee form now also on Fill vacancy and Replace (pop-ups): on security guard / sweeper / housekeeping posts a warning and a "Yes, same person" tick (the typed number is kept), on other posts refused; and on Data Upload, where a row with an account already used is refused unless the post is a guard / sweeper / housekeeping post. Display and checks only, no database change',
+        ]],
         ['version' => '2.118.0', 'date' => '2026-12-21 08:12', 'title' => 'Accounts can change Pay rules, with Super Admin approval', 'type' => 'feature', 'notes' => [
             'Pay rules page: the Accounts login can now fill in every field (ready settings, days and EPF, extra hours, bonus, service charge switches, bill layout …) and press "Send for approval". Nothing changes until a Super Admin approves it on the Approvals page ("Pay rules change"), which lists each value now → changed to. Approve applies it; Return drops it; sending again replaces the waiting request. The page shows "Waiting for Super Admin approval" meanwhile. Super Admins still save at once; only Super Admins remove pay rules. No database change',
         ]],

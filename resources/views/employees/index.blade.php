@@ -45,7 +45,7 @@
         <select id="f-use" class="form-select" name="use"><option value="">Any</option>
           <option value="used" @selected(request('use') === 'used')>Used (attendance / sub-bill)</option>
           <option value="unused" @selected(request('use') === 'unused')>Not used (can be deleted)</option>
-          <option value="duplicate" @selected(request('use') === 'duplicate')>Same name twice</option></select></label>
+          <option value="duplicate" @selected(request('use') === 'duplicate')>Same name twice</option><option value="same_account" @selected(request('use') === 'same_account')>Same bank account (multiple projects)</option></select></label>
       <div class="wo-search"><i class="bi bi-search"></i><input id="f-q" class="form-control" name="q" value="{{ request('q') }}" placeholder="Search by name, Emp ID or mobile" aria-label="Search"></div>
       <button class="btn wo-btn-primary">Show</button>
       @if(request()->query())<a class="btn btn-link px-1" href="{{ route('employees.index') }}">Clear</a>@endif
@@ -70,7 +70,7 @@
         @endif
         @php($proj = $e->post?->project)
         <tr>
-          <td class="text-nowrap"><a class="fw-semibold text-decoration-none" href="{{ route('employees.show', $e) }}">{{ $e->name }}</a><div class="mono small text-secondary">{{ $e->emp_code }}</div>
+          <td class="text-nowrap"><a class="fw-semibold text-decoration-none" href="{{ route('employees.show', $e) }}">{{ $e->name }}</a><div class="mono small text-secondary">{{ $e->emp_code }}</div>@if(isset($sharedAccounts[$e->id]))<div><span class="badge text-bg-warning" title="Same bank account as {{ $sharedAccounts[$e->id] }}: one person on several projects">Same bank as {{ \Illuminate\Support\Str::limit($sharedAccounts[$e->id], 40) }}</span></div>@endif
             @php($u = $usage[$e->id] ?? null)
             @if($u)@if($u['months'] || $u['lines'])<div class="emp-use" title="Attendance in {{ $u['months'] }} month(s), {{ $u['lines'] }} sub-bill line(s): kept for the history">{{ $u['months'] }} mo attendance · {{ $u['lines'] }} sub-bill{{ $u['lines'] === 1 ? '' : 's' }}</div>@else<div class="emp-use emp-unused" title="No attendance or sub-bill: this record can be deleted{{ $u['letters'] ? ' (its letter goes with it)' : '' }}">Not used{{ $u['letters'] ? ' · '.$u['letters'].' letter' : '' }}</div>@endif @endif</td>
           {{-- Post, Project and Project In-charge in columns of their own (owner, 22 Nov 2026). --}}

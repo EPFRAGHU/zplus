@@ -20,7 +20,8 @@
             <div class="col-md-3"><label class="form-label small mb-1">Mobile</label><input name="mobile" class="form-control" inputmode="numeric" maxlength="10" value="{{ $o('mobile') }}"></div>
             <div class="col-md-3"><label class="form-label small mb-1">Joining date</label><input type="date" name="joining_date" class="form-control" value="{{ $o('joining_date') }}"></div>
             <div class="col-md-4"><label class="form-label small mb-1">Bank</label><input name="bank_name" class="form-control" placeholder="e.g. State Bank of India" value="{{ $o('bank_name') }}"></div>
-            <div class="col-md-4"><label class="form-label small mb-1">Account number</label><input name="account_number" class="form-control" inputmode="numeric" autocomplete="off"></div>
+            <div class="col-md-4"><label class="form-label small mb-1">Account number</label><input name="account_number" class="form-control" inputmode="numeric" autocomplete="off" value="{{ $fb->has('same_account') ? old('account_number') : '' }}"></div>
+            @if($fb->has('same_account'))<div class="col-12"><div class="form-check alert alert-warning py-2 mb-0"><input class="form-check-input ms-0 me-2" type="checkbox" name="confirm_same_account" value="1" id="fb-same"><label class="form-check-label fw-semibold" for="fb-same">Yes, same person: add for this project too (same bank account, another Employee ID)</label></div></div>@endif
             <div class="col-md-4"><label class="form-label small mb-1">IFSC <span class="text-secondary">(not needed for SBI)</span></label><input name="ifsc" class="form-control text-uppercase" maxlength="11" value="{{ $o('ifsc') }}"></div>
             <div class="col-12 d-flex gap-4 flex-wrap small">
               <label class="form-check"><input class="form-check-input" type="checkbox" name="pf_applicable" value="1" @checked($o('pf_applicable'))> EPF</label>

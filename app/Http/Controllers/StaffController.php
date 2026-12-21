@@ -66,6 +66,7 @@ class StaffController extends Controller
 
         return view('staff.index', [
             'statusCounts' => \App\Services\Masters\EmployeeFilters::statusCounts($request),
+            'sharedAccounts' => \App\Services\Masters\SameAccount::sharedMap(),
             'adminWait' => \App\Services\Approvals\StaffChanges::pendingField(collect($employees instanceof \Illuminate\Pagination\AbstractPaginator ? $employees->items() : $employees)->pluck('id'), 'admin_charges'),
             'sort' => $sort, 'dir' => $dir, 'payMonth' => $payMonth, 'monthPay' => $monthPay,
             'sortLinks' => collect(['emp_code', 'name', 'pi', 'post', 'project'])->mapWithKeys(fn ($col) => [$col => [
