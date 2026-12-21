@@ -135,7 +135,8 @@ class AttendanceController extends Controller
             throw new RuntimeException('The bill of this month is paid; overtime can no longer be changed.');
         }
         $days = $sheet->month->daysInMonth;
-        foreach ($sheet->entries->whereIn('id', array_map('intval', array_keys($byEntry))) as $entry) {
+        // fresh: the codes as just saved
+        foreach ($sheet->entries()->with('employee.post')->whereIn('id', array_map('intval', array_keys($byEntry)))->get() as $entry) {
             if (! $entry->employee?->post?->allowsOvertime()) {
                 continue;   // only security guard / sweeper / labourer rows
             }
@@ -144,6 +145,11 @@ class AttendanceController extends Controller
                 $d = (int) $d;
                 $v = round((float) ($h ?? 0), 2);
                 if ($d >= 1 && $d <= $days && $v > 0) {
+                    // overtime only on a day worked (owner, 21 Dec 2026): not on Sunday, holiday, leave, absent, OFF …
+                    $code = strtoupper((string) ($entry->codes[$d] ?? $entry->codes[(string) $d] ?? 'A'));
+                    if (! \App\Services\Attendance\AttendanceCodes::allowsOvertime($code)) {
+                        throw new RuntimeException("{$entry->employee->name}, day {$d} ({$code}): overtime can be entered only on a day worked (P, 1, 2, 3 or HD). Remove the hours or change the code.");
+                    }
                     $hours[$d] = $v;
                 }
             }

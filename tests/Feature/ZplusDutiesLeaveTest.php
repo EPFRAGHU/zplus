@@ -379,4 +379,29 @@ class ZplusDutiesLeaveTest extends TestCase
             ->assertRedirect(route('attendance.show', $sheet));
         $this->assertSame('LV', $sheet->entries()->where('employee_id', $here->id)->first()->codes[5]);
     }
+
+    /** Owner, 21 Dec 2026: Sundays in red; overtime only on a day worked (P, 1, 2, 3, HD) - refused on SUN, leave, absent … */
+    public function test_sundays_red_and_overtime_only_on_days_worked(): void
+    {
+        $e = $this->staff('OT Rules Guard (sample)');
+        AgencyContext::unscoped(fn () => WageRule::query()->where('gem_contract_id', $this->project->gem_contract_id)->update(['extra_hour_mode' => 'fixed', 'extra_hour_rate' => '80']));
+        $sheet = $this->sheet();
+        $entry = $sheet->entries->firstWhere('employee_id', $e->id);
+        $page = $this->actingAs($this->admin)->get(route('attendance.show', $sheet))->assertOk();
+        $page->assertSee('class="att-sun"', false);   // 4 Oct 2026 is a Sunday
+        $this->assertMatchesRegularExpression('/name="oth\['.$entry->id.'\]\[4\]"[^>]*disabled/', $page->getContent());   // OT box locked on SUN
+
+        $codes = array_fill(1, 31, 'P');
+        $codes[4] = 'SUN';
+        $codes[9] = 'A';
+        $this->actingAs($this->admin)->put(route('attendance.update', $sheet), ['codes' => [$entry->id => $codes], 'oth' => [$entry->id => [4 => '3']]])
+            ->assertSessionHasErrors('attendance');
+        $this->assertNull($entry->fresh()->ot_hours);
+        $this->actingAs($this->admin)->put(route('attendance.update', $sheet), ['codes' => [$entry->id => $codes], 'oth' => [$entry->id => [9 => '2']]])
+            ->assertSessionHasErrors('attendance');
+        $codes[4] = 'P';   // worked on the Sunday: overtime allowed
+        $this->actingAs($this->admin)->put(route('attendance.update', $sheet), ['codes' => [$entry->id => $codes], 'oth' => [$entry->id => [4 => '3']]])
+            ->assertSessionHasNoErrors();
+        $this->assertEquals([4 => 3], $entry->fresh()->ot_hours);
+    }
 }

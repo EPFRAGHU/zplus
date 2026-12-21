@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.120.1', 'date' => '2026-12-21 08:34', 'title' => 'Sundays in red; overtime only on days worked', 'type' => 'fix', 'notes' => [
+            'Attendance: Sunday dates and weekdays are red and the Sunday column has a red outline; the SUN code is light red with red text',
+            'Overtime: the OT box under a day is locked (greyed "–") unless the day is worked - P, 1, 2, 3 or HD. Changing a day to SUN, SAT, H, A, L, OFF, LV, CL, EL … empties and locks its OT box at once. If hours are still sent for such a day the save is refused with "Name, day 4 (SUN): overtime can be entered only on a day worked" and nothing is saved. A Sunday actually worked (marked P) can have OT. No database change',
+        ]],
         ['version' => '2.120.0', 'date' => '2026-12-21 08:29', 'title' => 'On leave and Rejoined tabs, Leave button in attendance', 'type' => 'feature', 'notes' => [
             'Employees list and Employee Management: new tabs "On leave (n)" (on leave today) and "Rejoined (n)" (back from a leave, rejoining date entered) next to All / Active / On notice / Inactive; each person shows a purple "On leave till …" or blue "Rejoined …" badge under the Emp ID. Statutory deductions and Register of wages have a "Leave" filter too',
             'Attendance: each row has a "Leave" button opening a small box - On leave from / to / reason, or the "Rejoined on" date when a leave is open. Saved like on the employee page (leave days LV, not paid; locked months not changed) and you stay on the attendance page. No database change',

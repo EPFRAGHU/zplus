@@ -37,6 +37,14 @@ final class AttendanceCodes
     /** Duties a day for the duty codes. */
     private const DUTIES = ['1' => 1, '2' => 2, '3' => 3];
 
+    /** Codes of a day actually worked: only these may have overtime hours (owner, 21 Dec 2026). */
+    public const OT_CODES = ['P', '1', '2', '3', 'HD'];
+
+    public static function allowsOvertime(?string $code): bool
+    {
+        return in_array(strtoupper((string) $code), self::OT_CODES, true);
+    }
+
     /** Codes only Z Plus uses; LV is set by the app from the employee's leave, never chosen. */
     public const ZPLUS_ONLY = ['OFF', '1', '2', '3'];
 

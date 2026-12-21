@@ -14,7 +14,7 @@
       <div class="small text-secondary">@foreach($legend as $k => $v)<span class="me-2"><b class="mono">{{ $k }}</b> {{ $v }}</span>@endforeach</div></div>
     <div class="table-responsive"><table class="table table-sm att-grid mb-0">
       <thead><tr><th>Staff</th>
-        @for($d = 1; $d <= $days; $d++)<th>{{ $d }}<div class="fw-normal text-secondary">{{ substr($sheet->month->setDay($d)->format('D'), 0, 2) }}</div></th>@endfor
+        @for($d = 1; $d <= $days; $d++)@php($sun = $sheet->month->setDay($d)->isSunday())<th @class(['att-sun' => $sun])>{{ $d }}<div @class(['fw-normal', 'text-secondary' => ! $sun])>{{ substr($sheet->month->setDay($d)->format('D'), 0, 2) }}</div></th>@endfor
         <th class="num">{{ $zplus ? 'Paid days / duties' : 'Paid days' }}</th>
         @if($zplus)<th class="num" title="Duties worked this month: P and 1 = one duty, 2 = two, 3 = three, HD = half">Duties</th>@endif
         @if($otOn)<th class="num">OT hours<div class="fw-normal text-secondary">@if($otRate){{ $otRule->extra_hour_mode === 'double' ? 'double rate' : '₹'.rtrim(rtrim((string) $otRule->extra_hour_rate, '0'), '.').'/h' }}@elseif($otRule)<a href="{{ route('contracts.pay-rule', $sheet->project->contract) }}" title="Enter the overtime ₹ an hour on this work order's Pay rules; until then the hours are recorded but not paid">Set ₹ per hour</a>@elseif($woOt)₹{{ rtrim(rtrim((string) $woOt, '0'), '.') }}/h@elseif($postOt)post rates@else<a href="{{ route('contracts.edit', $sheet->project->contract) }}#f-ot_rate" title="Enter the overtime ₹ an hour on the work order (Edit work order → Billing rules); until then the hours are recorded but not paid">Set ₹ per hour</a>@endif</div></th>@endif</tr></thead>
@@ -46,10 +46,11 @@
             @if($exit && $d > $exit->day)<td class="c-LEFT" title="After the last working day: not paid"><span class="mono small">–</span></td>@continue @endif
             @if(in_array($d, $leaveDays, true))<td class="c-LV" title="On leave: not paid"><span class="mono small">LV</span></td>@continue @endif
             @php($h = (float) ($oth[$d] ?? $oth[(string) $d] ?? 0))
-            <td class="c-{{ $c }}">@if(! $editable)<span class="mono small">{{ $c }}</span>@if($otRow && $h)<div class="att-ot-view" title="Overtime hours">{{ $h + 0 }}h</div>@endif @else
-              <select name="codes[{{ $entry->id }}][{{ $d }}]" class="form-select c-{{ $c }}" aria-label="{{ $entry->employee->name }}, day {{ $d }}" onchange="this.className='form-select c-'+this.value;this.parentNode.className='c-'+this.value">
+            @php($otOk = \App\Services\Attendance\AttendanceCodes::allowsOvertime($c))
+            <td class="c-{{ $c }}{{ $sheet->month->setDay($d)->isSunday() ? ' att-sun-col' : '' }}" @if($sheet->month->setDay($d)->isSunday()) data-sun="1" @endif>@if(! $editable)<span class="mono small">{{ $c }}</span>@if($otRow && $h)<div class="att-ot-view" title="Overtime hours">{{ $h + 0 }}h</div>@endif @else
+              <select name="codes[{{ $entry->id }}][{{ $d }}]" class="form-select c-{{ $c }}" aria-label="{{ $entry->employee->name }}, day {{ $d }}" onchange="this.className='form-select c-'+this.value;this.parentNode.className='c-'+this.value+(this.parentNode.dataset.sun ? ' att-sun-col' : '');attOtLock(this)">
                 @foreach(array_keys($rowCodes + [$c => $c]) as $k)<option @selected((string) $k === $c)>{{ $k }}</option>@endforeach
-              </select>@if($otRow)<input type="number" step="0.5" min="0" max="24" inputmode="decimal" name="oth[{{ $entry->id }}][{{ $d }}]" value="{{ $h ? $h + 0 : '' }}" class="att-ot" placeholder="OT" title="Overtime hours on day {{ $d }}" aria-label="{{ $entry->employee->name }}, overtime hours day {{ $d }}">@endif @endif</td>
+              </select>@if($otRow)<input type="number" step="0.5" min="0" max="24" inputmode="decimal" name="oth[{{ $entry->id }}][{{ $d }}]" value="{{ $h ? $h + 0 : '' }}" class="att-ot" @disabled(! $otOk) placeholder="{{ $otOk ? 'OT' : '–' }}" title="Overtime hours on day {{ $d }}" aria-label="{{ $entry->employee->name }}, overtime hours day {{ $d }}">@endif @endif</td>
           @endfor
           <td class="num fw-bold">{{ rtrim(rtrim((string) $entry->paid_days, '0'), '.') }}</td>
           @if($zplus)<td class="num fw-bold text-primary att-duties">{{ \App\Services\Attendance\AttendanceCodes::workedDuties((array) $entry->codes) }}</td>@endif
@@ -89,6 +90,17 @@
     rj.classList.toggle('d-none', !b.dataset.rejoin);
     if (b.dataset.rejoin) { m.querySelector('.al-rejoin-form').action = b.dataset.rejoin; m.querySelector('.al-open').textContent = b.dataset.open; }
   }));
+</script>
+@endif
+@if($editable)
+<script>
+  // Overtime only on a day worked (P, 1, 2, 3, HD; owner 21 Dec 2026): any other code locks and empties the day's OT box.
+  function attOtLock(sel) {
+    const box = sel.parentNode.querySelector('.att-ot'); if (!box) return;
+    const ok = ['P', '1', '2', '3', 'HD'].includes(sel.value);
+    box.disabled = !ok; box.placeholder = ok ? 'OT' : '–';
+    if (!ok && box.value) { box.value = ''; box.dispatchEvent(new Event('input', { bubbles: true })); }
+  }
 </script>
 @endif
 @if($zplus && $editable)

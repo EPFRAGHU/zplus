@@ -70,7 +70,7 @@ div.client-block{background:#f2f7ff!important;border-color:#dbe6fb!important;bor
 .att-grid td,.att-grid th{padding:3px 2px!important;text-align:center}
 .att-grid td:first-child,.att-grid th:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;padding-left:10px!important;min-width:170px}
 .c-LEFT{background:#f8d7da;color:#842029}.att-left td:first-child{box-shadow:inset 4px 0 0 #dc3545}
-.c-P,.c-1{background:#e3f4ea}.c-T{background:#e4eefc}.c-A,.c-L{background:#fde6e8}.c-CL,.c-EL,.c-HD{background:#fdf1dc}.c-H,.c-RH,.c-CH{background:#e4eefc}.c-SAT,.c-SUN{background:#f1f5f9;color:#64748b}.c-OFF{background:#eef0f3;color:#475569}.c-LV{background:#ede9fe;color:#5b21b6}.c-2,.c-3{background:#c9ecd6;font-weight:700}
+.c-P,.c-1{background:#e3f4ea}.c-T{background:#e4eefc}.c-A,.c-L{background:#fde6e8}.c-CL,.c-EL,.c-HD{background:#fdf1dc}.c-H,.c-RH,.c-CH{background:#e4eefc}.c-SAT{background:#f1f5f9;color:#64748b}.c-SUN{background:#fde2e2;color:#b91c1c;font-weight:600}.c-OFF{background:#eef0f3;color:#475569}.c-LV{background:#ede9fe;color:#5b21b6}.c-2,.c-3{background:#c9ecd6;font-weight:700}
 
 /* Progress bar shared by lists (x-fill-progress) */
 .wo-prog{display:flex;align-items:center;gap:10px;min-width:160px}
@@ -550,3 +550,8 @@ a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,[t
 .att-grid .att-ot::placeholder { color: #a5b4fc; }
 .att-grid .att-ot::-webkit-inner-spin-button, .att-grid .att-ot::-webkit-outer-spin-button { -webkit-appearance: none !important; appearance: none !important; margin: 0; display: none; }
 .att-grid .att-ot-view { font-size: .68rem; color: #3730a3; }
+
+/* Sundays in red (owner, 21 Dec 2026); overtime boxes locked on days not worked */
+.att-grid th.att-sun, .att-grid th.att-sun div { color: #dc2626; }
+.att-grid td.att-sun-col { box-shadow: inset 0 0 0 1px #fca5a5; }
+.att-grid .att-ot:disabled { background: #f1f5f9; border-color: #e2e8f0; cursor: not-allowed; }
