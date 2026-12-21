@@ -621,3 +621,16 @@ a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,[t
   .wo-bar .wo-pick:not(:has(input[type=checkbox])),.wo-bar .wo-search{flex-basis:100%;max-width:100%}
 }
 @media (prefers-reduced-motion:reduce){.wo-tabs a,.wo-bar .wo-pick,.wo-bar .wo-search{transition:none}.wo-tabs a:hover,.wo-bar .wo-pick:hover,.wo-bar .wo-search:hover{transform:none}}
+
+/* v2.122.1 (owner 21 Dec 2026): smaller filter cards, all on one line, bottoms lined up with Show / Clear. */
+@media (min-width:769px){
+.wo-bar{--fgap:10px}
+.wo-bar .wo-pick:not(:has(input[type=checkbox])),.wo-bar .wo-search{flex:1 1 0;max-width:none;min-width:150px;gap:4px;padding:6px 8px 8px;border-radius:10px}
+.wo-bar .wo-search{min-width:200px}
+.wo-bar .wo-pick:has(input[type=date]){min-width:160px}
+.wo-bar .wo-pick:not(:has(input[type=checkbox])) > span,.wo-bar .wo-search::before{font-size:10px;letter-spacing:.4px;gap:5px}
+.wo-bar .wo-pick:not(:has(input[type=checkbox])) > span::before{font-size:11px}
+.wo-bar .wo-pick select,.wo-bar .wo-pick input.form-control,.wo-bar .wo-pick .z-month .form-select,.wo-bar .wo-search input{min-height:34px;padding-top:5px;padding-bottom:5px;font-size:12.5px;border-radius:7px}
+.wo-bar .wo-btn-primary,.wo-bar a.btn-link,.wo-bar .wo-btn-excel,.wo-bar .wo-btn-pdf,.wo-bar .wo-btn-word,.wo-bar .wo-btn-zip{height:34px;min-height:34px;margin-bottom:8px;display:inline-flex;align-items:center;padding-top:0;padding-bottom:0;font-size:.9rem;line-height:1}
+.wo-bar .wo-pick:not(:has(input[type=checkbox])):hover,.wo-bar .wo-search:hover{transform:none;box-shadow:0 3px 10px rgba(0,0,0,.07)}
+}

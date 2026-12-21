@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.122.1', 'date' => '2026-12-21 21:11', 'title' => 'Smaller filter cards on one line', 'type' => 'fix', 'notes' => [
+            'The colourful filter cards are smaller and sit side by side on one line, with Show, Clear and the Excel / PDF / Word buttons lined up at the bottom. Pages with many filters (e.g. Employees) wrap to a second line only when the screen is too narrow. Tablet two to a row, phone one. Display only, no database change',
+        ]],
         ['version' => '2.122.0', 'date' => '2026-12-21 21:02', 'title' => 'Colourful filters and tabs in every module', 'type' => 'feature', 'notes' => [
             'Every list page (Sub-bills, Tax invoices, Payments received, Employees, Employee Management, Attendance, Work Orders, Bank Letter, Register of wages, Statutory deductions and the rest): each filter is a pastel card with a coloured label and icon, three to a row: month / dates violet, agency blue, client cyan, work order orange, project green, search pink, other filters indigo. Phone: two to a row, one on a small phone',
             'Tabs are colour-coded: All navy, Draft grey, Submitted blue, Paid green, Not paid / Outstanding red, Paid / pending amber; the chosen tab is solid with white text. Show is blue, Clear is light red',

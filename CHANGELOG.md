@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.122.1 (2026-12-21): Smaller filter cards on one line
+
+- The colourful filter cards are smaller and sit side by side on one line, with Show, Clear and the Excel / PDF / Word buttons lined up at the bottom. Pages with many filters (e.g. Employees) wrap to a second line only when the screen is too narrow. Tablet two to a row, phone one. Display only, no database change
+
 ## 2.122.0 (2026-12-21): Colourful filters and tabs in every module
 
 - Every list page (Sub-bills, Tax invoices, Payments received, Employees, Employee Management, Attendance, Work Orders, Bank Letter, Register of wages, Statutory deductions and the rest): each filter is a pastel card with a coloured label and icon, three to a row: month / dates violet, agency blue, client cyan, work order orange, project green, search pink, other filters indigo. Phone: two to a row, one on a small phone
