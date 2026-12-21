@@ -21,6 +21,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('billing', fn (User $u) => $u->hasRole('admin', 'accounts'));
         // Z Plus pay rules per work order and recoveries from salary: the owner (Super Admins) only; extra hours: billing staff (9 Dec 2026)
         Gate::define('pay-rules', fn (User $u) => $u->isSuperAdmin());
+        // Accounts may change pay rules too; held for a Super Admin's approval (owner, 21 Dec 2026).
+        Gate::define('pay-rules-edit', fn (User $u) => $u->isSuperAdmin() || $u->hasRole('accounts'));
         Gate::define('wage-recovery', fn (User $u) => $u->isSuperAdmin());
         Gate::define('approve-invoice', fn (User $u) => $u->hasRole('admin', 'accounts'));
         // Makers (Accounts) may also unlock an approved month and reset a month, with remarks (owner, 7 Dec 2026; never paid).

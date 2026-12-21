@@ -6,11 +6,16 @@
       <div class="wo-head-icon"><i class="bi bi-sliders"></i></div>
       <div class="me-auto"><h1>Pay rules – {{ $contract->contract_no }}</h1>
         <p>{{ $contract->client?->name }} · how this work order's staff are paid (man-day working, no work no pay, everything pro rata) and how its bill is made. Used by the salary payout sheet, bank letter, register of wages and the bill. With pay rules, each month's bill is the tax invoice itself (no sub-bills).
-          @unless($canEdit) Only the owner (Super Admin) can change them.@endunless</p></div>
+          @if(! $canEdit) Only Super Admins and Accounts can change them.@elseif(! $canSaveNow) Your changes go to a Super Admin for approval; the rules in force stay until approved.@endif</p></div>
       <a class="btn wo-btn-blue" href="{{ route('contracts.show', $contract) }}"><i class="bi bi-arrow-left me-1"></i>Work order</a>
     </div>
     @if(! $rule)<div class="alert alert-info py-2">No pay rules yet: this work order is paid as before (rate × days, no day limit). Choose a ready setting below and save to start.</div>@endif
     @if($errors->any())<div class="alert alert-danger py-2">{{ $errors->first() }}</div>@endif
+    @foreach($pending as $pa)
+      <div class="alert alert-warning py-2"><b>Waiting for Super Admin approval:</b> {{ count($pa->changes) }} {{ \Illuminate\Support\Str::plural('change', count($pa->changes)) }} sent by {{ $pa->submitter?->name ?? '—' }} on {{ $pa->submitted_at?->format('d.m.Y H:i') }}
+        ({{ collect($pa->changes)->keys()->take(4)->implode(', ') }}{{ count($pa->changes) > 4 ? ' …' : '' }}). The form below shows the rules in force; sending again replaces this request.
+        <a href="{{ route('approvals.index') }}">Open Approvals</a></div>
+    @endforeach
 
     <form method="post" action="{{ route('contracts.pay-rule.update', $contract) }}" id="payRuleForm">@csrf @method('put')
       <fieldset @disabled(! $canEdit)>
@@ -72,9 +77,9 @@
         <div class="col-md-4"><label class="form-label">Reference no.</label><input name="bill_ref" id="bill_ref" class="form-control mono" maxlength="60" value="{{ $v('bill_ref') }}" placeholder="ZP/OCC/{n}"><div class="form-text">{n} = the bill's serial (ZP/26-27/<b>120</b> → ZP/OCC/120). Empty = no reference.</div></div>
       </div></div>
       </fieldset>
-      @if($canEdit)<div class="wo-savebar"><a class="btn wo-btn-line" href="{{ route('contracts.show', $contract) }}">Cancel</a><button class="btn btn-primary">Save pay and bill rules</button></div>@endif
+      @if($canEdit)<div class="wo-savebar"><a class="btn wo-btn-line" href="{{ route('contracts.show', $contract) }}">Cancel</a><button class="btn btn-primary">{{ $canSaveNow ? 'Save pay and bill rules' : 'Send for approval' }}</button></div>@endif
     </form>
-    @if($canEdit && $rule)
+    @if($canSaveNow && $rule)
       <form method="post" action="{{ route('contracts.pay-rule.destroy', $contract) }}" class="mt-2" onsubmit="return confirm('Remove the pay rules? This work order is then paid as before (rate × days, no day limit, no bonus / allowance / recovery).')">@csrf @method('delete')
         <button class="btn btn-sm btn-outline-danger">Remove pay rules</button></form>
     @endif

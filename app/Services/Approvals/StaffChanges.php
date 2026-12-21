@@ -174,6 +174,7 @@ final class StaffChanges
 
                 return "Change of {$employee->name} ({$employee->emp_code}) applied.";
             })(),
+            'pay_rule' => \App\Http\Controllers\WageRuleController::applyApproved($approval),
             'post_rate' => (function () use ($approval) {
                 $post = $approval->post;
                 if ($this->oldHash(['rate' => [self::plain($post->rate), null]]) !== $approval->fingerprint) {

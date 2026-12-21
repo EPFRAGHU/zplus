@@ -15,9 +15,9 @@ class Approval extends Model
     use ScopedToAgency;
 
     public const TYPES = ['attendance' => 'Attendance', 'sub_bill' => 'Sub-bill', 'tax_invoice' => 'Tax invoice', 'payout' => 'Salary payout & bank letter',
-        'new_employee' => 'New employee', 'employee_change' => 'Staff / pay change', 'post_rate' => 'Post rate change'];
+        'new_employee' => 'New employee', 'employee_change' => 'Staff / pay change', 'post_rate' => 'Post rate change', 'pay_rule' => 'Pay rules change'];
 
-    public const STAFF_TYPES = ['new_employee', 'employee_change', 'post_rate'];
+    public const STAFF_TYPES = ['new_employee', 'employee_change', 'post_rate', 'pay_rule'];
 
     public const STATUSES = ['pending' => 'Waiting for approval', 'approved' => 'Approved', 'returned' => 'Returned', 'superseded' => 'Sent again', 'withdrawn' => 'Withdrawn (record deleted)',
         'pulled_back' => 'Pulled back by the maker'];
@@ -108,6 +108,7 @@ class Approval extends Model
             'tax_invoice' => ! $this->tax_invoice_id || ! TaxInvoice::query()->withoutGlobalScopes()->whereKey($this->tax_invoice_id)->exists(),
             'new_employee', 'employee_change' => ! $this->employee_id,
             'post_rate' => ! $this->post_id,
+            'pay_rule' => ! GemContract::query()->withoutGlobalScopes()->whereKey($this->details['gem_contract_id'] ?? 0)->exists(),
             default => false,
         };
     }
@@ -145,6 +146,7 @@ class Approval extends Model
             'payout' => route('bank-letters.index', ['agency' => $this->agency_id, 'month' => $this->month->format('Y-m')]),
             'new_employee', 'employee_change' => $this->employee_id ? route('employees.show', $this->employee_id) : null,
             'post_rate' => $this->post_id && $this->post ? route('contracts.show', $this->post->project->gem_contract_id) : null,
+            'pay_rule' => isset($this->details['gem_contract_id']) ? route('contracts.pay-rule', $this->details['gem_contract_id']) : null,
             default => null,
         };
     }

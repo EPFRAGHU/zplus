@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.118.0', 'date' => '2026-12-21 08:12', 'title' => 'Accounts can change Pay rules, with Super Admin approval', 'type' => 'feature', 'notes' => [
+            'Pay rules page: the Accounts login can now fill in every field (ready settings, days and EPF, extra hours, bonus, service charge switches, bill layout …) and press "Send for approval". Nothing changes until a Super Admin approves it on the Approvals page ("Pay rules change"), which lists each value now → changed to. Approve applies it; Return drops it; sending again replaces the waiting request. The page shows "Waiting for Super Admin approval" meanwhile. Super Admins still save at once; only Super Admins remove pay rules. No database change',
+        ]],
         ['version' => '2.117.0', 'date' => '2026-12-21 07:42', 'title' => 'Employee filters on more pages', 'type' => 'feature', 'notes' => [
             'The Employees page filters now also on: Employee Management (status tabs with counts, Agency, Client, Work order, Project, Bank details, Used in bills, search; the month\'s pay table and figures follow), Statutory deductions and Register of wages (Status, Client, Bank details, Used in bills and search added to their own Month / Work order / Project bar; the rows, totals, PDF, Word, Excel and wage slips follow), Clients (Client, Work order and Project). Display only, no database change',
         ]],

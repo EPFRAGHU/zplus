@@ -13,7 +13,7 @@
     $rec = $keep($recent);
     $all = $canApprove ? $pending : $waiting;
     $bills = ['attendance', 'sub_bill', 'tax_invoice', 'payout'];
-    $changes = ['employee_change', 'post_rate'];
+    $changes = ['employee_change', 'post_rate', 'pay_rule'];
     $when = fn ($t) => $t?->timezone('Asia/Kolkata')->format('d M Y, h:i A');
     $days = fn ($a) => (int) $a->submitted_at->copy()->startOfDay()->diffInDays(now()->startOfDay());
     $ageBadge = fn ($d) => '<span class="badge '.($d >= 3 ? 'text-bg-warning' : 'text-bg-light border text-secondary').'">'.($d === 0 ? 'sent today' : $d.' '.\Illuminate\Support\Str::plural('day', $d).' waiting').'</span>';

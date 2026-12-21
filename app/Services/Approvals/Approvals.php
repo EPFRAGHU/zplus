@@ -250,7 +250,7 @@ final class Approvals
                     ? tap(' The month is open again (Draft) for correction. Lock it and send it again when ready.', fn () => $sheet->forceFill(['status' => 'draft', 'locked_at' => null, 'locked_by' => null])->save())
                     : '',
                 'new_employee' => ' The employee stays Inactive. Correct the details, then send again.',
-                'employee_change', 'post_rate' => ' The change is dropped; the old details stay in use. Make the change again if needed.',
+                'employee_change', 'post_rate', 'pay_rule' => ' The change is dropped; the old details stay in use. Make the change again if needed.',
                 default => '',
             };
         });
@@ -340,6 +340,7 @@ final class Approvals
             'payout' => $a->agency ? ['agency' => $a->agency, 'month' => $a->month] : null,
             'new_employee', 'employee_change' => $a->employee,
             'post_rate' => $a->post,
+            'pay_rule' => \App\Models\GemContract::query()->find($a->details['gem_contract_id'] ?? 0),
             default => null,
         };
     }

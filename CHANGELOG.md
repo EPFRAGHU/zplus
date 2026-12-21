@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.118.0 (2026-12-21): Accounts can change Pay rules, with Super Admin approval
+
+- Pay rules page: the Accounts login can now fill in every field (ready settings, days and EPF, extra hours, bonus, service charge switches, bill layout …) and press "Send for approval". Nothing changes until a Super Admin approves it on the Approvals page ("Pay rules change"), which lists each value now → changed to. Approve applies it; Return drops it; sending again replaces the waiting request. The page shows "Waiting for Super Admin approval" meanwhile. Super Admins still save at once; only Super Admins remove pay rules. No database change
+
 ## 2.117.0 (2026-12-21): Employee filters on more pages
 
 - The Employees page filters now also on: Employee Management (status tabs with counts, Agency, Client, Work order, Project, Bank details, Used in bills, search; the month's pay table and figures follow), Statutory deductions and Register of wages (Status, Client, Bank details, Used in bills and search added to their own Month / Work order / Project bar; the rows, totals, PDF, Word, Excel and wage slips follow), Clients (Client, Work order and Project). Display only, no database change

@@ -166,8 +166,22 @@ class ZplusPayTest extends TestCase
             'bill_sc_percent' => '3.85', 'bill_sc_base' => 'subtotal', 'bill_sc_incl_gst' => '1', 'bill_epf' => 'split', 'bill_esi' => 'percent', 'bill_period_start' => '28', 'bill_ref' => 'ZP/{n}/CRPF',
             'posts' => [$post => ['bonus_monthly' => '1131', 'allowance_monthly' => '']]];
 
-        $this->actingAs($accounts)->get(route('contracts.pay-rule', $contract))->assertOk()->assertSee('Only the owner (Super Admin) can change them');
-        $this->put(route('contracts.pay-rule.update', $contract), $form)->assertForbidden();
+        // Accounts may change them, held for a Super Admin's approval (owner, 21 Dec 2026)
+        $before = $this->rule($sheet)->only(['epf_base', 'bill_ref']);
+        $this->actingAs($accounts)->get(route('contracts.pay-rule', $contract))->assertOk()->assertSee('Your changes go to a Super Admin for approval')->assertSee('Send for approval');
+        $this->put(route('contracts.pay-rule.update', $contract), array_merge($form, ['epf_per_day' => '']))->assertSessionHasErrors('epf_per_day');   // checked before sending
+        $this->put(route('contracts.pay-rule.update', $contract), $form)->assertRedirect(route('contracts.pay-rule', $contract))->assertSessionHas('status');
+        $this->assertSame($before, $this->rule($sheet)->fresh()->only(['epf_base', 'bill_ref']));   // nothing changed yet
+        $waiting = \App\Models\Approval::query()->where('type', 'pay_rule')->where('status', 'pending')->firstOrFail();
+        $this->assertSame(['wages', 'per_day'], $waiting->changes['EPF worked out on']);
+        $this->assertSame([null, '1131.00'], $waiting->changes['Bonus a month – '.\App\Models\Post::query()->find($post)->designation]);
+        $this->actingAs($accounts)->get(route('contracts.pay-rule', $contract))->assertSee('Waiting for Super Admin approval');
+        $this->actingAs($owner)->get(route('approvals.index'))->assertOk()->assertSee('Pay rules change')->assertSee('EPF worked out on');
+        $this->post(route('approvals.approve', $waiting))->assertRedirect();
+        $this->assertSame('approved', $waiting->fresh()->status);
+        $this->assertSame(['per_day', 'ZP/{n}/CRPF'], [$this->rule($sheet)->fresh()->epf_base, $this->rule($sheet)->fresh()->bill_ref]);
+        $this->assertSame('1131.00', WageRulePost::query()->where('post_id', $post)->value('bonus_monthly'));
+        $this->rule($sheet)->update(['epf_base' => 'wages', 'epf_per_day' => null, 'bill_ref' => null]);   // back, for the owner's own save below
 
         $this->actingAs($owner)->get(route('contracts.pay-rule', $contract))->assertOk()->assertSee('CPWD Berhampur')->assertSee('The bill (tax invoice)');
         $this->put(route('contracts.pay-rule.update', $contract), array_merge($form, ['epf_per_day' => '']))->assertSessionHasErrors('epf_per_day');
