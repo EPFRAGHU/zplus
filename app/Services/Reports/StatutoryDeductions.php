@@ -30,7 +30,7 @@ final class StatutoryDeductions
      * @return array{groups: list<array{contract: mixed, total: array, projects: list<array{project: mixed, rows: list<array>, total: array}>}>,
      *               total: array, people: int, missing: int, sheets: int}
      */
-    public function build(Agency $agency, CarbonImmutable $month, string $kind, ?int $contractId = null, ?int $projectId = null): array
+    public function build(Agency $agency, CarbonImmutable $month, string $kind, ?int $contractId = null, ?int $projectId = null, ?array $employeeIds = null): array
     {
         abort_unless(isset(self::KINDS[$kind]), 404);
         $sheets = AttendanceSheet::query()->where('status', 'locked')->where('month', $month->toDateString())
@@ -49,6 +49,9 @@ final class StatutoryDeductions
             $rows = [];
             foreach ($this->payouts->lines($sheet) as $l) {
                 $e = $l['employee'];
+                if ($employeeIds !== null && ! in_array($e->id, $employeeIds, true)) {
+                    continue;   // the employee filters (owner, 21 Dec 2026)
+                }
                 $on = match ($kind) { 'epf' => (bool) $e->pf_applicable, 'esic' => (bool) $e->esic_applicable, 'tds' => (bool) ($e->tds_applicable ?? true) };
                 if (! $on) {
                     continue;

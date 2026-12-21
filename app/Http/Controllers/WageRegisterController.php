@@ -30,7 +30,7 @@ class WageRegisterController extends Controller
     {
         Gate::authorize('billing');
         $f = $this->filters($request);
-        $data = $f['agency'] ? $register->build($f['agency'], $f['month'], $f['contract']?->id, $f['project']?->id, $f['client']?->id) : null;
+        $data = $f['agency'] ? $register->build($f['agency'], $f['month'], $f['contract']?->id, $f['project']?->id, $f['client']?->id, \App\Services\Masters\EmployeeFilters::ids($request)) : null;
 
         return view('reports.wage-register', $f + ['data' => $data]);
     }
@@ -158,7 +158,7 @@ class WageRegisterController extends Controller
     {
         $f = $this->filters($request);
         abort_unless($f['agency'], 404);
-        $data = $register->build($f['agency'], $f['month'], $f['contract']?->id, $f['project']?->id, $f['client']?->id);
+        $data = $register->build($f['agency'], $f['month'], $f['contract']?->id, $f['project']?->id, $f['client']?->id, \App\Services\Masters\EmployeeFilters::ids($request));
         abort_if($data['people'] === 0, 404, 'No locked attendance for this choice.');
         Activity::log('downloaded', $f['contract'] ?? $f['client'] ?? $f['agency'], [], 'Register of wages '.$f['month']->format('F Y').' ('.$format.')', section: 'Payroll',
             label: ($f['contract']?->contract_no ?? $f['agency']->code).' '.$f['month']->format('M Y'));
@@ -181,7 +181,7 @@ class WageRegisterController extends Controller
         // A client (Client desk): every work order of that client; a work order chosen as well narrows it further
         $client = $request->integer('client') ? \App\Models\Client::query()->where('agency_id', $agency?->id)->findOrFail($request->integer('client')) : null;
         if ($client && $contract && $contract->client_id !== $client->id) {
-            abort(404);
+            $contract = null;   // another client chosen in the filters: its work orders apply (owner, 21 Dec 2026)
         }
         $project = $contract && $request->integer('project') ? Project::query()->where('gem_contract_id', $contract->id)->findOrFail($request->integer('project')) : null;
 

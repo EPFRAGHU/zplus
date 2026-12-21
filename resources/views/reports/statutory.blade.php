@@ -2,7 +2,8 @@
   @php
     $rs = fn (int $paise) => inr($paise / 100, true);
     $cols = \App\Http\Controllers\StatutoryReportController::columns($kind);
-    $base = array_filter(['month' => $month->format('Y-m'), 'agency' => $canPickAgency ? $agency?->id : null, 'contract' => $contract?->id, 'project' => $project?->id]);
+    $base = array_filter(['month' => $month->format('Y-m'), 'agency' => $canPickAgency ? $agency?->id : null, 'contract' => $contract?->id, 'project' => $project?->id]
+      + request()->only(['status', 'client', 'bank', 'use', 'q']), fn ($v) => filled($v));
     $tabUrl = fn ($k) => route('statutory.show', $base + ['tab' => $k]);
     // Same column widths in every project table so the columns line up down the page (owner, 4 Dec 2026).
     // Fixed widths; Name takes the rest. Below the minimum width the table scrolls instead of cutting figures.
@@ -41,8 +42,9 @@
       <label class="wo-pick"><span>Project:</span>
         <select name="project" class="form-select" @disabled(! $contract)><option value="">All projects</option>
           @foreach($projects as $p)<option value="{{ $p->id }}" @selected($project?->id === $p->id)>{{ $p->code }} – {{ $p->name }}</option>@endforeach</select></label>
+      @include('partials.people-filters', ['agencyId' => $agency?->id])
       <button class="btn wo-btn-primary">Show</button>
-      @if($contract)<a class="btn btn-link px-1" href="{{ route('statutory.show', array_filter(['tab' => $kind, 'month' => $month->format('Y-m'), 'agency' => $canPickAgency ? $agency?->id : null])) }}">Clear</a>@endif
+      @if($contract || collect(['status', 'client', 'bank', 'use', 'q'])->contains(fn ($k) => filled(request($k))))<a class="btn btn-link px-1" href="{{ route('statutory.show', array_filter(['tab' => $kind, 'month' => $month->format('Y-m'), 'agency' => $canPickAgency ? $agency?->id : null])) }}">Clear</a>@endif
     </form>
 
     @if($data)

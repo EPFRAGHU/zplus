@@ -19,6 +19,10 @@ class ClientController extends Controller
             ->withCount(['contracts', 'employees' => fn ($q) => $q->whereIn('status', ['active', 'notice'])])
             ->when($request->string('q')->trim()->value(), fn ($q, $s) => $q->where(fn ($w) => $w->where('name', 'like', "%{$s}%")->orWhere('gstin', 'like', "%{$s}%")))
             ->when($request->integer('agency'), fn ($q, $id) => $q->where('agency_id', $id))
+            // Client / work order / project filters, as on the Employees page (owner, 21 Dec 2026)
+            ->when($request->integer('client'), fn ($q, $id) => $q->whereKey($id))
+            ->when($request->integer('contract'), fn ($q, $id) => $q->whereHas('contracts', fn ($c) => $c->whereKey($id)))
+            ->when($request->integer('project'), fn ($q, $id) => $q->whereHas('contracts.projects', fn ($p) => $p->whereKey($id)))
             // One block per agency: sort by agency name, then client name.
             ->orderByRaw('agency_id is null')
             ->orderBy(Agency::query()->select('name')->whereColumn('agencies.id', 'clients.agency_id'))

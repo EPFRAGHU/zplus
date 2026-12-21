@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.117.0', 'date' => '2026-12-21 07:42', 'title' => 'Employee filters on more pages', 'type' => 'feature', 'notes' => [
+            'The Employees page filters now also on: Employee Management (status tabs with counts, Agency, Client, Work order, Project, Bank details, Used in bills, search; the month\'s pay table and figures follow), Statutory deductions and Register of wages (Status, Client, Bank details, Used in bills and search added to their own Month / Work order / Project bar; the rows, totals, PDF, Word, Excel and wage slips follow), Clients (Client, Work order and Project). Display only, no database change',
+        ]],
         ['version' => '2.116.2', 'date' => '2026-12-21 07:32', 'title' => 'Admin charges in Employee Management', 'type' => 'fix', 'notes' => [
             'Employee Management: under EPF / ESIC / TDS each person has an "Admin ₹" box with ✓ (same value as the Employees list, Bank Letter and employee form; waits for owner approval like other pay changes), and the month\'s pay columns have a new "Admin" column (taken from the net) with its total. No database change',
         ]],

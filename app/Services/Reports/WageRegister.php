@@ -26,7 +26,7 @@ final class WageRegister
      * @return array{groups: list<array{contract: mixed, projects: list<array{project: mixed, sheet: mixed, rows: list<array>, total: array}>, total: array}>,
      *               total: array, people: int, sheets: int}
      */
-    public function build(Agency $agency, CarbonImmutable $month, ?int $contractId = null, ?int $projectId = null, ?int $clientId = null): array
+    public function build(Agency $agency, CarbonImmutable $month, ?int $contractId = null, ?int $projectId = null, ?int $clientId = null, ?array $employeeIds = null): array
     {
         $sheets = AttendanceSheet::query()->where('status', 'locked')->where('month', $month->toDateString())
             ->whereHas('project.contract', fn ($q) => $q->where('agency_id', $agency->id)->when($contractId, fn ($c, $id) => $c->whereKey($id))->when($clientId, fn ($c, $id) => $c->where('client_id', $id)))
@@ -42,6 +42,9 @@ final class WageRegister
             $rows = [];
             foreach ($this->payouts->lines($sheet) as $l) {
                 $e = $l['employee'];
+                if ($employeeIds !== null && ! in_array($e->id, $employeeIds, true)) {
+                    continue;   // the employee filters (owner, 21 Dec 2026)
+                }
                 $basicPaise = (int) ($l['basic'] ?? $l['earned']);
                 $rows[] = $this->hraSplit($agency, $basicPaise, (string) $l['rate']) + [
                     'employee' => $e, 'post' => $e->post?->designation, 'min_rate' => (string) ($e->post?->rate ?? $l['rate']), 'rate' => (string) $l['rate'],

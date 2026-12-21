@@ -179,7 +179,7 @@ class ClientAgencyTest extends TestCase
         $this->assertNotFalse($zpsHead);
         $this->assertNotFalse($swhHead);
         $this->assertStringContainsString('2 clients · 0 contracts', $html);          // SWACHHA block totals
-        $this->assertGreaterThan($swhHead, strpos($html, 'AAA First Client'));       // under SWACHHA, not first alphabetically
+        $this->assertGreaterThan($swhHead, strrpos($html, 'AAA First Client'));      // under SWACHHA, not first alphabetically (the table row, after the Client filter list)
         $this->assertStringContainsString('Add client</a>', $html);
     }
 

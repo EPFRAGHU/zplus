@@ -72,7 +72,7 @@ class EmployeeController extends Controller
      * Ids of staff whose bank details are really incomplete, by the same rule as the bank letter (owner, 4 Dec 2026):
      * no account number, or no IFSC for an account outside SBI. SBI staff with account number only are complete.
      */
-    private static function bankMissingIds($query): array
+    public static function bankMissingIds($query): array
     {
         return $query->get(['id', 'account_last4', 'ifsc', 'bank_name', 'pay_by_neft'])
             ->reject(fn (Employee $e) => $e->bankComplete())->pluck('id')->all();

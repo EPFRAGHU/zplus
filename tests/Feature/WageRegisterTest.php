@@ -133,9 +133,9 @@ class WageRegisterTest extends TestCase
         $word = $this->get(route('wage-register.pdf', ['client' => $client, 'month' => '2026-10', 'format' => 'word']))->assertOk();
         preg_match('/Content-Location: file:\/\/\/C:\/document\.htm\r\n\r\n(.+?)\r\n--/s', $word->getContent(), $m);
         $this->assertStringContainsString('CONTRACT NO-GEMC-511687779673659', base64_decode(preg_replace('/\s+/', '', $m[1])));
-        // a work order of another client with this client: refused
+        // a work order of another client with this client: left out (the client's own work orders are shown; owner, 21 Dec 2026)
         $icmr = AgencyContext::unscoped(fn () => GemContract::query()->whereNotIn('contract_no', self::NOS)->firstOrFail());
-        $this->get(route('wage-register.show', ['client' => $client, 'contract' => $icmr->id, 'month' => '2026-10']))->assertNotFound();
+        $this->get(route('wage-register.show', ['client' => $client, 'contract' => $icmr->id, 'month' => '2026-10']))->assertOk()->assertDontSee($icmr->contract_no);
 
         // Other agency and non-billing logins
         $other = Agency::query()->withoutGlobalScopes()->whereKeyNot($contract->agency_id)->firstOrFail();

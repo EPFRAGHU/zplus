@@ -30,7 +30,7 @@ class StatutoryReportController extends Controller
         Gate::authorize('billing');
         $f = $this->filters($request);
         $kind = array_key_exists((string) $request->input('tab'), StatutoryDeductions::KINDS) ? $request->input('tab') : 'epf';
-        $all = $f['agency'] ? collect(StatutoryDeductions::KINDS)->map(fn ($l, $k) => $report->build($f['agency'], $f['month'], $k, $f['contract']?->id, $f['project']?->id)) : collect();
+        $all = $f['agency'] ? collect(StatutoryDeductions::KINDS)->map(fn ($l, $k) => $report->build($f['agency'], $f['month'], $k, $f['contract']?->id, $f['project']?->id, \App\Services\Masters\EmployeeFilters::ids($request))) : collect();
 
         return view('reports.statutory', $f + ['kind' => $kind, 'all' => $all, 'data' => $all[$kind] ?? null]);
     }
@@ -124,7 +124,7 @@ class StatutoryReportController extends Controller
         abort_unless(isset(StatutoryDeductions::KINDS[$kind]), 404);
         $f = $this->filters($request);
         abort_unless($f['agency'], 404);
-        $data = $report->build($f['agency'], $f['month'], $kind, $f['contract']?->id, $f['project']?->id);
+        $data = $report->build($f['agency'], $f['month'], $kind, $f['contract']?->id, $f['project']?->id, \App\Services\Masters\EmployeeFilters::ids($request));
         abort_if($data['people'] === 0, 404, 'No staff with '.StatutoryDeductions::KINDS[$kind].' deducted for this choice.');
         Activity::log('downloaded', $f['contract'] ?? $f['agency'], [], self::title($kind).' '.$f['month']->format('F Y').' ('.$format.')', section: 'Payroll',
             label: ($f['contract']?->contract_no ?? $f['agency']->code).' '.$f['month']->format('M Y'));
