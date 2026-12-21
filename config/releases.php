@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.121.2', 'date' => '2026-12-21 20:21', 'title' => 'Payments received: "All clients" link works again', 'type' => 'fix', 'notes' => [
+            'Payments received → Client-wise: on a work order or client page, "All clients" and the client name in the path line now go back up. Before, the remembered client / work order (v2.121.0) was put back and the page stayed on the work order. "Show all months and work orders" clears them too. No database change, figures unchanged',
+        ]],
         ['version' => '2.121.1', 'date' => '2026-12-21 09:02', 'title' => 'Red Leave button in attendance', 'type' => 'fix', 'notes' => [
             'Attendance: the "Leave" button under each name is now red (outline) so it stands out. Display only',
         ]],

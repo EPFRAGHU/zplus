@@ -274,7 +274,7 @@ class PaymentReceiptTest extends TestCase
 
         // The default tab, with a link into the client's work orders; Excel / PDF of the same.
         $this->get(route('payments.index'))->assertOk()->assertSee('Client-wise')->assertSee('Billed (due)')->assertSee('Pending')
-            ->assertSee($this->contract->client->name)->assertSee(e(route('payments.index', ['tab' => 'clients', 'client' => $this->contract->client_id])), false);
+            ->assertSee($this->contract->client->name)->assertSee(e(route('payments.index', ['tab' => 'clients', 'client' => $this->contract->client_id, 'contract' => ''])), false);
 
         // Drill down in the same style (owner, 15 Dec 2026): client → one row per work order → one row per sub-bill.
         $level2 = $reports->clients(null, $this->contract->client_id);
@@ -292,6 +292,14 @@ class PaymentReceiptTest extends TestCase
         $this->get(route('payments.index', ['tab' => 'clients', 'client' => $this->contract->client_id, 'contract' => $this->contract->id]))->assertOk()
             ->assertSee('Work order '.$this->contract->contract_no)->assertSee($a->invoice_no)->assertSee($b->invoice_no)->assertSee('Enter payment');
         $this->get(route('payments.export', ['tab' => 'clients', 'format' => 'xlsx', 'client' => $this->contract->client_id, 'contract' => $this->contract->id]))->assertOk();
+        // The path links go back up although the client / work order is remembered (owner, 21 Dec 2026: "stuck on the work order").
+        $up = route('payments.index', ['tab' => 'clients', 'client' => '', 'contract' => '']);
+        $client = route('payments.index', ['tab' => 'clients', 'client' => $this->contract->client_id, 'contract' => '']);
+        $this->get(route('payments.index', ['tab' => 'clients', 'client' => $this->contract->client_id, 'contract' => $this->contract->id]))->assertOk()
+            ->assertSee(e($up), false)->assertSee(e($client), false);
+        $this->get($client)->assertOk()->assertSee('Projects')->assertDontSee('Work order '.$this->contract->contract_no);
+        $this->get($up)->assertOk()->assertDontSee('pc-path', false);
+        $this->get(route('payments.index', ['tab' => 'clients']))->assertOk()->assertDontSee('pc-path', false);
         // Each level shows its figure boxes and table once (owner, 15 Dec 2026: cards were shown twice).
         foreach ([['tab' => 'clients'], ['tab' => 'clients', 'client' => $this->contract->client_id], ['tab' => 'clients', 'client' => $this->contract->client_id, 'contract' => $this->contract->id], []] as $q) {
             $html = $this->get(route('payments.index', $q))->assertOk()->getContent();

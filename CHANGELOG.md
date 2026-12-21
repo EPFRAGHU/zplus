@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.121.2 (2026-12-21): Payments received: "All clients" link works again
+
+- Payments received → Client-wise: on a work order or client page, "All clients" and the client name in the path line now go back up. Before, the remembered client / work order (v2.121.0) was put back and the page stayed on the work order. "Show all months and work orders" clears them too. No database change, figures unchanged
+
 ## 2.121.1 (2026-12-21): Red Leave button in attendance
 
 - Attendance: the "Leave" button under each name is now red (outline) so it stands out. Display only
