@@ -29,11 +29,17 @@
         <a href="{{ $tabUrl('active') }}" @class(['on' => $tab === 'active'])><span class="wo-dot" style="background:#16a34a"></span>Active ({{ $counts['active'] }})</a>
         <a href="{{ $tabUrl('inactive') }}" @class(['on' => $tab === 'inactive'])><span class="wo-dot" style="background:#94a3b8"></span>Inactive ({{ $counts['inactive'] }})</a>
       </nav>
+      <div class="wo-pick"><span>Month</span><x-month-picker id="pi-month" :value="$month->format('Y-m')" /></div>
       <label class="wo-pick"><span>Agency</span>
         <select name="agency" class="form-select" onchange="this.form.submit()"><option value="">All</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId == $a->id)>{{ $a->name }}</option>@endforeach</select></label>
+      <label class="wo-pick"><span>Client</span>
+        <select id="f-client" name="client" class="form-select"><option value="">All clients</option>@foreach($clientOptions as $c)<option value="{{ $c->id }}" data-agency="{{ $c->agency_id }}" @selected($scope['client'] === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
+      <label class="wo-pick"><span>Work order</span>
+        <select id="f-contract" name="contract" class="form-select"><option value="">All work orders</option>@foreach($contractOptions as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected($scope['contract'] === $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
+      <label class="wo-pick"><span>Project</span>
+        <select id="f-project" name="project" class="form-select"><option value="">All projects</option>@foreach($projectOptions as $pp)<option value="{{ $pp->id }}" data-agency="{{ $pp->contract?->agency_id }}" data-client="{{ $pp->contract?->client_id }}" data-contract="{{ $pp->gem_contract_id }}" @selected($scope['project'] === $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
       <label class="wo-pick"><span>Project In-charge</span>
         <select name="pi" class="form-select" aria-label="Project In-charge" onchange="this.form.submit()"><option value="">All Project In-charges</option>@foreach($piOptions as $o)<option value="{{ $o->id }}" @selected($piId === $o->id)>{{ $o->name }}</option>@endforeach</select></label>
-      <div class="wo-pick"><span>Month</span><x-month-picker id="pi-month" :value="$month->format('Y-m')" /></div>
       <div class="wo-search"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ request('q') }}" placeholder="Search by name, mobile or e-mail" aria-label="Search"></div>
       @if(request()->query())<a class="btn btn-link px-1" href="{{ route('incharges.index') }}">Clear</a>@endif
       <button class="visually-hidden">Search</button>
@@ -134,4 +140,5 @@
       <div class="wo-empty"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No Project In-charges match these filters.@if(request()->query()) <a href="{{ route('incharges.index') }}">Clear filters</a>@endif</div>
     @endforelse
   </div>
+  @include('partials.cascade-filters')
 </x-layouts.app>

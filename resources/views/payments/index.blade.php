@@ -1,8 +1,8 @@
 <x-layouts.app title="Payments received" crumb="Billing / <span class='text-danger'>Payments received</span>" :quiet-title="true">
   @php
     $money = fn ($v) => inr((float) $v, true);
-    $q = fn (array $extra = []) => array_filter(array_merge(['tab' => $tab, 'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id, 'client' => $client?->id, 'month' => $month, 'pending' => request('pending') ? 1 : null, 'status' => $tab === 'receipts' ? $status : null], $extra));
-    $box = fn (array $go) => route('payments.index', array_filter(array_merge(['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id, 'client' => $client?->id, 'month' => $month], $go)));
+    $q = fn (array $extra = []) => array_filter(array_merge(['tab' => $tab, 'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id, 'client' => $client?->id, 'month' => $month, 'project' => $project?->id, 'pi' => request('pi'), 'post' => request('post'), 'q' => request('q'), 'pending' => request('pending') ? 1 : null, 'status' => $tab === 'receipts' ? $status : null], $extra));
+    $box = fn (array $go) => route('payments.index', array_filter(array_merge(['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'contract' => $contract?->id, 'client' => $client?->id, 'month' => $month, 'project' => $project?->id, 'pi' => request('pi'), 'post' => request('post'), 'q' => request('q')], $go)));
     $on = fn (string $t, ?string $st = null) => $tab === $t && $status === $st ? ' active' : '';
     $gstTds = (float) $kpi['tds_cgst'] + (float) $kpi['tds_sgst'] + (float) $kpi['tds_igst'];
     // The figure boxes follow the choice below (owner, 10 Dec 2026: "received 0" on Paid / pending = nothing yet received for that month's bills).
@@ -53,6 +53,9 @@
       <label class="wo-pick"><span>Work order</span>
         <select name="contract" class="form-select"><option value="">All</option>
           @foreach($contracts as $c)<option value="{{ $c->id }}" @selected($contract?->id === $c->id)>{{ $c->contract_no }}</option>@endforeach</select></label>
+      <label class="wo-pick"><span>Project</span>
+        <select name="project" class="form-select"><option value="">All projects</option>@foreach($projectOptions->filter(fn ($pp) => (! $contract || $pp->gem_contract_id === $contract->id) && (! $client || $pp->contract?->client_id === $client->id)) as $pp)<option value="{{ $pp->id }}" @selected($project?->id === $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
+      <x-extra-filters :show="['pi', 'post']" search="UTR / cheque no." />
       @if($tab === 'tds')<label class="form-check ms-1"><input class="form-check-input" type="checkbox" name="pending" value="1" @checked(request('pending'))> <span class="form-check-label small">Only not yet seen / accepted</span></label>@endif
       <button class="btn wo-btn-primary">Show</button>
       <span class="ms-auto d-flex gap-2">

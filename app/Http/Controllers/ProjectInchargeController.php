@@ -24,11 +24,18 @@ class ProjectInchargeController extends Controller
     public function index(Request $request): View
     {
         $agencyId = $request->integer('agency') ?: null;
-        $incharges = ProjectIncharge::query()->with(['agency', 'user', 'projects.contract',
+        // Client / work order / project (owner, 21 Dec 2026): only PIs with such a project, and only those projects on the card.
+        $scope = ['client' => $request->integer('client') ?: null, 'contract' => $request->integer('contract') ?: null, 'project' => $request->integer('project') ?: null];
+        $narrow = fn ($q) => $q->when($scope['client'], fn ($q, $id) => $q->whereHas('contract', fn ($c) => $c->where('client_id', $id)))
+            ->when($scope['contract'], fn ($q, $id) => $q->where('gem_contract_id', $id))
+            ->when($scope['project'], fn ($q, $id) => $q->whereKey($id));
+        $scoped = (bool) array_filter($scope);
+        $incharges = ProjectIncharge::query()->with(['agency', 'user', 'projects' => fn ($q) => $narrow($q), 'projects.contract',
             'projects.posts.activeEmployees' => fn ($q) => $q->orderBy('name'),
             'projects.invoices' => fn ($q) => $q->latest('month')->orderBy('invoice_no')])
             ->when($agencyId, fn ($q) => $q->where('agency_id', $agencyId))
             ->when($request->integer('pi'), fn ($q, $id) => $q->whereKey($id))   // one Project In-charge only (owner, 23 Nov 2026)
+            ->when($scoped, fn ($q) => $q->whereHas('projects', $narrow))
             ->when($request->string('q')->trim()->value(), fn ($q, $s) => $q->where(fn ($w) => $w->where('name', 'like', "%{$s}%")
                 ->orWhere('mobile', 'like', "%{$s}%")->orWhere('email', 'like', "%{$s}%")))
             ->get()->sortBy(fn ($i) => $i->agency->name.'|'.$i->name)->values();
@@ -44,12 +51,16 @@ class ProjectInchargeController extends Controller
         $monthStart = \Carbon\CarbonImmutable::createFromFormat('!Y-m', $month)->startOfMonth();
         $sheets = \App\Models\AttendanceSheet::query()->whereIn('project_id', $projectIds)->where('month', $monthStart->toDateString())->get()->keyBy('project_id');
         $stats = $incharges->mapWithKeys(fn ($i) => [$i->id => $this->monthStats($i, $monthStart, $sheets)]);
-        $unallotted = Project::query()->with('contract.agency')->whereNull('project_incharge_id')
+        $unallotted = Project::query()->with('contract.agency')->whereNull('project_incharge_id')->tap($narrow)
             ->when($agencyId, fn ($q) => $q->whereHas('contract', fn ($c) => $c->where('agency_id', $agencyId)))->get();
 
         return view('incharges.index', ['stats' => $stats, 'month' => $monthStart, 'incharges' => $incharges, 'unallotted' => $request->integer('pi') ? collect() : $unallotted, 'agencyId' => $agencyId,
             'counts' => $counts, 'tab' => $tab, 'workingAgency' => \App\Support\Agency\AgencyContext::agency(),
             'agencies' => Agency::query()->orderBy('name')->get(), 'piId' => $request->integer('pi') ?: null,
+            'scope' => $scope,
+            'clientOptions' => \App\Models\Client::query()->orderBy('name')->get(['id', 'agency_id', 'name']),
+            'contractOptions' => \App\Models\GemContract::query()->orderBy('contract_no')->get(['id', 'agency_id', 'client_id', 'bid_no', 'contract_no']),
+            'projectOptions' => Project::query()->with('contract:id,agency_id,client_id')->orderBy('name')->get(['id', 'gem_contract_id', 'code', 'name', 'pi_name']),
             'piOptions' => ProjectIncharge::query()->with('agency')->when($agencyId, fn ($q) => $q->where('agency_id', $agencyId))->orderBy('name')->get(['id', 'name', 'agency_id'])]);
     }
 

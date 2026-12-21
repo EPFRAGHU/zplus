@@ -19,7 +19,7 @@ class RememberClientFilter
     /** List / report pages with Client and Work order filters. */
     public const ROUTES = ['dashboard', 'attendance.index', 'bank-letters.index', 'clients.index', 'contracts.index', 'employees.index', 'invoices.index',
         'month-check.index', 'month-tracker.index', 'payments.index', 'post-summary.show', 'posts.index', 'staff.index', 'staff.payments',
-        'statutory.show', 'tax-invoices.index', 'wage-register.show'];
+        'statutory.show', 'tax-invoices.index', 'wage-register.show', 'incharges.index', 'replacements.index'];
 
     public function handle(Request $request, Closure $next): Response
     {

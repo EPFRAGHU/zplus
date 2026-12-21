@@ -32,12 +32,22 @@
       <select id="f-contract" name="contract" class="form-select"><option value="">All work orders</option>@foreach($contracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected($filters['contract'] === $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
     <label class="wo-pick" for="f-project"><span>Project</span>
       <select id="f-project" name="project" class="form-select"><option value="">All projects</option>@foreach($projects as $pp)<option value="{{ $pp->id }}" data-agency="{{ $pp->contract->agency_id }}" data-client="{{ $pp->contract->client_id }}" data-contract="{{ $pp->gem_contract_id }}" @selected($filters['project'] === $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
+    <x-extra-filters :show="['pi']" />
+    @if($agency)
+      {{-- Salary batch (owner, 21 Dec 2026): one SBI DCR / NEFT batch marked paid below, or the projects not yet paid. --}}
+      <label class="wo-pick filter-batch" for="f-batch"><span>Salary batch</span>
+        <select id="f-batch" name="batch" class="form-select"><option value="">All</option>
+          <option value="none" @selected($filters['batch'] === 'none')>Not yet paid</option>
+          @foreach(collect($salaryBatches ?? [])->filter->isPaid() as $b)
+            <option value="{{ $b->id }}" @selected((string) $filters['batch'] === (string) $b->id)>Batch #{{ $b->id }} · {{ $b->instrument() }} · {{ $b->employees }} staff · {{ inr($b->total_paise / 100, true) }}</option>
+          @endforeach</select></label>
+    @endif
     <button class="btn wo-btn-primary">Show employees</button>
     @if(array_filter($filters))<a class="btn btn-link px-1" href="{{ route('bank-letters.index', ['agency' => $agency?->id, 'month' => $month->format('Y-m')]) }}">Clear</a>@endif
   </form>
   @if($agency && array_filter($filters))
     <div class="small text-secondary mb-2"><i class="bi bi-funnel me-1"></i>Only the projects of the chosen
-      {{ collect(['client' => 'client', 'contract' => 'work order', 'project' => 'project'])->filter(fn ($l, $k) => $filters[$k])->implode(' / ') }}
+      {{ collect(['client' => 'client', 'contract' => 'work order', 'project' => 'project', 'pi' => 'Project In-charge', 'batch' => 'salary batch'])->filter(fn ($l, $k) => $filters[$k])->implode(' / ') }}
       are in the letter and the files below.</div>
   @endif
   <script>

@@ -36,6 +36,7 @@
         <select id="f-contract" name="contract" class="form-select"><option value="">All contracts</option>@foreach($contracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected(request('contract') == $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
       <label class="wo-pick"><span>Project</span>
         <select id="f-project" name="project" class="form-select"><option value="">All projects</option>@foreach($allProjects as $pp)<option value="{{ $pp->id }}" data-agency="{{ $pp->contract->agency_id }}" data-client="{{ $pp->contract->client_id }}" data-contract="{{ $pp->gem_contract_id }}" @selected(request('project') == $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
+      <x-extra-filters :show="['pi', 'post']" />
       <button class="btn wo-btn-primary">Show</button>
       @if(request()->except('month'))<a class="btn btn-link px-1" href="{{ route('attendance.index', ['month' => $month->format('Y-m')]) }}">Clear</a>@endif
     </form>

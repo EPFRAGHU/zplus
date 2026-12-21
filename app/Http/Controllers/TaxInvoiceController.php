@@ -30,7 +30,17 @@ class TaxInvoiceController extends Controller
         }
         $agencyId = $request->integer('agency') ?: null;
         $clientId = $request->integer('client') ?: null;
-        $taxInvoices = TaxInvoice::query()->with(['agency', 'client', 'subBills' => fn ($q) => $q->with('project:id,code,name')->orderBy('invoice_no')])->withCount('subBills')
+        // Work order / project / Project In-charge / post / number (owner, 21 Dec 2026): a tax invoice is listed when one
+        // of its sub-bills is of the chosen project (or of a project of the PI / with that post).
+        $contractId = $request->integer('contract') ?: null;
+        $projectId = $request->integer('project') ?: null;
+        $extraIds = \App\Support\Filters\ExtraFilters::projectIds($request);
+        $number = $request->string('q')->trim()->value();
+        $narrow = fn ($q) => $q->when($contractId, fn ($q, $id) => $q->where('gem_contract_id', $id))
+            ->when($projectId, fn ($q, $id) => $q->whereHas('subBills', fn ($b) => $b->where('project_id', $id)))
+            ->when($extraIds !== null, fn ($q) => $q->whereHas('subBills', fn ($b) => $b->whereIn('project_id', $extraIds)))
+            ->when($number, fn ($q, $n) => $q->where('number', 'like', '%'.$n.'%'));
+        $taxInvoices = TaxInvoice::query()->tap($narrow)->with(['agency', 'client', 'subBills' => fn ($q) => $q->with('project:id,code,name')->orderBy('invoice_no')])->withCount('subBills')
             ->when($agencyId, fn ($q) => $q->where('agency_id', $agencyId))
             ->when($clientId, fn ($q) => $q->where('client_id', $clientId))
             ->when($request->input('month'), fn ($q, $m) => $q->where('month', $m.'-01'))
@@ -41,7 +51,7 @@ class TaxInvoiceController extends Controller
                 fn ($a, $b) => strnatcmp($a->number, $b->number)])->values();
 
         // Counts for the status tabs: the same filters, any status (owner, 26 Nov 2026).
-        $statusCounts = TaxInvoice::query()
+        $statusCounts = TaxInvoice::query()->tap($narrow)
             ->when($agencyId, fn ($q) => $q->where('agency_id', $agencyId))
             ->when($clientId, fn ($q) => $q->where('client_id', $clientId))
             ->when($request->input('month'), fn ($q, $m) => $q->where('month', $m.'-01'))
@@ -50,6 +60,8 @@ class TaxInvoiceController extends Controller
         return view('tax-invoices.index', [
             'taxInvoices' => $taxInvoices, 'agencyId' => $agencyId, 'clientId' => $clientId, 'statusCounts' => $statusCounts,
             'agencies' => Agency::query()->orderBy('name')->get(), 'clients' => Client::query()->with('agency')->orderBy('name')->get(),
+            'contracts' => GemContract::query()->orderBy('contract_no')->get(['id', 'agency_id', 'client_id', 'bid_no', 'contract_no']),
+            'allProjects' => \App\Models\Project::query()->with('contract:id,agency_id,client_id')->orderBy('name')->get(['id', 'gem_contract_id', 'code', 'name', 'pi_name']),
         ]);
     }
 

@@ -45,6 +45,7 @@
         <select id="f-contract" class="form-select" name="contract"><option value="">All contracts</option>@foreach($contracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected(request('contract') == $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
       <label class="wo-pick"><span>Project</span>
         <select id="f-project" class="form-select" name="project"><option value="">All projects</option>@foreach($projects as $p)<option value="{{ $p->id }}" data-agency="{{ $p->contract->agency_id }}" data-client="{{ $p->contract->client_id }}" data-contract="{{ $p->gem_contract_id }}" @selected(request('project') == $p->id)>{{ $p->label() }}</option>@endforeach</select></label>
+      <x-extra-filters :show="['pi', 'post']" />
       <label class="wo-pick"><span>Bank details</span>
         <select id="f-bank" class="form-select" name="bank"><option value="">Any</option><option value="problem" @selected(request('bank') === 'problem')>Bank details missing</option></select></label>
       <label class="wo-pick" title="Used = has attendance in any month, a sub-bill line or a letter (kept for the history). Not used = can be deleted."><span>Used in bills</span>

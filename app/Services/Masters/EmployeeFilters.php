@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
 final class EmployeeFilters
 {
     /** Filters that pick employees (the reports narrow their rows to these people). */
-    public const PEOPLE = ['status', 'client', 'bank', 'use', 'q', 'leave'];
+    public const PEOPLE = ['status', 'client', 'bank', 'use', 'q', 'leave', 'pi', 'post'];
 
     /** Leave tabs (owner, 21 Dec 2026): on leave today, or back from a leave (rejoining date entered). */
     public const LEAVE = ['on_leave' => 'On leave', 'rejoined' => 'Rejoined'];
@@ -52,6 +52,9 @@ final class EmployeeFilters
                 ->where('name', 'like', "%{$s}%")->orWhere('emp_code', 'like', "%{$s}%")->orWhere('mobile', 'like', "%{$s}%")))
             ->when($r->integer('contract'), fn ($q, $id) => $q->whereHas('post.project', fn ($p) => $p->where('gem_contract_id', $id)))
             ->when($r->integer('project'), fn ($q, $id) => $q->whereHas('post', fn ($p) => $p->where('project_id', $id)))
+            // Project In-charge / post (owner, 21 Dec 2026)
+            ->when($r->integer('pi'), fn ($q, $id) => $q->whereHas('post.project', fn ($p) => $p->where('project_incharge_id', $id)))
+            ->when(\App\Support\Filters\ExtraFilters::post($r), fn ($q, $d) => $q->whereHas('post', fn ($p) => \App\Support\Filters\ExtraFilters::designationIs($p, $d)))
             ->when($r->string('bank')->value() === 'problem', fn ($q) => $q->whereIn('id', EmployeeController::bankMissingIds(clone $q)))
             ->when($r->string('use')->value() === 'unused', fn ($q) => EmployeeUsage::onlyUnused($q))
             ->when($r->string('use')->value() === 'used', fn ($q) => EmployeeUsage::onlyUsed($q))
@@ -73,7 +76,7 @@ final class EmployeeFilters
         }
         $q = Employee::query();
         $q->when($r->integer('client'), fn ($q, $id) => $q->where('client_id', $id));
-        $only = new Request(array_intersect_key($r->query(), array_flip(['status', 'bank', 'use', 'q', 'leave'])));
+        $only = new Request(array_intersect_key($r->query(), array_flip(['status', 'bank', 'use', 'q', 'leave', 'pi', 'post'])));
 
         return self::apply($q, $only)->pluck('id')->all();
     }

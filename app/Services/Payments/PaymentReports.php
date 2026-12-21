@@ -16,6 +16,31 @@ class PaymentReports
 
     public function __construct(private Receipts $receipts) {}
 
+    /** Project ids allowed (project / Project In-charge / post filters), null = all; UTR / cheque text, null = any (owner, 21 Dec 2026). */
+    private ?array $projects = null;
+
+    private ?string $ref = null;
+
+    public function narrow(?array $projectIds, ?string $ref = null): static
+    {
+        $this->projects = $projectIds === null ? null : array_values(array_map('intval', $projectIds));
+        $this->ref = ($ref = trim((string) $ref)) === '' ? null : $ref;
+
+        return $this;
+    }
+
+    /** Sub-bill query narrowed to the chosen projects and to bills paid by a receipt with that UTR / cheque. */
+    private function bills($q)
+    {
+        return $q->when($this->projects !== null, fn ($q) => $q->whereIn('project_id', $this->projects))
+            ->when($this->ref, fn ($q, $r) => $q->whereIn('id', PaymentReceiptLine::query()->whereHas('receipt', fn ($x) => $this->refIs($x, $r))->select('invoice_id')));
+    }
+
+    private function refIs($q, string $r)
+    {
+        return $q->where(fn ($w) => $w->where('utr_no', 'like', '%'.$r.'%')->orWhere('cheque_no', 'like', '%'.$r.'%'));
+    }
+
     /** Receipts credited in the period (all statuses), newest first. */
     public function receipts(CarbonImmutable $from, CarbonImmutable $to, ?int $contractId, ?int $clientId = null, ?string $month = null): Collection
     {
@@ -24,6 +49,8 @@ class PaymentReports
             ->when($contractId, fn ($q, $id) => $q->where('gem_contract_id', $id))
             ->when($clientId, fn ($q, $id) => $q->where('client_id', $id))
             ->when($month, fn ($q, $m) => $q->whereHas('lines.invoice', fn ($i) => $i->where('month', $m.'-01')))
+            ->when($this->projects !== null, fn ($q) => $q->whereHas('lines.invoice', fn ($i) => $i->whereIn('project_id', $this->projects)))
+            ->when($this->ref, fn ($q, $r) => $this->refIs($q, $r))
             ->orderByDesc('credit_date')->orderByDesc('id')->get();
     }
 
@@ -36,7 +63,7 @@ class PaymentReports
     {
         $today = CarbonImmutable::today();
         $rows = Invoice::query()->with(['contract:id,contract_no,agency_id,client_id', 'contract.agency:id,code', 'contract.client:id,name,short_code', 'project:id,code'])
-            ->whereIn('status', ['approved', 'submitted'])
+            ->whereIn('status', ['approved', 'submitted'])->tap(fn ($q) => $this->bills($q))
             ->when($contractId, fn ($q, $id) => $q->where('gem_contract_id', $id))
             ->when($clientId, fn ($q, $id) => $q->whereHas('contract', fn ($c) => $c->where('client_id', $id)))
             ->when($month, fn ($q, $m) => $q->where('month', $m.'-01'))
@@ -81,7 +108,7 @@ class PaymentReports
     public function monthStatus(?string $month, ?int $clientId = null, ?int $contractId = null): array
     {
         $bills = Invoice::query()->with(['contract:id,contract_no,agency_id,client_id', 'contract.agency:id,code', 'contract.client:id,name,short_code', 'project:id,code', 'taxInvoice:id,number,status'])
-            ->whereIn('status', ['approved', 'submitted', 'paid'])
+            ->whereIn('status', ['approved', 'submitted', 'paid'])->tap(fn ($q) => $this->bills($q))
             ->when($month, fn ($q, $m) => $q->where('month', $m.'-01'))
             ->when($contractId, fn ($q, $id) => $q->where('gem_contract_id', $id))
             ->when($clientId, fn ($q, $id) => $q->whereHas('contract', fn ($c) => $c->where('client_id', $id)))
@@ -130,7 +157,7 @@ class PaymentReports
     {
         $bills = Invoice::query()->with(['contract:id,contract_no,agency_id,client_id', 'contract.agency:id,code', 'contract.client:id,name,short_code',
             'project:id,code,name,project_incharge_id', 'project.incharge:id,name', 'taxInvoice:id,number,status'])
-            ->whereIn('status', ['approved', 'submitted', 'paid'])
+            ->whereIn('status', ['approved', 'submitted', 'paid'])->tap(fn ($q) => $this->bills($q))
             ->when($month, fn ($q, $m) => $q->where('month', $m.'-01'))
             ->when($contractId, fn ($q, $id) => $q->where('gem_contract_id', $id))
             ->when($clientId, fn ($q, $id) => $q->whereHas('contract', fn ($c) => $c->where('client_id', $id)))
@@ -223,7 +250,8 @@ class PaymentReports
     {
         return PaymentReceiptLine::query()->with(['receipt:id,agency_id,gem_contract_id,mode,utr_no,cheque_no,credit_date', 'receipt.contract:id,contract_no', 'receipt.agency:id,code', 'invoice:id,invoice_no,month'])
             ->whereHas('receipt', fn ($q) => $q->where('status', 'approved')->whereBetween('credit_date', [$from->toDateString(), $to->toDateString()])
-                ->when($contractId, fn ($r, $id) => $r->where('gem_contract_id', $id)))
+                ->when($contractId, fn ($r, $id) => $r->where('gem_contract_id', $id))->when($this->ref, fn ($r, $t) => $this->refIs($r, $t)))
+            ->when($this->projects !== null, fn ($q) => $q->whereHas('invoice', fn ($i) => $i->whereIn('project_id', $this->projects)))
             ->when($pendingOnly, fn ($q) => $q->where(fn ($w) => $w->where(fn ($a) => $a->where('tds_it', '>', 0)->where('form16a_seen', false))
                 ->orWhere(fn ($b) => $b->whereRaw('(tds_cgst + tds_sgst + tds_igst) > 0')->where('gstr7a_accepted', false))))
             ->get()->sortBy([fn ($a, $b) => $a->receipt->credit_date <=> $b->receipt->credit_date, fn ($a, $b) => strnatcmp($a->invoice->invoice_no, $b->invoice->invoice_no)])->values();

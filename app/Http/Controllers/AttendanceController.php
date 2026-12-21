@@ -35,6 +35,7 @@ class AttendanceController extends Controller
             ->when($clientId, fn ($q) => $q->whereHas('contract', fn ($c) => $c->where('client_id', $clientId)))
             ->when($request->integer('contract'), fn ($q, $id) => $q->where('gem_contract_id', $id))
             ->when($request->integer('project'), fn ($q, $id) => $q->whereKey($id))
+            ->when(($extraIds = \App\Support\Filters\ExtraFilters::projectIds($request)) !== null, fn ($q) => $q->whereKey($extraIds))   // PI / post (21 Dec 2026)
             ->get()
             ->sortBy(fn ($p) => $p->contract->agency->name.'|'.$p->contract->client->name.'|'.$p->name)->values();
 

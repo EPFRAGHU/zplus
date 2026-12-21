@@ -44,8 +44,9 @@
       <select id="f-contract" name="contract" class="form-select"><option value="">All work orders</option>@foreach($contracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected(request('contract') == $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
     <label class="wo-pick" for="f-project"><span>Project</span>
       <select id="f-project" name="project" class="form-select"><option value="">All projects</option>@foreach($allProjects as $pp)<option value="{{ $pp->id }}" data-agency="{{ $pp->contract->agency_id }}" data-client="{{ $pp->contract->client_id }}" data-contract="{{ $pp->gem_contract_id }}" @selected(request('project') == $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
+    <x-extra-filters :show="['pi', 'post']" search="Bill no., e.g. SW/001" />
     <button class="btn wo-btn-primary">Show</button>
-    @if(request()->hasAny(['month', 'agency', 'client', 'contract', 'project', 'status']))<a class="btn btn-link px-1" href="{{ route('invoices.index') }}">Clear</a>@endif
+    @if(request()->hasAny(['month', 'agency', 'client', 'contract', 'project', 'status', 'pi', 'post', 'q']))<a class="btn btn-link px-1" href="{{ route('invoices.index') }}">Clear</a>@endif
   </form>
 
   @can('billing')

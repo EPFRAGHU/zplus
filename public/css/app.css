@@ -606,6 +606,9 @@ a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,[t
 .filter-workorder,.wo-bar .wo-pick:has([name=contract]){--fc:#A65A12;--fcb:#FFF0DF;--fcl:#F4C99D;--fi:"📋"}
 .filter-project,.wo-bar .wo-pick:is(:has([name=project]),:has([name^=projects])){--fc:#26733C;--fcb:#E5F6E6;--fcl:#B5DFB8;--fi:"📁"}
 .filter-search,.wo-bar .wo-search,.wo-bar .wo-pick:has([name=q]){--fc:#A73565;--fcb:#FFE8F0;--fcl:#F4B9CE;--fi:"🔎"}
+.filter-pi,.wo-bar .wo-pick:has([name=pi]){--fc:#8A4B2A;--fcb:#F9EDE4;--fcl:#E9C9B0;--fi:"🧑‍💼"}
+.filter-post,.wo-bar .wo-pick:has([name=post]){--fc:#1F6E57;--fcb:#E0F5EF;--fcl:#A8DCCB;--fi:"🪪"}
+.filter-batch,.wo-bar .wo-pick:has([name=batch]){--fc:#4B5563;--fcb:#EEF2F6;--fcl:#C9D2DC;--fi:"🏦"}
 
 /* Show / Clear */
 .wo-bar .wo-btn-primary{background:#2454D6;border-color:#2454D6;color:#fff;border-radius:8px;min-height:40px;font-weight:650;transition:background-color .2s ease}
@@ -637,3 +640,9 @@ a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,[t
 
 /* v2.122.2 (owner 21 Dec 2026): working in one company (shown at the top) = no Agency filter card; "Both companies" keeps it. */
 body[data-one-company] .wo-bar .wo-pick:has(select[name=agency]){display:none!important}
+/* v2.123.0: month box never wraps its text; a search box on its own row does not stretch across the page. */
+@media (min-width:769px){
+.wo-bar .wo-pick:not(:has(input[type=checkbox])):has(.z-month){min-width:200px}
+.wo-bar .wo-pick .z-month .form-select{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wo-bar .wo-search{max-width:380px}
+}

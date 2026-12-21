@@ -29,10 +29,14 @@ final class MonthTracker
     {
         $month = $month->startOfMonth();
         $today = CarbonImmutable::today('Asia/Kolkata');
-        $contracts = GemContract::query()->with(['agency:id,code,name', 'client:id,name,short_code', 'projects' => fn ($q) => $q->orderBy('code')])
+        // Project and Project In-charge / post (owner, 21 Dec 2026): 'projects' = ids allowed, null = all.
+        $only = $filters['projects'] ?? null;
+        $narrow = fn ($q) => $q->when($filters['project'] ?? null, fn ($q, $id) => $q->whereKey($id))->when($only !== null, fn ($q) => $q->whereKey($only));
+        $contracts = GemContract::query()->with(['agency:id,code,name', 'client:id,name,short_code', 'projects' => fn ($q) => $narrow($q)->orderBy('code')])
             ->when($filters['agency'] ?? null, fn ($q, $id) => $q->where('agency_id', $id))
             ->when($filters['client'] ?? null, fn ($q, $id) => $q->where('client_id', $id))
             ->when($filters['contract'] ?? null, fn ($q, $id) => $q->whereKey($id))
+            ->when(($filters['project'] ?? null) || $only !== null, fn ($q) => $q->whereHas('projects', $narrow))
             ->orderBy('contract_no')->get();
         $projectIds = $contracts->flatMap->projects->pluck('id');
         $sheets = AttendanceSheet::query()->whereIn('project_id', $projectIds)->where('month', $month->toDateString())->get()->keyBy('project_id');

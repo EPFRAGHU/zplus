@@ -5,13 +5,20 @@
       <div class="wo-head-icon"><i class="bi bi-arrow-left-right"></i></div>
       <div class="me-auto"><h1>Replacements – {{ $workingAgency?->name ?? 'Both agencies' }}</h1><p>Staff who left a post and the person who took the place. Use <b>Replace</b> on the Posts page to enter one.</p></div>
       <div class="wo-actions d-flex gap-2 flex-wrap">
-        <a class="btn wo-btn-excel" href="{{ route('replacements.index', array_filter(['month' => $month?->format('Y-m'), 'format' => 'excel'])) }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+        <a class="btn wo-btn-excel" href="{{ route('replacements.index', array_filter(['month' => $month?->format('Y-m'), 'format' => 'excel'] + request()->only(['client', 'contract', 'project', 'pi', 'post']))) }}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
         <a class="btn wo-btn-blue" href="{{ route('posts.index') }}"><i class="bi bi-diagram-3 me-1"></i>Posts</a>
       </div>
     </div>
     <form class="wo-bar" method="GET">
-      <label class="d-flex align-items-center gap-2 small">Month of the last working day <input type="month" name="month" class="form-control form-control-sm w-auto" value="{{ $month?->format('Y-m') }}"></label>
-      <button class="btn btn-sm wo-btn-blue">Show</button>@if($month)<a class="btn btn-sm wo-btn-line" href="{{ route('replacements.index') }}">All months</a>@endif
+      <div class="wo-pick" title="Month of the last working day"><span>Month (last day)</span><x-month-picker :value="$month?->format('Y-m')" clearable /></div>
+      <label class="wo-pick"><span>Client</span>
+        <select id="f-client" name="client" class="form-select"><option value="">All clients</option>@foreach($clients as $c)<option value="{{ $c->id }}" data-agency="{{ $c->agency_id }}" @selected(request()->integer('client') === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
+      <label class="wo-pick"><span>Work order</span>
+        <select id="f-contract" name="contract" class="form-select"><option value="">All work orders</option>@foreach($contracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected(request()->integer('contract') === $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
+      <label class="wo-pick"><span>Project</span>
+        <select id="f-project" name="project" class="form-select"><option value="">All projects</option>@foreach($projects as $pp)<option value="{{ $pp->id }}" data-agency="{{ $pp->contract?->agency_id }}" data-client="{{ $pp->contract?->client_id }}" data-contract="{{ $pp->gem_contract_id }}" @selected(request()->integer('project') === $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
+      <x-extra-filters :show="['pi', 'post']" />
+      <button class="btn wo-btn-primary">Show</button>@if(array_filter(request()->only(['month', 'client', 'contract', 'project', 'pi', 'post'])))<a class="btn btn-link px-1" href="{{ route('replacements.index', ['client' => '', 'contract' => '']) }}">Clear</a>@endif
     </form>
     <div class="wo-card"><div class="wo-body"><div class="table-responsive"><table class="table table-sm align-middle wo-table mb-0">
       <thead><tr><th>Agency / work order</th><th>Post</th><th>Left</th><th>Last working day</th><th>Reason</th><th>Replaced by</th><th>Joined</th><th>Entered</th></tr></thead>
@@ -30,4 +37,5 @@
       @endforelse
       </tbody></table></div></div></div>
   </div>
+  @include('partials.cascade-filters')
 </x-layouts.app>

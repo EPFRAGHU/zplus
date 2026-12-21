@@ -41,11 +41,12 @@ class PaymentReceiptController extends Controller
 
             return $last ? redirect()->route('payments.index', $last) : redirect()->route('payments.index');
         }
-        $keep = array_filter($request->only(['tab', 'from', 'to', 'contract', 'client', 'month', 'status', 'pending']), fn ($v) => $v !== null && $v !== '');
+        $keep = array_filter($request->only(['tab', 'from', 'to', 'contract', 'client', 'month', 'status', 'pending', 'project', 'pi', 'post', 'q']), fn ($v) => $v !== null && $v !== '');
         if ($keep) {
             $request->session()->put($key, $keep);
         }
         $f = $this->filters($request);
+        $reports->narrow($f['projects'], $f['ref']);
         $receipts = $reports->receipts($f['from'], $f['to'], $f['contract']?->id, $f['client']?->id, $f['month']);
         $approvedLines = $receipts->where('status', 'approved')->flatMap->lines;
 
@@ -63,6 +64,7 @@ class PaymentReceiptController extends Controller
             'kpi' => PaymentReports::lineTotals($approvedLines) + ['waiting' => PaymentReceipt::query()->where('status', 'pending')
                 ->when($f['contract'], fn ($q, $c) => $q->where('gem_contract_id', $c->id))->count()],
             'contracts' => GemContract::query()->with('client:id,name,short_code', 'agency:id,code')->orderBy('contract_no')->get(['id', 'contract_no', 'agency_id', 'client_id']),
+            'projectOptions' => \App\Models\Project::query()->with('contract:id,agency_id,client_id')->orderBy('name')->get(['id', 'gem_contract_id', 'code', 'name', 'pi_name']),
             'tabs' => self::TABS,
         ]);
     }
@@ -215,6 +217,7 @@ class PaymentReceiptController extends Controller
         Gate::authorize('billing');
         abort_unless(isset(self::TABS[$tab]) && in_array($format, ['xlsx', 'pdf'], true), 404);
         $f = $this->filters($request);
+        $reports->narrow($f['projects'], $f['ref']);
         $data = match ($tab) {
             'clients' => $reports->clients($f['month'], $f['client']?->id ?? $f['contract']?->client_id, $f['contract']?->id),
             'workorder' => $reports->workOrders($f['month'], $f['client']?->id, $f['contract']?->id),
@@ -401,7 +404,13 @@ class PaymentReceiptController extends Controller
         // Client-wise dashboard first (owner, 15 Dec 2026), then work order-wise (10 Dec 2026): paid and pending in one place.
         $tab = isset(self::TABS[$request->input('tab')]) ? $request->input('tab') : (isset(PaymentReceipt::STATUSES[$request->input('status')]) ? 'receipts' : 'clients');
 
-        return ['tab' => $tab, 'from' => $date('from', $fyFrom), 'to' => $date('to', $fyTo),
+        // Project, Project In-charge / post and UTR / cheque search (owner, 21 Dec 2026).
+        $project = $request->integer('project') ? \App\Models\Project::query()->findOrFail($request->integer('project')) : null;
+        $extra = \App\Support\Filters\ExtraFilters::projectIds($request);
+        $projects = $project ? ($extra === null || in_array($project->id, $extra, true) ? [$project->id] : []) : $extra;
+
+        return ['tab' => $tab, 'from' => $date('from', $fyFrom), 'to' => $date('to', $fyTo), 'project' => $project, 'projects' => $projects,
+            'ref' => $request->string('q')->trim()->value() ?: null,
             'contract' => $request->integer('contract') ? GemContract::query()->findOrFail($request->integer('contract')) : null,
             'status' => isset(PaymentReceipt::STATUSES[$request->input('status')]) ? $request->input('status') : null,
             // Client and bill month (owner, 8 Dec 2026). The Paid / pending tab opens on the working month; "All months" sends month=all.

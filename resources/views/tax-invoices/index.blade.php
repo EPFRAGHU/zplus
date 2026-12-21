@@ -33,9 +33,14 @@
     <label class="wo-pick" for="f-agency"><span>Agency</span>
       <select id="f-agency" name="agency" class="form-select"><option value="">All agencies</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
     <label class="wo-pick" for="f-client"><span>Client</span>
-      <select id="f-client" name="client" class="form-select"><option value="">All clients</option>@foreach($clients as $c)<option value="{{ $c->id }}" @selected($clientId === $c->id)>{{ $c->label() }}</option>@endforeach</select></label>
+      <select id="f-client" name="client" class="form-select"><option value="">All clients</option>@foreach($clients as $c)<option value="{{ $c->id }}" data-agency="{{ $c->agency_id }}" @selected($clientId === $c->id)>{{ $c->label() }}</option>@endforeach</select></label>
+    <label class="wo-pick" for="f-contract"><span>Work order</span>
+      <select id="f-contract" name="contract" class="form-select"><option value="">All work orders</option>@foreach($contracts as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected(request()->integer('contract') === $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
+    <label class="wo-pick" for="f-project"><span>Project</span>
+      <select id="f-project" name="project" class="form-select"><option value="">All projects</option>@foreach($allProjects as $pp)<option value="{{ $pp->id }}" data-agency="{{ $pp->contract?->agency_id }}" data-client="{{ $pp->contract?->client_id }}" data-contract="{{ $pp->gem_contract_id }}" @selected(request()->integer('project') === $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
+    <x-extra-filters :show="['pi', 'post']" search="Tax invoice no., e.g. SW/001" />
     <button class="btn wo-btn-primary">Show</button>
-    @if(request()->hasAny(['month', 'agency', 'client', 'status']))<a class="btn btn-link px-1" href="{{ route('tax-invoices.index') }}">Clear</a>@endif
+    @if(request()->hasAny(['month', 'agency', 'client', 'contract', 'project', 'pi', 'post', 'q', 'status']))<a class="btn btn-link px-1" href="{{ route('tax-invoices.index') }}">Clear</a>@endif
   </form>
   {{-- GST split in columns and a total of everything listed at the bottom (owner, 22 Nov 2026). --}}
   @php($igst = $taxInvoices->sum(fn ($x) => (float) $x->igst) > 0)
@@ -84,4 +89,5 @@
     @endif
     </table></div></div>
   </div>
+  @include('partials.cascade-filters')
 </x-layouts.app>

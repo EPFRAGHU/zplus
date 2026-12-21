@@ -20,6 +20,12 @@ class PostReplacementController extends Controller
         $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month')) ? \Carbon\CarbonImmutable::parse($request->input('month').'-01') : null;
         $rows = PostReplacement::query()->with('post.project.contract.agency', 'oldEmployee', 'newEmployee', 'creator')
             ->when($month, fn ($q) => $q->whereBetween('last_working_day', [$month->toDateString(), $month->endOfMonth()->toDateString()]))
+            // Client / work order / project / Project In-charge / post (owner, 21 Dec 2026)
+            ->when($request->integer('client'), fn ($q, $id) => $q->whereHas('post.project.contract', fn ($c) => $c->where('client_id', $id)))
+            ->when($request->integer('contract'), fn ($q, $id) => $q->whereHas('post.project', fn ($p) => $p->where('gem_contract_id', $id)))
+            ->when($request->integer('project'), fn ($q, $id) => $q->whereHas('post', fn ($p) => $p->where('project_id', $id)))
+            ->when($request->integer('pi'), fn ($q, $id) => $q->whereHas('post.project', fn ($p) => $p->where('project_incharge_id', $id)))
+            ->when(\App\Support\Filters\ExtraFilters::post($request), fn ($q, $d) => $q->whereHas('post', fn ($p) => \App\Support\Filters\ExtraFilters::designationIs($p, $d)))
             ->latest('last_working_day')->get();
         if ($request->query('format') === 'excel') {
             $book = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -45,7 +51,8 @@ class PostReplacementController extends Controller
             return response()->download($file, 'replacements'.($month ? '-'.$month->format('Y-m') : '').'.xlsx')->deleteFileAfterSend();
         }
 
-        return view('posts.replacements', ['rows' => $rows, 'month' => $month, 'workingAgency' => \App\Support\Agency\AgencyContext::agency()]);
+        return view('posts.replacements', ['rows' => $rows, 'month' => $month, 'workingAgency' => \App\Support\Agency\AgencyContext::agency()]
+            + \App\Services\Masters\EmployeeFilters::options());
     }
 
     /** "Fill vacancy" pop-up: a new person on a post with a free place (owner, 3 Dec 2026). */

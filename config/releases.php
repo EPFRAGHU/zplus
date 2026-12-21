@@ -12,6 +12,13 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.123.0', 'date' => '2026-12-21 21:44', 'title' => 'Same filters on every page: Client, Work order, Project, PI, Post, search, salary batch', 'type' => 'feature', 'notes' => [
+            'Month, Client, Work order and Project are now on every list page that was missing one: Tax invoices (work order, project), Payments received (project), Month Tracker (project), Month-wise payments (client), Project In-charge (client, work order, project), Approvals (client, work order, project) and Replacements (all, with a month picker)',
+            'New Project In-charge and Post filters: Sub-bills, Tax invoices, Attendance, Employees, Employee Management, Bank Letter (PI), Month Tracker, Payments received, Month-wise payments, Register of wages, Statutory deductions, Replacements, Approvals (PI). A PI with no projects shows nothing; Post matches the designation whatever its capitals',
+            'Search boxes: bill number on Sub-bills and Tax invoices, UTR / cheque number on Payments received (every tab and the Excel / PDF)',
+            'Bank Letter: new "Salary batch" filter - pick a batch marked paid (shows its SBI / DCR and NEFT references, staff and amount) to see only its projects and staff, or "Not yet paid"; the letter, NEFT file and DCR file follow the choice',
+            'The chosen client / work order is also remembered on Project In-charge and Replacements; "Clear" now forgets it too. Display and filtering only: no database change, no amounts change',
+        ]],
         ['version' => '2.122.2', 'date' => '2026-12-21 21:19', 'title' => 'No Agency filter when working in one company', 'type' => 'fix', 'notes' => [
             'Working in SWACHHA or Z Plus (the company shown at the top), the Agency filter card is no longer shown on any page; the page still works for that company and the other filters get the space. Bank Letter takes the company by itself. Super Admins who choose "Both companies" after signing in still see the Agency filter. Display only, no database change',
         ]],

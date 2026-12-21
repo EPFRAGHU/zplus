@@ -204,6 +204,13 @@
   })();
 </script>
 <script>
+  // "Clear" in a filter bar also forgets the remembered client / work order (else they come back), owner 21 Dec 2026.
+  document.querySelectorAll('.wo-bar a.btn-link').forEach(a => {
+    if (a.textContent.trim() !== 'Clear') return;
+    try { const u = new URL(a.href, location.href); ['client', 'contract'].forEach(k => { if (!u.searchParams.has(k)) u.searchParams.set(k, ''); }); a.href = u.toString(); } catch (e) {}
+  });
+</script>
+<script>
   // One company chosen: a hidden Agency filter still sends that company (e.g. a required "Choose agency" box).
   (() => {
     const id = document.body.dataset.oneCompany;

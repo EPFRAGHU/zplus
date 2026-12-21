@@ -25,7 +25,8 @@ class MonthTrackerController extends Controller
     {
         $month = preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month'))
             ? CarbonImmutable::createFromFormat('!Y-m', $request->input('month'))->startOfMonth() : WorkingMonth::current();
-        $filters = ['agency' => $request->integer('agency') ?: null, 'client' => $request->integer('client') ?: null, 'contract' => $request->integer('contract') ?: null];
+        $filters = ['agency' => $request->integer('agency') ?: null, 'client' => $request->integer('client') ?: null, 'contract' => $request->integer('contract') ?: null,
+            'project' => $request->integer('project') ?: null, 'projects' => \App\Support\Filters\ExtraFilters::projectIds($request)];
         $data = $tracker->build($month, $filters, $request->user());
         $show = in_array($request->input('show'), self::SHOWS, true) ? $request->input('show') : null;
         $groups = $show ? $this->only($data['groups'], $show) : $data['groups'];
@@ -36,6 +37,9 @@ class MonthTrackerController extends Controller
             'clients' => Client::query()->when($filters['agency'], fn ($q, $id) => $q->where('agency_id', $id))->orderBy('name')->get(['id', 'name', 'agency_id']),
             'contracts' => GemContract::query()->when($filters['agency'], fn ($q, $id) => $q->where('agency_id', $id))
                 ->when($filters['client'], fn ($q, $id) => $q->where('client_id', $id))->orderBy('contract_no')->get(['id', 'contract_no']),
+            'projectOptions' => \App\Models\Project::query()->with('contract:id,agency_id,client_id')
+                ->whereHas('contract', fn ($q) => $q->when($filters['agency'], fn ($q, $id) => $q->where('agency_id', $id))->when($filters['client'], fn ($q, $id) => $q->where('client_id', $id)))
+                ->when($filters['contract'], fn ($q, $id) => $q->where('gem_contract_id', $id))->orderBy('name')->get(['id', 'gem_contract_id', 'code', 'name', 'pi_name']),
             'trend' => $this->trend($month, $filters),
             'outstanding' => Gate::allows('billing') ? $this->outstanding($reports, $filters) : null,
             'calendar' => $this->calendar($month, $data),

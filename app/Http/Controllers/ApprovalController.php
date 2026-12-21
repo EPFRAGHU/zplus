@@ -34,7 +34,8 @@ class ApprovalController extends Controller
             'returned' => Approval::openReturnsFor($me)->load('agency', 'submitter', 'decider', 'employee', 'invoice.project', 'taxInvoice', 'sheet.project', 'post.project'),
             'recent' => $base()->whereIn('status', ['approved', 'returned'])->latest('decided_at')->limit(25)->get(),
             // Payments received waiting for a Super Admin (approved on each payment's page).
-            'payments' => \App\Models\PaymentReceipt::query()->where('status', 'pending')->with('contract:id,contract_no', 'agency:id,code,name', 'enteredBy:id,name', 'lines.invoice:id,invoice_no')->oldest()->get(),
+            'payments' => \App\Models\PaymentReceipt::query()->where('status', 'pending')->with('contract:id,contract_no', 'agency:id,code,name', 'enteredBy:id,name', 'lines.invoice:id,invoice_no,project_id')->oldest()->get(),
+            'filterOptions' => \App\Services\Masters\EmployeeFilters::options(),
             'agencies' => Agency::query()->orderBy('name')->get(['id', 'name', 'code']),
         ]);
     }

@@ -150,4 +150,21 @@ class Approval extends Model
             default => null,
         };
     }
+
+    /**
+     * Client, work order, project and Project In-charge the approval is about, for the Approvals page filters
+     * (owner, 21 Dec 2026). Agency-wide ones (salary payout) have none.
+     *
+     * @return array{client: ?int, contract: ?int, project: ?int, pi: ?int}
+     */
+    public function about(): array
+    {
+        $project = $this->sheet?->project ?? $this->invoice?->project ?? $this->post?->project ?? $this->employee?->post?->project;
+        $contractId = $project?->gem_contract_id ?? $this->taxInvoice?->gem_contract_id ?? ($this->details['gem_contract_id'] ?? null);
+        $clientId = $this->taxInvoice?->client_id
+            ?? ($contractId ? GemContract::query()->whereKey($contractId)->value('client_id') : null);
+
+        return ['client' => $clientId ? (int) $clientId : null, 'contract' => $contractId ? (int) $contractId : null,
+            'project' => $project?->id, 'pi' => $project?->project_incharge_id ? (int) $project->project_incharge_id : null];
+    }
 }

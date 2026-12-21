@@ -29,14 +29,25 @@ class BankLetterController extends Controller
         $clients = \App\Models\Client::query()->orderBy('name')->get(['id', 'agency_id', 'name']);
         $contracts = \App\Models\GemContract::query()->orderBy('contract_no')->get();
         $projects = \App\Models\Project::query()->with('contract:id,agency_id,client_id')->orderBy('name')->get(['id', 'gem_contract_id', 'code', 'name', 'pi_name']);
-        $filters = ['client' => $request->integer('client') ?: null, 'contract' => $request->integer('contract') ?: null, 'project' => $request->integer('project') ?: null];
+        // + Project In-charge and the salary batch (owner, 21 Dec 2026: pick an SBI DCR / NEFT batch to see who was in it).
+        $batch = (string) $request->query('batch', '');
+        $filters = ['client' => $request->integer('client') ?: null, 'contract' => $request->integer('contract') ?: null, 'project' => $request->integer('project') ?: null,
+            'pi' => $request->integer('pi') ?: null, 'batch' => preg_match('/^(\d+|none)$/', $batch) ? $batch : null];
         $data = ['agencies' => $agencies, 'agency' => $agency, 'month' => $month, 'letter' => null, 'pending' => collect(), 'all' => collect(),
             'clients' => $clients, 'contracts' => $contracts, 'projects' => $projects, 'filters' => $filters];
         if ($agency) {
             [$locked, $pending] = $this->letters->sheets($agency, $month);
+            $batchIds = match (true) {
+                $filters['batch'] === 'none' => ['not' => \App\Services\Payroll\SalaryLock::paidProjectIds($agency->id, $month)],
+                $filters['batch'] !== null => ['in' => \App\Support\Agency\AgencyContext::unscoped(fn () => \App\Models\SalaryPaymentProject::query()
+                    ->where('agency_id', $agency->id)->where('salary_payment_id', (int) $filters['batch'])->pluck('project_id')->map(fn ($id) => (int) $id)->all())],
+                default => null,
+            };
             $fits = fn ($s) => (! $filters['client'] || (int) $s->project->contract->client_id === $filters['client'])
                 && (! $filters['contract'] || (int) $s->project->gem_contract_id === $filters['contract'])
-                && (! $filters['project'] || (int) $s->project_id === $filters['project']);
+                && (! $filters['project'] || (int) $s->project_id === $filters['project'])
+                && (! $filters['pi'] || (int) $s->project->project_incharge_id === $filters['pi'])
+                && ($batchIds === null || (isset($batchIds['in']) ? in_array((int) $s->project_id, $batchIds['in'], true) : ! in_array((int) $s->project_id, $batchIds['not'], true)));
             [$locked, $pending] = [$locked->filter($fits)->values(), $pending->filter($fits)->values()];
             $chosen = $request->has('projects') ? $locked->whereIn('project_id', array_map('intval', (array) $request->input('projects')))->values() : $locked;
             $data = ['letter' => $this->letters->build($agency, $month, $chosen), 'pending' => $pending, 'all' => $locked, 'chosen' => $chosen->pluck('project_id')->all()] + $data;

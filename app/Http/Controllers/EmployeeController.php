@@ -33,6 +33,9 @@ class EmployeeController extends Controller
                 ->where('name', 'like', "%{$s}%")->orWhere('emp_code', 'like', "%{$s}%")->orWhere('mobile', 'like', "%{$s}%")))
             ->when($request->integer('contract'), fn ($q, $id) => $q->whereHas('post.project', fn ($p) => $p->where('gem_contract_id', $id)))
             ->when($request->integer('project'), fn ($q, $id) => $q->whereHas('post', fn ($p) => $p->where('project_id', $id)))
+            // Project In-charge / post (owner, 21 Dec 2026)
+            ->when($request->integer('pi'), fn ($q, $id) => $q->whereHas('post.project', fn ($p) => $p->where('project_incharge_id', $id)))
+            ->when(\App\Support\Filters\ExtraFilters::post($request), fn ($q, $d) => $q->whereHas('post', fn ($p) => \App\Support\Filters\ExtraFilters::designationIs($p, $d)))
             ->when($request->string('bank')->value() === 'problem', fn ($q) => $q->whereIn('id', self::bankMissingIds(clone $q)))
             // Where the record is used (owner, 8 Dec 2026): find duplicates and the ones that can be deleted.
             ->when($request->string('use')->value() === 'unused', fn ($q) => \App\Services\Masters\EmployeeUsage::onlyUnused($q))

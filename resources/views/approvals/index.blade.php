@@ -5,9 +5,16 @@
     $types = \App\Models\Approval::TYPES;
     $fAgency = request()->integer('agency') ?: null;
     $fType = array_key_exists((string) request('type'), $types) || request('type') === 'payment' ? (string) request('type') : null;
-    $keep = fn ($items) => $items->when($fAgency, fn ($c) => $c->where('agency_id', $fAgency))->when($fType, fn ($c) => $c->where('type', $fType))->values();
+    // Client / work order / project / Project In-charge (owner, 21 Dec 2026): an approval matches when it is about them.
+    $fScope = array_filter(['client' => request()->integer('client') ?: null, 'contract' => request()->integer('contract') ?: null, 'project' => request()->integer('project') ?: null, 'pi' => request()->integer('pi') ?: null]);
+    $fits = function ($a) use ($fScope) { if (! $fScope) { return true; } $x = $a->about(); foreach ($fScope as $k => $v) { if ($x[$k] !== $v) { return false; } } return true; };
+    $piProjects = isset($fScope['pi']) ? \App\Models\Project::query()->where('project_incharge_id', $fScope['pi'])->pluck('id')->map(fn ($id) => (int) $id)->all() : null;
+    $payFits = fn ($r) => (! isset($fScope['client']) || (int) $r->client_id === $fScope['client']) && (! isset($fScope['contract']) || (int) $r->gem_contract_id === $fScope['contract'])
+        && (! isset($fScope['project']) || $r->lines->contains(fn ($l) => (int) $l->invoice?->project_id === $fScope['project']))
+        && ($piProjects === null || $r->lines->contains(fn ($l) => in_array((int) $l->invoice?->project_id, $piProjects, true)));
+    $keep = fn ($items) => $items->when($fAgency, fn ($c) => $c->where('agency_id', $fAgency))->when($fType, fn ($c) => $c->where('type', $fType))->filter($fits)->values();
     $open = $keep($canApprove ? $pending : $waiting);
-    $pay = $fType && $fType !== 'payment' ? collect() : $payments->when($fAgency, fn ($c) => $c->where('agency_id', $fAgency))->values();
+    $pay = $fType && $fType !== 'payment' ? collect() : $payments->when($fAgency, fn ($c) => $c->where('agency_id', $fAgency))->filter($payFits)->values();
     if ($fType === 'payment') { $open = collect(); }
     $ret = $keep($returned);
     $rec = $keep($recent);
@@ -30,7 +37,7 @@
     };
     $item = fn ($a) => $a->url() ? '<a class="fw-semibold text-decoration-none" href="'.e($a->url()).'">'.e($a->label).'</a>' : '<span class="fw-semibold">'.e($a->label).'</span>';
     $tab = in_array(request('tab'), ['waiting', 'returned', 'recent'], true) ? request('tab') : 'waiting';
-    $q = fn (array $x = []) => array_filter(array_merge(['tab' => $tab, 'agency' => $fAgency, 'type' => $fType], $x));
+    $q = fn (array $x = []) => array_filter(array_merge(['tab' => $tab, 'agency' => $fAgency, 'type' => $fType] + $fScope, $x));
   @endphp
   <div class="wo">
     <div class="wo-head">
@@ -64,7 +71,14 @@
         <select name="type" class="form-select" onchange="this.form.submit()"><option value="">All</option>
           @foreach($types as $k => $label)<option value="{{ $k }}" @selected($fType === $k)>{{ $label }}</option>@endforeach
           <option value="payment" @selected($fType === 'payment')>Payment received</option></select></label>
-      @if($fAgency || $fType)<a class="btn btn-link px-1" href="{{ route('approvals.index', ['tab' => $tab]) }}">Clear</a>@endif
+      <label class="wo-pick"><span>Client</span>
+        <select id="f-client" name="client" class="form-select"><option value="">All clients</option>@foreach($filterOptions['clients'] as $c)<option value="{{ $c->id }}" data-agency="{{ $c->agency_id }}" @selected(($fScope['client'] ?? null) === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
+      <label class="wo-pick"><span>Work order</span>
+        <select id="f-contract" name="contract" class="form-select"><option value="">All work orders</option>@foreach($filterOptions['contracts'] as $k)<option value="{{ $k->id }}" data-agency="{{ $k->agency_id }}" data-client="{{ $k->client_id }}" @selected(($fScope['contract'] ?? null) === $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
+      <label class="wo-pick"><span>Project</span>
+        <select id="f-project" name="project" class="form-select"><option value="">All projects</option>@foreach($filterOptions['projects'] as $pp)<option value="{{ $pp->id }}" data-agency="{{ $pp->contract?->agency_id }}" data-client="{{ $pp->contract?->client_id }}" data-contract="{{ $pp->gem_contract_id }}" @selected(($fScope['project'] ?? null) === $pp->id)>{{ $pp->label() }}</option>@endforeach</select></label>
+      <x-extra-filters :show="['pi']" />
+      @if($fAgency || $fType || $fScope)<a class="btn btn-link px-1" href="{{ route('approvals.index', ['tab' => $tab]) }}">Clear</a>@endif
     </form>
 
     {{-- ============ Waiting ============ --}}
@@ -217,4 +231,5 @@
       });
     })();
   </script>
+  @include('partials.cascade-filters')
 </x-layouts.app>
