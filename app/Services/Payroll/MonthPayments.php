@@ -69,6 +69,6 @@ final class MonthPayments
     /** Totals in paise over the rows that have pay (locked months). */
     public static function totals(Collection $rows): array
     {
-        return collect(['earned', 'epf', 'esic', 'tds', 'net'])->mapWithKeys(fn ($k) => [$k => $rows->sum(fn ($r) => $r['pay'][$k] ?? 0)])->all();
+        return collect(['earned', 'epf', 'esic', 'tds', 'admin', 'net'])->mapWithKeys(fn ($k) => [$k => $rows->sum(fn ($r) => $r['pay'][$k] ?? 0)])->all();
     }
 }

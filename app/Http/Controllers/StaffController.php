@@ -64,6 +64,7 @@ class StaffController extends Controller
         $monthPay = app(\App\Services\Payroll\MonthPayments::class)->rows($payMonth, $payMonth)->groupBy(fn ($r) => $r['employee']->id);
 
         return view('staff.index', [
+            'adminWait' => \App\Services\Approvals\StaffChanges::pendingField(collect($employees instanceof \Illuminate\Pagination\AbstractPaginator ? $employees->items() : $employees)->pluck('id'), 'admin_charges'),
             'sort' => $sort, 'dir' => $dir, 'payMonth' => $payMonth, 'monthPay' => $monthPay,
             'sortLinks' => collect(['emp_code', 'name', 'pi', 'post', 'project'])->mapWithKeys(fn ($col) => [$col => [
                 'url' => route('staff.index', array_filter(['employee' => $request->integer('employee') ?: null, 'month' => $request->query('month'), 'sort' => $col,

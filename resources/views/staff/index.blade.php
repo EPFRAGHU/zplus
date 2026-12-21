@@ -155,11 +155,11 @@
     </form>
     <div class="table-responsive"><table class="table table-hover align-middle wo-table m-0 wo-staff em-table">
       <thead>
-        <tr class="em-group"><th colspan="6"></th><th colspan="7" class="text-center em-month">{{ $payMonth->format('F Y') }} · attendance and pay</th></tr>
+        <tr class="em-group"><th colspan="6"></th><th colspan="8" class="text-center em-month">{{ $payMonth->format('F Y') }} · attendance and pay</th></tr>
         <tr><th>{!! $sl('emp_code', 'Emp ID') !!}</th><th>{!! $sl('name', 'Name') !!}<div class="em-sub">Mobile</div></th>
           <th>{!! $sl('post', 'Post') !!}<div class="em-sub">{!! $sl('project', 'Project') !!} · {!! $sl('pi', 'In-charge') !!}</div></th>
           <th>Bank<div class="em-sub">EPF / ESIC / TDS</div></th><th>Status</th>
-          <th class="em-m">Attendance</th><th class="num em-m">Days</th><th class="num em-m">Earned</th><th class="num em-m">EPF</th><th class="num em-m">ESIC</th><th class="num em-m">TDS</th><th class="num em-m">Net paid</th><th class="em-m">Sub-bill</th></tr>
+          <th class="em-m">Attendance</th><th class="num em-m">Days</th><th class="num em-m">Earned</th><th class="num em-m">EPF</th><th class="num em-m">ESIC</th><th class="num em-m">TDS</th><th class="num em-m" title="Admin charges taken from the net this month">Admin</th><th class="num em-m">Net paid</th><th class="em-m">Sub-bill</th></tr>
       </thead>
       <tbody>
       @foreach($employees as $e)
@@ -171,20 +171,27 @@
           <td class="small"><div class="fw-semibold">{{ $e->post?->designation ?? '—' }}</div>
             <div class="em-sub">@if($e->post)<span class="wo-code" title="{{ $e->post->project->name }}">{{ $e->post->project->code }}</span>@endif {{ \App\Http\Controllers\StaffController::inchargeName($e) ?? '' }}</div></td>
           <td class="small"><x-paid-by :employee="$e" /><div class="text-truncate" title="{{ $e->bank_name }}">@unless($e->pay_by_hand){{ $e->bank_name ?? '—' }} <span class="mono">{{ $e->maskedAccount() }}</span>@endunless</div>
-            <div class="text-nowrap mt-1">@foreach(['pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS'] as $f => $l)<span @class(['wo-sw', 'on' => $e->{$f}]) title="{{ $l }} {{ $e->{$f} ? 'on' : 'off' }}">{{ $l }}</span>@endforeach</div></td>
+            <div class="text-nowrap mt-1">@foreach(['pf_applicable' => 'EPF', 'esic_applicable' => 'ESIC', 'tds_applicable' => 'TDS'] as $f => $l)<span @class(['wo-sw', 'on' => $e->{$f}]) title="{{ $l }} {{ $e->{$f} ? 'on' : 'off' }}">{{ $l }}</span>@endforeach</div>
+            {{-- Admin charges here too (owner, 21 Dec 2026): ₹ a month, changed at once; waits for owner approval like other pay changes. --}}
+            @php($admWait = $adminWait[$e->id] ?? null)
+            <div class="mt-1 text-nowrap {{ $admWait !== null ? 'bank-pending' : '' }}">@can('manage-masters')<form method="post" action="{{ route('employees.admin-charges', $e) }}" class="d-inline-flex align-items-center gap-1">@csrf @method('PATCH')
+                <span class="small text-secondary">Admin ₹</span><input type="number" step="0.01" min="0" name="admin_charges" value="{{ (float) $e->admin_charges ? rtrim(rtrim((string) $e->admin_charges, '0'), '.') : 0 }}" class="form-control form-control-sm text-end py-0" style="width:4.8rem" aria-label="Admin charges of {{ $e->name }}">
+                <button class="btn btn-sm wo-btn-blue py-0 px-2" title="Save admin charges of {{ $e->name }}">✓</button></form>
+              @else<span class="small text-secondary">Admin {{ (float) $e->admin_charges ? '₹'.rtrim(rtrim((string) $e->admin_charges, '0'), '.') : '–' }}</span>@endcan
+              @if($admWait !== null)<div class="small">waiting: ₹{{ rtrim(rtrim((string) $admWait, '0'), '.') }}</div>@endif</div></td>
           <td><x-status :value="$e->status" /></td>
           @if($mine->isEmpty())
-            <td colspan="8" class="em-m text-secondary small">No attendance in {{ $payMonth->format('M Y') }}</td>
+            <td colspan="9" class="em-m text-secondary small">No attendance in {{ $payMonth->format('M Y') }}</td>
           @else
-            @php($p = ['earned' => $mine->sum(fn ($r) => $r['pay']['earned'] ?? 0), 'epf' => $mine->sum(fn ($r) => $r['pay']['epf'] ?? 0), 'esic' => $mine->sum(fn ($r) => $r['pay']['esic'] ?? 0), 'tds' => $mine->sum(fn ($r) => $r['pay']['tds'] ?? 0), 'net' => $mine->sum(fn ($r) => $r['pay']['net'] ?? 0)])
+            @php($p = ['earned' => $mine->sum(fn ($r) => $r['pay']['earned'] ?? 0), 'epf' => $mine->sum(fn ($r) => $r['pay']['epf'] ?? 0), 'esic' => $mine->sum(fn ($r) => $r['pay']['esic'] ?? 0), 'tds' => $mine->sum(fn ($r) => $r['pay']['tds'] ?? 0), 'admin' => $mine->sum(fn ($r) => $r['pay']['admin'] ?? 0), 'net' => $mine->sum(fn ($r) => $r['pay']['net'] ?? 0)])
             @php($locked = $mine->contains(fn ($r) => $r['pay']))
             <td class="em-m small">@foreach($mine as $r)<div>@foreach($r['codes'] as $code => $n)<span class="em-code">{{ $code }} {{ $n }}</span>@endforeach <x-status :value="$r['sheet']->status" /></div>@endforeach</td>
             <td class="num em-m">{{ $mine->sum(fn ($r) => (float) $r['entry']->paid_days) + 0 }}</td>
             @if($locked)
-              <td class="num em-m">{{ $rs($p['earned']) }}</td><td class="num em-m">{{ $rs($p['epf']) }}</td><td class="num em-m">{{ $rs($p['esic']) }}</td><td class="num em-m">{{ $rs($p['tds']) }}</td>
+              <td class="num em-m">{{ $rs($p['earned']) }}</td><td class="num em-m">{{ $rs($p['epf']) }}</td><td class="num em-m">{{ $rs($p['esic']) }}</td><td class="num em-m">{{ $rs($p['tds']) }}</td><td class="num em-m">{{ $p['admin'] ? $rs($p['admin']) : '–' }}</td>
               <td class="num em-m fw-bold">{{ $rs($p['net']) }}@can('billing')<a class="ms-1 text-danger" href="{{ route('wage-register.slips', ['agency' => $e->agency_id, 'month' => $payMonth->format('Y-m'), 'employee' => $e->id]) }}" target="_blank" title="Wage slip {{ $payMonth->format('M Y') }} (PDF)"><i class="bi bi-file-earmark-person"></i></a>@endcan</td>
             @else
-              <td colspan="5" class="em-m small text-secondary text-center">Month not locked yet</td>
+              <td colspan="6" class="em-m small text-secondary text-center">Month not locked yet</td>
             @endif
             <td class="em-m small">@foreach($mine as $r)@if($r['bill'])<div><a class="mono" href="{{ route('invoices.show', $r['bill']->invoice_id) }}">{{ $r['bill']->invoice->invoice_no }}</a></div>@endif @endforeach</td>
           @endif
@@ -193,7 +200,7 @@
       </tbody>
       @if($mrows->contains(fn ($r) => $r['pay']))
       <tfoot><tr class="fw-semibold"><td colspan="7">Total paid for {{ $payMonth->format('F Y') }} (locked months)</td>
-        <td class="num">{{ $rs($mt['earned']) }}</td><td class="num">{{ $rs($mt['epf']) }}</td><td class="num">{{ $rs($mt['esic']) }}</td><td class="num">{{ $rs($mt['tds']) }}</td><td class="num">{{ $rs($mt['net']) }}</td><td></td></tr></tfoot>
+        <td class="num">{{ $rs($mt['earned']) }}</td><td class="num">{{ $rs($mt['epf']) }}</td><td class="num">{{ $rs($mt['esic']) }}</td><td class="num">{{ $rs($mt['tds']) }}</td><td class="num">{{ $rs($mt['admin'] ?? 0) }}</td><td class="num">{{ $rs($mt['net']) }}</td><td></td></tr></tfoot>
       @endif
     </table></div>
   </div>

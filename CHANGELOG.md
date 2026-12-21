@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.116.2 (2026-12-21): Admin charges in Employee Management
+
+- Employee Management: under EPF / ESIC / TDS each person has an "Admin ₹" box with ✓ (same value as the Employees list, Bank Letter and employee form; waits for owner approval like other pay changes), and the month's pay columns have a new "Admin" column (taken from the net) with its total. No database change
+
 ## 2.116.1 (2026-12-20): Admin charges on the Employees list
 
 - Employees list: new "Admin charges" column after EPF / ESIC / TDS - each person's ₹ a month in a small box, changed right there and saved with ✓ (same as on the Bank Letter and the employee form; waits for owner approval like other pay changes, shown amber "waiting: ₹…"). No database change
