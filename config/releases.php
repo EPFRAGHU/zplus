@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.122.2', 'date' => '2026-12-21 21:19', 'title' => 'No Agency filter when working in one company', 'type' => 'fix', 'notes' => [
+            'Working in SWACHHA or Z Plus (the company shown at the top), the Agency filter card is no longer shown on any page; the page still works for that company and the other filters get the space. Bank Letter takes the company by itself. Super Admins who choose "Both companies" after signing in still see the Agency filter. Display only, no database change',
+        ]],
         ['version' => '2.122.1', 'date' => '2026-12-21 21:11', 'title' => 'Smaller filter cards on one line', 'type' => 'fix', 'notes' => [
             'The colourful filter cards are smaller and sit side by side on one line, with Show, Clear and the Excel / PDF / Word buttons lined up at the bottom. Pages with many filters (e.g. Employees) wrap to a second line only when the screen is too narrow. Tablet two to a row, phone one. Display only, no database change',
         ]],

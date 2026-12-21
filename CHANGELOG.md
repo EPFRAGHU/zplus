@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.122.2 (2026-12-21): No Agency filter when working in one company
+
+- Working in SWACHHA or Z Plus (the company shown at the top), the Agency filter card is no longer shown on any page; the page still works for that company and the other filters get the space. Bank Letter takes the company by itself. Super Admins who choose "Both companies" after signing in still see the Agency filter. Display only, no database change
+
 ## 2.122.1 (2026-12-21): Smaller filter cards on one line
 
 - The colourful filter cards are smaller and sit side by side on one line, with Show, Clear and the Excel / PDF / Word buttons lined up at the bottom. Pages with many filters (e.g. Employees) wrap to a second line only when the screen is too narrow. Tablet two to a row, phone one. Display only, no database change

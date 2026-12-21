@@ -634,3 +634,6 @@ a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,[t
 .wo-bar .wo-btn-primary,.wo-bar a.btn-link,.wo-bar .wo-btn-excel,.wo-bar .wo-btn-pdf,.wo-bar .wo-btn-word,.wo-bar .wo-btn-zip{height:34px;min-height:34px;margin-bottom:8px;display:inline-flex;align-items:center;padding-top:0;padding-bottom:0;font-size:.9rem;line-height:1}
 .wo-bar .wo-pick:not(:has(input[type=checkbox])):hover,.wo-bar .wo-search:hover{transform:none;box-shadow:0 3px 10px rgba(0,0,0,.07)}
 }
+
+/* v2.122.2 (owner 21 Dec 2026): working in one company (shown at the top) = no Agency filter card; "Both companies" keeps it. */
+body[data-one-company] .wo-bar .wo-pick:has(select[name=agency]){display:none!important}

@@ -13,7 +13,8 @@
 <link href="{{ asset('css/app.css') }}?v={{ \App\Support\Release::version() }}" rel="stylesheet">
 {{ $head ?? '' }}
 </head>
-<body>
+{{-- Working in one company: the Agency filter is hidden on every page (owner, 21 Dec 2026); "Both companies" keeps it. --}}
+<body @if(\App\Support\Agency\AgencyContext::id()) data-one-company="{{ \App\Support\Agency\AgencyContext::id() }}" @endif>
 <div class="z-app">
   <aside class="z-rail" id="rail">
     <a class="z-brand" href="{{ auth()->user()->isPi() ? route('pi.home') : route('dashboard') }}"><span class="z-mark"><i class="bi bi-shield-check"></i></span><span><b>GuardSeva</b><small>{{ auth()->user()->isPi() ? 'PI portal' : 'Admin console' }}</small></span></a>
@@ -199,6 +200,16 @@
         said.textContent = '= ' + days[d.getDay()] + ', ' + m[3] + ' ' + months[+m[2] - 1] + ' ' + m[1];
       };
       inp.addEventListener('input', show); inp.addEventListener('change', show); show();
+    });
+  })();
+</script>
+<script>
+  // One company chosen: a hidden Agency filter still sends that company (e.g. a required "Choose agency" box).
+  (() => {
+    const id = document.body.dataset.oneCompany;
+    if (!id) return;
+    document.querySelectorAll('.wo-bar select[name=agency]').forEach(sel => {
+      if (!sel.value && [...sel.options].some(o => o.value === id)) sel.value = id;
     });
   })();
 </script>
