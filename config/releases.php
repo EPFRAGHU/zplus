@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.121.3', 'date' => '2026-12-21 20:56', 'title' => 'Tabs on one line, filters on the next', 'type' => 'fix', 'notes' => [
+            'Sub-bills, Tax invoices and Payments received: the blue tabs (All / Draft / Submitted / Paid / Not paid …, or Client-wise / Work order-wise / Receipts …) are on their own line, and all the filters (month, agency, client, work order, project, dates) share the line below, so every field is easy to see. On a phone the filters stay one under another. Display only, no database change',
+        ]],
         ['version' => '2.121.2', 'date' => '2026-12-21 20:21', 'title' => 'Payments received: "All clients" link works again', 'type' => 'fix', 'notes' => [
             'Payments received → Client-wise: on a work order or client page, "All clients" and the client name in the path line now go back up. Before, the remembered client / work order (v2.121.0) was put back and the page stayed on the work order. "Show all months and work orders" clears them too. No database change, figures unchanged',
         ]],
