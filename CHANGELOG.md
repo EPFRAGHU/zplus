@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.121.1 (2026-12-21): Red Leave button in attendance
+
+- Attendance: the "Leave" button under each name is now red (outline) so it stands out. Display only
+
 ## 2.121.0 (2026-12-21): Client and work order kept across all pages
 
 - The client or work order you choose in any filter is now remembered automatically and used on every other list page: Dashboard, Employees, Employee Management, Month-wise payments, Work Orders, Clients, Posts, Attendance, Sub-bills, Tax invoices, Payments received, Bank Letter, Register of wages, Statutory deductions, Post-wise summary, Month Tracker and Month Check. Choosing a work order also remembers its client; choosing another client forgets the old work order; choosing "All clients" / "All work orders" clears it everywhere. Kept for the company you are working in (changing company starts fresh); nothing to press

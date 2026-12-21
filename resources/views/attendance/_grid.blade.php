@@ -28,7 +28,7 @@
         <tr @class(['att-left' => $exit])><td><div class="fw-semibold">{{ $entry->employee->name }}</div><div class="small text-secondary">{{ $entry->employee->post?->designation }}</div>
           @if($editable && ! auth()->user()->isPi() && auth()->user()->can('manage-masters'))
             @php($openLeave = $entry->employee->leaves->first(fn ($l) => ! $l->rejoin_date))
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 mt-1 att-leave-btn" data-bs-toggle="modal" data-bs-target="#attLeaveModal"
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 mt-1 att-leave-btn" data-bs-toggle="modal" data-bs-target="#attLeaveModal"
               data-name="{{ $entry->employee->name }}" data-store="{{ route('employees.leaves.store', $entry->employee) }}"
               data-rejoin="{{ $openLeave ? route('employee-leaves.rejoin', $openLeave) : '' }}" data-open="{{ $openLeave?->label() }}"
               title="Leave from / to, or the rejoining date"><i class="bi bi-calendar-x me-1"></i>Leave</button>

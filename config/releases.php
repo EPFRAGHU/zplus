@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.121.1', 'date' => '2026-12-21 09:02', 'title' => 'Red Leave button in attendance', 'type' => 'fix', 'notes' => [
+            'Attendance: the "Leave" button under each name is now red (outline) so it stands out. Display only',
+        ]],
         ['version' => '2.121.0', 'date' => '2026-12-21 08:51', 'title' => 'Client and work order kept across all pages', 'type' => 'feature', 'notes' => [
             'The client or work order you choose in any filter is now remembered automatically and used on every other list page: Dashboard, Employees, Employee Management, Month-wise payments, Work Orders, Clients, Posts, Attendance, Sub-bills, Tax invoices, Payments received, Bank Letter, Register of wages, Statutory deductions, Post-wise summary, Month Tracker and Month Check. Choosing a work order also remembers its client; choosing another client forgets the old work order; choosing "All clients" / "All work orders" clears it everywhere. Kept for the company you are working in (changing company starts fresh); nothing to press',
             'Work Orders page: new "Client" drop-down. No database change',
