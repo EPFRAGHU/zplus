@@ -3,7 +3,9 @@
     $agencyId = request()->integer('agency') ?: null; $clientId = request()->integer('client') ?: null;
     $status = request('status');
     $q = request()->except('page');
-    $tabUrl = fn ($t) => route('employees.index', array_filter(['status' => $t] + $q, fn ($v) => $v !== null && $v !== ''));
+    $tabUrl = fn ($t) => route('employees.index', array_filter(['status' => $t, 'leave' => null] + $q, fn ($v) => $v !== null && $v !== ''));
+    $leaveUrl = fn ($l) => route('employees.index', array_filter(['leave' => $l, 'status' => null] + $q, fn ($v) => $v !== null && $v !== ''));
+    $leave = request('leave');
   @endphp
   <div class="wo">
     <div class="wo-head">
@@ -25,11 +27,15 @@
 
     <form class="wo-bar" method="get" action="{{ route('employees.index') }}" role="search">
       @if($status)<input type="hidden" name="status" value="{{ $status }}">@endif
+      @if($leave)<input type="hidden" name="leave" value="{{ $leave }}">@endif
       <nav class="wo-tabs" aria-label="Status">
-        <a href="{{ $tabUrl(null) }}" @class(['on' => ! $status])>All ({{ $figures['total'] }})</a>
+        <a href="{{ $tabUrl(null) }}" @class(['on' => ! $status && ! $leave])>All ({{ $figures['total'] }})</a>
         @foreach(\App\Models\Employee::STATUSES as $k => $v)
           <a href="{{ $tabUrl($k) }}" @class(['on' => $status === $k])><span class="wo-dot" style="background:{{ ['active' => '#16a34a', 'notice' => '#f59e0b', 'inactive' => '#94a3b8'][$k] ?? '#94a3b8' }}"></span>{{ $v }} ({{ $statusCounts[$k] ?? 0 }})</a>
         @endforeach
+        {{-- On leave today / back from leave (owner, 21 Dec 2026) --}}
+        <a href="{{ $leaveUrl('on_leave') }}" @class(['on' => $leave === 'on_leave'])><span class="wo-dot" style="background:#7c3aed"></span>On leave ({{ $leaveCounts['on_leave'] }})</a>
+        <a href="{{ $leaveUrl('rejoined') }}" @class(['on' => $leave === 'rejoined'])><span class="wo-dot" style="background:#0ea5e9"></span>Rejoined ({{ $leaveCounts['rejoined'] }})</a>
       </nav>
       <label class="wo-pick"><span>Agency:</span>
         <select id="f-agency" class="form-select" name="agency"><option value="">All</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
@@ -70,7 +76,7 @@
         @endif
         @php($proj = $e->post?->project)
         <tr>
-          <td class="text-nowrap"><a class="fw-semibold text-decoration-none" href="{{ route('employees.show', $e) }}">{{ $e->name }}</a><div class="mono small text-secondary">{{ $e->emp_code }}</div>@if(isset($sharedAccounts[$e->id]))<div><span class="badge text-bg-warning" title="Same bank account as {{ $sharedAccounts[$e->id] }}: one person on several projects">Same bank as {{ \Illuminate\Support\Str::limit($sharedAccounts[$e->id], 40) }}</span></div>@endif
+          <td class="text-nowrap"><a class="fw-semibold text-decoration-none" href="{{ route('employees.show', $e) }}">{{ $e->name }}</a><div class="mono small text-secondary">{{ $e->emp_code }}</div><x-leave-badge :employee="$e" />@if(isset($sharedAccounts[$e->id]))<div><span class="badge text-bg-warning" title="Same bank account as {{ $sharedAccounts[$e->id] }}: one person on several projects">Same bank as {{ \Illuminate\Support\Str::limit($sharedAccounts[$e->id], 40) }}</span></div>@endif
             @php($u = $usage[$e->id] ?? null)
             @if($u)@if($u['months'] || $u['lines'])<div class="emp-use" title="Attendance in {{ $u['months'] }} month(s), {{ $u['lines'] }} sub-bill line(s): kept for the history">{{ $u['months'] }} mo attendance · {{ $u['lines'] }} sub-bill{{ $u['lines'] === 1 ? '' : 's' }}</div>@else<div class="emp-use emp-unused" title="No attendance or sub-bill: this record can be deleted{{ $u['letters'] ? ' (its letter goes with it)' : '' }}">Not used{{ $u['letters'] ? ' · '.$u['letters'].' letter' : '' }}</div>@endif @endif</td>
           {{-- Post, Project and Project In-charge in columns of their own (owner, 22 Nov 2026). --}}

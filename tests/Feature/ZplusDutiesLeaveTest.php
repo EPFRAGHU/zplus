@@ -353,4 +353,30 @@ class ZplusDutiesLeaveTest extends TestCase
             ->assertSee('Ravi First ID (sample)')->assertSee('Ravi Second ID (sample)')->assertDontSee('Someone Else (sample)')->assertSee('Same bank as '.$b->emp_code);
         $this->actingAs($this->admin)->get(route('staff.index', ['use' => 'same_account']))->assertOk()->assertSee('Same bank as')->assertDontSee('Someone Else (sample)');
     }
+
+    /** Owner, 21 Dec 2026: On leave / Rejoined tabs and badges on the lists; Leave button on each attendance row. */
+    public function test_on_leave_and_rejoined_tabs_and_attendance_leave_button(): void
+    {
+        $away = $this->staff('Away Guard (sample)');
+        $back = $this->staff('Back Guard (sample)');
+        $here = $this->staff('Here Guard (sample)');
+        $away->leaves()->create(['agency_id' => $away->agency_id, 'from_date' => now()->subDays(3)->toDateString(), 'to_date' => now()->addDays(5)->toDateString()]);
+        $back->leaves()->create(['agency_id' => $back->agency_id, 'from_date' => now()->subDays(20)->toDateString(), 'rejoin_date' => now()->subDays(2)->toDateString()]);
+
+        $this->actingAs($this->admin)->get(route('employees.index'))->assertOk()->assertSee('On leave (1)')->assertSee('Rejoined (1)')
+            ->assertSee('On leave till')->assertSee('Rejoined '.now()->subDays(2)->format('d.m.Y'));
+        $this->actingAs($this->admin)->get(route('employees.index', ['leave' => 'on_leave']))->assertOk()
+            ->assertSee('Away Guard (sample)')->assertDontSee('Back Guard (sample)')->assertDontSee('Here Guard (sample)');
+        $this->actingAs($this->admin)->get(route('employees.index', ['leave' => 'rejoined']))->assertOk()
+            ->assertSee('Back Guard (sample)')->assertDontSee('Away Guard (sample)');
+        $this->actingAs($this->admin)->get(route('staff.index', ['leave' => 'on_leave']))->assertOk()
+            ->assertSee('On leave (1)')->assertSee('Away Guard (sample)')->assertDontSee('Here Guard (sample)');
+
+        // Leave from the attendance row: back to the attendance page
+        $sheet = $this->sheet();
+        $this->actingAs($this->admin)->get(route('attendance.show', $sheet))->assertOk()->assertSee('attLeaveModal')->assertSee(route('employees.leaves.store', $here), false);
+        $this->actingAs($this->admin)->from(route('attendance.show', $sheet))->post(route('employees.leaves.store', $here), ['from_date' => '2026-10-05', 'to_date' => '2026-10-06', 'from_attendance' => '1'])
+            ->assertRedirect(route('attendance.show', $sheet));
+        $this->assertSame('LV', $sheet->entries()->where('employee_id', $here->id)->first()->codes[5]);
+    }
 }

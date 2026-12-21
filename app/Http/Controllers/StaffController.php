@@ -31,7 +31,7 @@ class StaffController extends Controller
             default => ($e->agency?->name ?? 'zz').'|'.$e->name,
         };
         // The Employees page filters (owner, 21 Dec 2026): status, agency, client, work order, project, bank, used, search.
-        $employees = \App\Services\Masters\EmployeeFilters::apply(Employee::query(), $request)->with('agency', 'client', 'post.project.incharge')->get()
+        $employees = \App\Services\Masters\EmployeeFilters::apply(Employee::query(), $request)->with('agency', 'client', 'post.project.incharge', 'leaves')->get()
             ->sort(function ($a, $b) use ($key, $sort, $dir) {
                 [$ka, $kb] = [$key($a), $key($b)];
                 if (($ka === "\u{FFFF}") !== ($kb === "\u{FFFF}")) {
@@ -66,11 +66,12 @@ class StaffController extends Controller
 
         return view('staff.index', [
             'statusCounts' => \App\Services\Masters\EmployeeFilters::statusCounts($request),
+            'leaveCounts' => \App\Services\Masters\EmployeeFilters::leaveCounts(\App\Services\Masters\EmployeeFilters::apply(Employee::query(), new Request($request->except(['status', 'leave'])))),
             'sharedAccounts' => \App\Services\Masters\SameAccount::sharedMap(),
             'adminWait' => \App\Services\Approvals\StaffChanges::pendingField(collect($employees instanceof \Illuminate\Pagination\AbstractPaginator ? $employees->items() : $employees)->pluck('id'), 'admin_charges'),
             'sort' => $sort, 'dir' => $dir, 'payMonth' => $payMonth, 'monthPay' => $monthPay,
             'sortLinks' => collect(['emp_code', 'name', 'pi', 'post', 'project'])->mapWithKeys(fn ($col) => [$col => [
-                'url' => route('staff.index', array_filter($request->only(['status', 'agency', 'client', 'contract', 'project', 'bank', 'use', 'q']) + ['employee' => $request->integer('employee') ?: null, 'month' => $request->query('month'), 'sort' => $col,
+                'url' => route('staff.index', array_filter($request->only(['status', 'leave', 'agency', 'client', 'contract', 'project', 'bank', 'use', 'q']) + ['employee' => $request->integer('employee') ?: null, 'month' => $request->query('month'), 'sort' => $col,
                     'dir' => $sort === $col && $dir === 'asc' ? 'desc' : 'asc'])),
                 'icon' => $sort === $col ? ($dir === 'asc' ? 'bi-sort-alpha-down' : 'bi-sort-alpha-up-alt') : 'bi-arrow-down-up text-secondary',
                 'title' => $sort === $col && $dir === 'asc' ? 'Sorted A→Z. Click for Z→A' : 'Click to sort A→Z',

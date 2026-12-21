@@ -12,7 +12,7 @@
     <div class="wo-kpi k-amber"><i class="bi bi-heart-pulse"></i><div><div class="l">ESIC on</div><div class="v">{{ $employees->where('esic_applicable', true)->count() }}</div></div></div>
     <div class="wo-kpi k-red"><i class="bi bi-bank"></i><div><div class="l">Bank details missing</div><div class="v">{{ $employees->filter(fn ($e) => ! $e->bankComplete())->count() }}</div></div></div>
   </div>
-  <x-employee-filters :action="route('staff.index')" :counts="$statusCounts" :keep="['month' => request('month'), 'sort' => request('sort'), 'dir' => request('dir')]" />
+  <x-employee-filters :action="route('staff.index')" :counts="$statusCounts" :leave-counts="$leaveCounts" :keep="['month' => request('month'), 'sort' => request('sort'), 'dir' => request('dir')]" />
   <form method="get" class="wo-bar">
     <div class="wo-search position-relative" style="min-width:280px"><i class="bi bi-search" style="z-index:2"></i><label class="visually-hidden" for="emp-search">Employee</label>
       {{-- Type part of the name, Emp ID, post or project: matching employees drop down; click one (or Enter) to open their details.
@@ -152,7 +152,7 @@
       <b><i class="bi bi-people me-1 text-primary"></i>All employees</b><span class="wo-meta">{{ $employees->count() }} in total · click a name to see their details</span>
       @if($employee)<input type="hidden" name="employee" value="{{ $employee->id }}">@endif
       @if($sort)<input type="hidden" name="sort" value="{{ $sort }}"><input type="hidden" name="dir" value="{{ $dir }}">@endif
-      @foreach(['status', 'agency', 'client', 'contract', 'project', 'bank', 'use', 'q'] as $fk)@if(filled(request($fk)))<input type="hidden" name="{{ $fk }}" value="{{ request($fk) }}">@endif @endforeach
+      @foreach(['status', 'leave', 'agency', 'client', 'contract', 'project', 'bank', 'use', 'q'] as $fk)@if(filled(request($fk)))<input type="hidden" name="{{ $fk }}" value="{{ request($fk) }}">@endif @endforeach
       <div class="ms-auto d-flex align-items-center gap-2"><span class="small text-secondary">Pay for</span><x-month-picker :value="$payMonth->format('Y-m')" /></div>
     </form>
     <div class="table-responsive"><table class="table table-hover align-middle wo-table m-0 wo-staff em-table">
@@ -169,7 +169,7 @@
         @php($mine = $monthPay->get($e->id, collect()))
         <tr @class(['table-active' => $employee?->id === $e->id])>
           <td class="mono"><a href="{{ $link }}">{{ $e->emp_code }}</a></td>
-          <td><a class="fw-semibold" href="{{ $link }}">{{ $e->name }}</a><div class="em-sub">@if($e->mobile)<i class="bi bi-telephone me-1"></i>{{ $e->mobile }}@else—@endif</div>@if(isset($sharedAccounts[$e->id]))<span class="badge text-bg-warning" title="Same bank account as {{ $sharedAccounts[$e->id] }}">Same bank as {{ \Illuminate\Support\Str::limit($sharedAccounts[$e->id], 30) }}</span>@endif</td>
+          <td><a class="fw-semibold" href="{{ $link }}">{{ $e->name }}</a><div class="em-sub">@if($e->mobile)<i class="bi bi-telephone me-1"></i>{{ $e->mobile }}@else—@endif</div><x-leave-badge :employee="$e" />@if(isset($sharedAccounts[$e->id]))<span class="badge text-bg-warning" title="Same bank account as {{ $sharedAccounts[$e->id] }}">Same bank as {{ \Illuminate\Support\Str::limit($sharedAccounts[$e->id], 30) }}</span>@endif</td>
           <td class="small"><div class="fw-semibold">{{ $e->post?->designation ?? '—' }}</div>
             <div class="em-sub">@if($e->post)<span class="wo-code" title="{{ $e->post->project->name }}">{{ $e->post->project->code }}</span>@endif {{ \App\Http\Controllers\StaffController::inchargeName($e) ?? '' }}</div></td>
           <td class="small"><x-paid-by :employee="$e" /><div class="text-truncate" title="{{ $e->bank_name }}">@unless($e->pay_by_hand){{ $e->bank_name ?? '—' }} <span class="mono">{{ $e->maskedAccount() }}</span>@endunless</div>

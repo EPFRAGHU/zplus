@@ -1,19 +1,23 @@
 {{-- The Employees page filter bar, shared (owner, 21 Dec 2026): status tabs, agency, client, work order, project, bank
      details, used in bills and search. $show = which parts; $keep = other query values carried along (month, tab …). --}}
-@props(['action', 'show' => ['status', 'agency', 'client', 'contract', 'project', 'bank', 'use', 'q'], 'keep' => [], 'counts' => null])
+@props(['action', 'show' => ['status', 'agency', 'client', 'contract', 'project', 'bank', 'use', 'q'], 'keep' => [], 'counts' => null, 'leaveCounts' => null])
 @php($o = \App\Services\Masters\EmployeeFilters::options())
 @php($has = fn ($k) => in_array($k, $show, true))
 @php($status = request('status'))
-@php($tabUrl = fn ($s) => $action.'?'.http_build_query(array_filter(array_merge($keep, request()->only(['agency', 'client', 'contract', 'project', 'bank', 'use', 'q']), ['status' => $s]), fn ($v) => filled($v))))
+@php($leave = request('leave'))
+@php($tabUrl = fn ($s, $l = null) => $action.'?'.http_build_query(array_filter(array_merge($keep, request()->only(['agency', 'client', 'contract', 'project', 'bank', 'use', 'q']), ['status' => $s, 'leave' => $l]), fn ($v) => filled($v))))
 <form class="wo-bar ef-bar" method="get" action="{{ $action }}" role="search">
   @foreach($keep as $k => $v)@if(filled($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif @endforeach
   @if($has('status'))
     @if($status)<input type="hidden" name="status" value="{{ $status }}">@endif
+    @if($leave)<input type="hidden" name="leave" value="{{ $leave }}">@endif
     <nav class="wo-tabs" aria-label="Status">
-      <a href="{{ $tabUrl(null) }}" @class(['on' => ! $status])>All{{ $counts ? ' ('.$counts->sum().')' : '' }}</a>
+      <a href="{{ $tabUrl(null) }}" @class(['on' => ! $status && ! $leave])>All{{ $counts ? ' ('.$counts->sum().')' : '' }}</a>
       @foreach(\App\Models\Employee::STATUSES as $k => $v)
         <a href="{{ $tabUrl($k) }}" @class(['on' => $status === $k])><span class="wo-dot" style="background:{{ ['active' => '#16a34a', 'notice' => '#f59e0b', 'inactive' => '#94a3b8'][$k] ?? '#94a3b8' }}"></span>{{ $v }}{{ $counts ? ' ('.($counts[$k] ?? 0).')' : '' }}</a>
       @endforeach
+      <a href="{{ $tabUrl(null, 'on_leave') }}" @class(['on' => $leave === 'on_leave'])><span class="wo-dot" style="background:#7c3aed"></span>On leave{{ $leaveCounts ? ' ('.$leaveCounts['on_leave'].')' : '' }}</a>
+      <a href="{{ $tabUrl(null, 'rejoined') }}" @class(['on' => $leave === 'rejoined'])><span class="wo-dot" style="background:#0ea5e9"></span>Rejoined{{ $leaveCounts ? ' ('.$leaveCounts['rejoined'].')' : '' }}</a>
     </nav>
   @endif
   @if($has('agency'))<label class="wo-pick"><span>Agency:</span>

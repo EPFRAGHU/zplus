@@ -26,6 +26,13 @@
         @php($otRow = $otOn && $entry->employee->post?->allowsOvertime())
         @php($oth = (array) ($entry->ot_hours ?? []))
         <tr @class(['att-left' => $exit])><td><div class="fw-semibold">{{ $entry->employee->name }}</div><div class="small text-secondary">{{ $entry->employee->post?->designation }}</div>
+          @if($editable && ! auth()->user()->isPi() && auth()->user()->can('manage-masters'))
+            @php($openLeave = $entry->employee->leaves->first(fn ($l) => ! $l->rejoin_date))
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 mt-1 att-leave-btn" data-bs-toggle="modal" data-bs-target="#attLeaveModal"
+              data-name="{{ $entry->employee->name }}" data-store="{{ route('employees.leaves.store', $entry->employee) }}"
+              data-rejoin="{{ $openLeave ? route('employee-leaves.rejoin', $openLeave) : '' }}" data-open="{{ $openLeave?->label() }}"
+              title="Leave from / to, or the rejoining date"><i class="bi bi-calendar-x me-1"></i>Leave</button>
+          @endif
           @if($entry->employee->is_reliever)<span class="badge text-bg-warning" title="Works the others' off days; worked out and shown, not paid or billed">Reliever · not paid</span>@endif
           @foreach($entry->employee->leaves as $lv)@if($lv->from_date->lte($sheet->month->endOfMonth()) && (! $lv->lastDay() || $lv->lastDay()->gte($sheet->month->startOfMonth())))<div><span class="badge c-LV">{{ $lv->label() }}</span></div>@endif @endforeach
           @if($exit)<span class="badge text-bg-danger">{{ $entry->employee->replacedBy?->reasonLabel() ?? 'Resigned' }} · last day {{ $exit->format('d.m.Y') }}</span>
@@ -57,6 +64,33 @@
     </div>
   </div>
 </form>
+@if($editable && ! auth()->user()->isPi() && auth()->user()->can('manage-masters'))
+{{-- Leave from the attendance row (owner, 21 Dec 2026): the same leave as on the employee page; the grid updates after saving. --}}
+<div class="modal fade" id="attLeaveModal" tabindex="-1" aria-labelledby="attLeaveTitle" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title fs-5" id="attLeaveTitle">Leave – <span class="al-name"></span></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">
+    <div class="al-rejoin d-none mb-3"><div class="alert alert-info py-2 small mb-2"><span class="al-open"></span></div>
+      <form method="post" class="d-flex gap-2 align-items-end al-rejoin-form">@csrf @method('patch')<input type="hidden" name="from_attendance" value="1">
+        <div><label class="form-label small mb-0">Rejoined on</label><input type="date" name="rejoin_date" class="form-control form-control-sm" required data-no-said></div>
+        <button class="btn btn-sm btn-success">Save rejoining date</button></form><hr></div>
+    <form method="post" class="row g-2 al-store-form">@csrf<input type="hidden" name="from_attendance" value="1">
+      <div class="col-6"><label class="form-label small mb-0">On leave from</label><input type="date" name="from_date" class="form-control form-control-sm" required data-no-said></div>
+      <div class="col-6"><label class="form-label small mb-0">To (blank = not known)</label><input type="date" name="to_date" class="form-control form-control-sm" data-no-said></div>
+      <div class="col-12"><label class="form-label small mb-0">Reason</label><input name="reason" maxlength="300" class="form-control form-control-sm" placeholder="e.g. Medical, family"></div>
+      <div class="col-12 small text-secondary">Leave days are shown as LV (not paid). Enter the rejoining date when the person comes back.</div>
+      <div class="col-12 text-end"><button class="btn btn-sm wo-btn-primary">Save leave</button></div></form>
+  </div></div></div></div>
+<script>
+  document.querySelectorAll('.att-leave-btn').forEach(b => b.addEventListener('click', () => {
+    const m = document.getElementById('attLeaveModal');
+    m.querySelector('.al-name').textContent = b.dataset.name;
+    m.querySelector('.al-store-form').action = b.dataset.store;
+    const rj = m.querySelector('.al-rejoin');
+    rj.classList.toggle('d-none', !b.dataset.rejoin);
+    if (b.dataset.rejoin) { m.querySelector('.al-rejoin-form').action = b.dataset.rejoin; m.querySelector('.al-open').textContent = b.dataset.open; }
+  }));
+</script>
+@endif
 @if($zplus && $editable)
 <script>
   // Duties worked update as codes change (owner, 21 Dec 2026): P / 1 = 1, 2 = 2, 3 = 3, HD = ½; saved figures come from the server.

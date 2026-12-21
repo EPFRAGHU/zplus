@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.120.0 (2026-12-21): On leave and Rejoined tabs, Leave button in attendance
+
+- Employees list and Employee Management: new tabs "On leave (n)" (on leave today) and "Rejoined (n)" (back from a leave, rejoining date entered) next to All / Active / On notice / Inactive; each person shows a purple "On leave till …" or blue "Rejoined …" badge under the Emp ID. Statutory deductions and Register of wages have a "Leave" filter too
+- Attendance: each row has a "Leave" button opening a small box - On leave from / to / reason, or the "Rejoined on" date when a leave is open. Saved like on the employee page (leave days LV, not paid; locked months not changed) and you stay on the attendance page. No database change
+
 ## 2.119.0 (2026-12-21): Same bank account: filter, badge and checks everywhere
 
 - Employees list, Employee Management, Statutory deductions and Register of wages: "Used in bills" filter has "Same bank account (multiple projects)" - everyone whose bank account is also on another employee of the company (one person on several projects with different Employee IDs). A yellow badge "Same bank as ZP-1166 (ASI-US-II)" shows under the name on the Employees list and Employee Management

@@ -19,7 +19,30 @@ use Illuminate\Support\Collection;
 final class EmployeeFilters
 {
     /** Filters that pick employees (the reports narrow their rows to these people). */
-    public const PEOPLE = ['status', 'client', 'bank', 'use', 'q'];
+    public const PEOPLE = ['status', 'client', 'bank', 'use', 'q', 'leave'];
+
+    /** Leave tabs (owner, 21 Dec 2026): on leave today, or back from a leave (rejoining date entered). */
+    public const LEAVE = ['on_leave' => 'On leave', 'rejoined' => 'Rejoined'];
+
+    public static function leaveScope(Builder $q, ?string $leave): Builder
+    {
+        $today = now()->toDateString();
+
+        return match ($leave) {
+            // same rule as EmployeeLeave::covers(): until the day before rejoining, else until the "to" date (open = still on leave)
+            'on_leave' => $q->whereHas('leaves', fn ($l) => $l->where('from_date', '<=', $today)
+                ->where(fn ($w) => $w->where(fn ($r) => $r->whereNotNull('rejoin_date')->where('rejoin_date', '>', $today))
+                    ->orWhere(fn ($r) => $r->whereNull('rejoin_date')->where(fn ($t) => $t->whereNull('to_date')->orWhere('to_date', '>=', $today))))),
+            'rejoined' => $q->whereHas('leaves', fn ($l) => $l->whereNotNull('rejoin_date')->where('rejoin_date', '<=', $today)),
+            default => $q,
+        };
+    }
+
+    /** @return array{on_leave: int, rejoined: int} counts for the tabs, with the other filters applied */
+    public static function leaveCounts(Builder $base): array
+    {
+        return ['on_leave' => self::leaveScope(clone $base, 'on_leave')->count(), 'rejoined' => self::leaveScope(clone $base, 'rejoined')->count()];
+    }
 
     public static function apply(Builder $q, Request $r, bool $withStatus = true): Builder
     {
@@ -36,6 +59,7 @@ final class EmployeeFilters
             ->when($r->string('use')->value() === 'same_account', fn ($q) => $q->whereIn('id', array_keys(SameAccount::sharedMap())));
         if ($withStatus) {
             $q->when($r->string('status')->value(), fn ($q, $s) => $q->where('status', $s));
+            self::leaveScope($q, $r->query('leave'));
         }
 
         return $q;
@@ -49,7 +73,7 @@ final class EmployeeFilters
         }
         $q = Employee::query();
         $q->when($r->integer('client'), fn ($q, $id) => $q->where('client_id', $id));
-        $only = new Request(array_intersect_key($r->query(), array_flip(['status', 'bank', 'use', 'q'])));
+        $only = new Request(array_intersect_key($r->query(), array_flip(['status', 'bank', 'use', 'q', 'leave'])));
 
         return self::apply($q, $only)->pluck('id')->all();
     }

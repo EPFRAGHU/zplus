@@ -45,12 +45,14 @@ class EmployeeController extends Controller
         $figures = ['total' => (int) $statusCounts->sum(), 'active' => (int) ($statusCounts['active'] ?? 0), 'notice' => (int) ($statusCounts['notice'] ?? 0),
             'placed' => (clone $filtered)->whereNotNull('post_id')->count(),
             'bank' => count(self::bankMissingIds(clone $filtered))];
+        $leaveCounts = \App\Services\Masters\EmployeeFilters::leaveCounts(clone $filtered);
         $filtered->when($request->string('status')->value(), fn ($q, $s) => $q->where('status', $s));
+        \App\Services\Masters\EmployeeFilters::leaveScope($filtered, $request->query('leave'));   // On leave / Rejoined tabs (owner, 21 Dec 2026)
 
         // One block per agency (ZPS, SWH, ...): sort by agency name, then client, then employee name.
         $agencyName = Agency::query()->select('name')->whereColumn('agencies.id', 'employees.agency_id');
         $clientName = Client::query()->select('name')->whereColumn('clients.id', 'employees.client_id');
-        $employees = (clone $filtered)->with('post.project.contract', 'post.project.incharge', 'agency', 'client')
+        $employees = (clone $filtered)->with('post.project.contract', 'post.project.incharge', 'agency', 'client', 'leaves')
             ->orderByRaw('agency_id is null')->orderBy($agencyName)->orderBy($clientName)->orderBy('name')
             ->paginate(50)->withQueryString();
         $blockCounts = (clone $filtered)->selectRaw('agency_id, count(*) as total')->groupBy('agency_id')->pluck('total', 'agency_id');
@@ -65,7 +67,7 @@ class EmployeeController extends Controller
 
         $adminWait = \App\Services\Approvals\StaffChanges::pendingField(collect($employees instanceof \Illuminate\Pagination\AbstractPaginator ? $employees->items() : $employees)->pluck('id'), 'admin_charges');
 
-        return view('employees.index', ['sharedAccounts' => \App\Services\Masters\SameAccount::sharedMap(), 'adminWait' => $adminWait, 'usage' => $usage, 'figures' => $figures, 'statusCounts' => $statusCounts, 'workingAgency' => \App\Support\Agency\AgencyContext::agency(), 'employees' => $employees, 'blockCounts' => $blockCounts, 'carriedAgency' => $carriedAgency, 'clientCounts' => $clientCounts, 'projects' => Project::query()->with('contract')->orderBy('name')->get(),
+        return view('employees.index', ['leaveCounts' => $leaveCounts, 'sharedAccounts' => \App\Services\Masters\SameAccount::sharedMap(), 'adminWait' => $adminWait, 'usage' => $usage, 'figures' => $figures, 'statusCounts' => $statusCounts, 'workingAgency' => \App\Support\Agency\AgencyContext::agency(), 'employees' => $employees, 'blockCounts' => $blockCounts, 'carriedAgency' => $carriedAgency, 'clientCounts' => $clientCounts, 'projects' => Project::query()->with('contract')->orderBy('name')->get(),
             'contracts' => GemContract::query()->with('client:id,name,short_code')->orderBy('bid_no')->orderBy('contract_no')->get(['id', 'agency_id', 'client_id', 'bid_no', 'contract_no']),
             'agencies' => Agency::query()->orderBy('name')->get(), 'clients' => Client::query()->with('agency')->orderBy('name')->get()]);
     }

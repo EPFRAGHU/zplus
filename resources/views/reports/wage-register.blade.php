@@ -3,7 +3,7 @@
     $rs = fn (int $paise) => inr($paise / 100, true);
     $days = fn ($d) => rtrim(rtrim(number_format((float) $d, 2, '.', ''), '0'), '.');
     $base = array_filter(['month' => $month->format('Y-m'), 'agency' => $canPickAgency ? $agency?->id : null, 'client' => $client?->id, 'contract' => $contract?->id, 'project' => $project?->id]
-      + request()->only(['status', 'bank', 'use', 'q']), fn ($v) => filled($v));
+      + request()->only(['status', 'leave', 'bank', 'use', 'q']), fn ($v) => filled($v));
     $money = ['gross' => 'Gross wages', 'epf' => 'EPF 12%', 'esic' => 'ESIC 0.75%', 'other' => 'Other ded.', 'deductions' => 'Total ded.', 'net' => 'Net paid'];
     // Fixed widths so every work order's table lines up (Name takes the rest); scrolls below the minimum width.
     $minW = 36 + 96 + 200 + 120 + 80 + 70 + 110 * count($money) + 110;
@@ -40,7 +40,7 @@
           @foreach($projects as $p)<option value="{{ $p->id }}" @selected($project?->id === $p->id)>{{ $p->code }} – {{ $p->name }}</option>@endforeach</select></label>
       @include('partials.people-filters', ['agencyId' => $agency?->id])
       <button class="btn wo-btn-primary">Show</button>
-      @if($contract || collect(['status', 'client', 'bank', 'use', 'q'])->contains(fn ($k) => filled(request($k))))<a class="btn btn-link px-1" href="{{ route('wage-register.show', array_filter(['month' => $month->format('Y-m'), 'agency' => $canPickAgency ? $agency?->id : null])) }}">Clear</a>@endif
+      @if($contract || collect(['status', 'leave', 'client', 'bank', 'use', 'q'])->contains(fn ($k) => filled(request($k))))<a class="btn btn-link px-1" href="{{ route('wage-register.show', array_filter(['month' => $month->format('Y-m'), 'agency' => $canPickAgency ? $agency?->id : null])) }}">Clear</a>@endif
     </form>
 
     @if($data)

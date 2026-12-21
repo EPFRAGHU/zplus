@@ -34,7 +34,7 @@ class EmployeeLeaveController extends Controller
         $employee->leaves()->create($data + ['agency_id' => $employee->agency_id, 'created_by' => $request->user()->id]);
         $n = $this->attendance->applyLeaves($employee);
 
-        return redirect()->to(route('employees.show', $employee).'#leave')->with('status', 'Leave saved'.($n ? "; attendance of {$n} open month(s) updated (leave days not shown, not paid)." : '.'));
+        return ($request->boolean('from_attendance') ? back() : redirect()->to(route('employees.show', $employee).'#leave'))->with('status', 'Leave saved'.($n ? "; attendance of {$n} open month(s) updated (leave days not shown, not paid)." : '.'));
     }
 
     public function rejoin(Request $request, EmployeeLeave $leave): RedirectResponse
@@ -52,7 +52,7 @@ class EmployeeLeaveController extends Controller
         $leave->update(['rejoin_date' => $rejoin->toDateString()]);
         $this->attendance->applyLeaves($leave->employee);
 
-        return redirect()->to(route('employees.show', $leave->employee_id).'#leave')->with('status', 'Rejoined on '.$rejoin->format('d.m.Y').': attendance shows again from that day.');
+        return ($request->boolean('from_attendance') ? back() : redirect()->to(route('employees.show', $leave->employee_id).'#leave'))->with('status', 'Rejoined on '.$rejoin->format('d.m.Y').': attendance shows again from that day.');
     }
 
     public function destroy(EmployeeLeave $leave): RedirectResponse

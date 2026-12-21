@@ -2,6 +2,7 @@
      used in bills, search. Rows (and the PDF / Word / Excel) follow them. Expects $agencyId (clients of that agency). --}}
 @php($pfClients = \App\Models\Client::query()->when($agencyId ?? null, fn ($q, $id) => $q->where('agency_id', $id))->orderBy('name')->get(['id', 'name']))
 <label class="wo-pick"><span>Status:</span><select name="status" class="form-select"><option value="">All</option>@foreach(\App\Models\Employee::STATUSES as $k => $v)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $v }}</option>@endforeach</select></label>
+<label class="wo-pick"><span>Leave:</span><select name="leave" class="form-select"><option value="">Any</option>@foreach(\App\Services\Masters\EmployeeFilters::LEAVE as $k => $v)<option value="{{ $k }}" @selected(request('leave') === $k)>{{ $v }}</option>@endforeach</select></label>
 <label class="wo-pick"><span>Client:</span><select name="client" class="form-select"><option value="">All clients</option>@foreach($pfClients as $c)<option value="{{ $c->id }}" @selected(request()->integer('client') === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
 <label class="wo-pick"><span>Bank details:</span><select name="bank" class="form-select"><option value="">Any</option><option value="problem" @selected(request('bank') === 'problem')>Bank details missing</option></select></label>
 <label class="wo-pick" title="Used = has attendance in any month or a sub-bill line. Not used = can be deleted."><span>Used in bills:</span><select name="use" class="form-select"><option value="">Any</option>
