@@ -646,3 +646,15 @@ body[data-one-company] .wo-bar .wo-pick:has(select[name=agency]){display:none!im
 .wo-bar .wo-pick .z-month .form-select{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wo-bar .wo-search{max-width:380px}
 }
+
+/* v2.123.1: Bank Letter "Mark salary paid" fields on one line, evenly spaced, bottoms aligned (owner, 21 Dec 2026). */
+.sp-line{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.sp-line .sp-cell{flex:1 1 0;min-width:150px}
+.sp-line .sp-cell.sp-wide{flex-grow:1.4}
+.sp-line .sp-cell.sp-go{flex:0 0 auto;min-width:0}
+.sp-line .sp-cell .form-label{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.sp-line .sp-cell .form-control,.sp-line .sp-cell .form-select,.sp-line .sp-submit{height:34px}
+.sp-line .sp-submit{white-space:nowrap;padding:0 14px;display:inline-flex;align-items:center}
+@media (max-width:768px){.sp-line .sp-cell{flex:1 1 45%}.sp-line .sp-cell.sp-go{flex:1 1 100%}}
+.sp-line .sp-cell:first-child{min-width:175px}
+.sp-line .sp-cell:has(input[type=file]){min-width:190px}

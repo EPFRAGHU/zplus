@@ -32,15 +32,18 @@ class BankLetterController extends Controller
         // + Project In-charge and the salary batch (owner, 21 Dec 2026: pick an SBI DCR / NEFT batch to see who was in it).
         $batch = (string) $request->query('batch', '');
         $filters = ['client' => $request->integer('client') ?: null, 'contract' => $request->integer('contract') ?: null, 'project' => $request->integer('project') ?: null,
-            'pi' => $request->integer('pi') ?: null, 'batch' => preg_match('/^(\d+|none)$/', $batch) ? $batch : null];
+            'pi' => $request->integer('pi') ?: null, 'batch' => preg_match('/^(\d+|none|ref:.{1,80})$/u', $batch) ? $batch : null];
         $data = ['agencies' => $agencies, 'agency' => $agency, 'month' => $month, 'letter' => null, 'pending' => collect(), 'all' => collect(),
             'clients' => $clients, 'contracts' => $contracts, 'projects' => $projects, 'filters' => $filters];
         if ($agency) {
             [$locked, $pending] = $this->letters->sheets($agency, $month);
             $batchIds = match (true) {
                 $filters['batch'] === 'none' => ['not' => \App\Services\Payroll\SalaryLock::paidProjectIds($agency->id, $month)],
+                // one entry (#id), or every entry with the bank's batch number (ref:…), owner 21 Dec 2026
                 $filters['batch'] !== null => ['in' => \App\Support\Agency\AgencyContext::unscoped(fn () => \App\Models\SalaryPaymentProject::query()
-                    ->where('agency_id', $agency->id)->where('salary_payment_id', (int) $filters['batch'])->pluck('project_id')->map(fn ($id) => (int) $id)->all())],
+                    ->where('agency_id', $agency->id)->whereDate('month', $month->toDateString())
+                    ->whereIn('salary_payment_id', str_starts_with($filters['batch'], 'ref:') ? \App\Services\Payroll\SalaryLock::paymentIdsForReference($agency->id, substr($filters['batch'], 4)) : [(int) $filters['batch']])
+                    ->pluck('project_id')->map(fn ($id) => (int) $id)->all())],
                 default => null,
             };
             $fits = fn ($s) => (! $filters['client'] || (int) $s->project->contract->client_id === $filters['client'])
@@ -56,6 +59,8 @@ class BankLetterController extends Controller
             $paidIds = \App\Services\Payroll\SalaryLock::paidProjectIds($agency->id, $month);
             $toMark = $chosen->reject(fn ($s) => in_array((int) $s->project_id, $paidIds, true))->values();
             $data['salaryBatches'] = \App\Services\Payroll\SalaryLock::batches($agency->id, $month);
+            $data['batchRefs'] = \App\Services\Payroll\SalaryLock::referenceGroups($agency->id, $month);
+            $data['recentRefs'] = ['sbi' => \App\Services\Payroll\SalaryLock::recentReferences($agency->id, 'sbi_reference'), 'neft' => \App\Services\Payroll\SalaryLock::recentReferences($agency->id, 'neft_reference')];
             $data['salaryPaidIds'] = $paidIds;
             $data['salaryToMark'] = $toMark;
             $data['salaryToMarkLetter'] = $toMark->isNotEmpty() ? $this->letters->build($agency, $month, $toMark) : null;

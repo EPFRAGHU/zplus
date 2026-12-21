@@ -85,4 +85,70 @@ final class SalaryLock
     {
         self::assertProjectsOpen($tax->subBills()->pluck('project_id')->all(), $tax->month);
     }
+
+    /**
+     * The bank's batch number (owner, 21 Dec 2026): SBI gives one DCR batch number for a transfer that may cover several
+     * "Mark salary paid" entries (different projects, work orders, clients). References are compared trimmed and
+     * without regard to capitals or spaces.
+     */
+    public static function normRef(?string $ref): ?string
+    {
+        $r = mb_strtoupper(preg_replace('/\s+/', '', (string) $ref));
+
+        return $r === '' ? null : $r;
+    }
+
+    /**
+     * Paid entries of the company between two months, grouped by bank reference (SBI and NEFT), largest first.
+     *
+     * @return \Illuminate\Support\Collection<string, array{ref: string, kinds: list<string>, payments: \Illuminate\Support\Collection, employees: int, total_paise: int, projects: int, months: list<string>}>
+     */
+    public static function referenceGroups(?int $agencyId, CarbonInterface|string $from, CarbonInterface|string|null $to = null): \Illuminate\Support\Collection
+    {
+        $from = self::day($from);
+        $to = $to ? CarbonImmutable::parse(self::day($to))->endOfMonth()->toDateString() : CarbonImmutable::parse($from)->endOfMonth()->toDateString();
+        $payments = AgencyContext::unscoped(fn () => SalaryPayment::query()->withCount('projects')->where('status', 'paid')
+            ->when($agencyId, fn ($q, $id) => $q->where('agency_id', $id))->whereBetween('month', [$from, $to.' 23:59:59'])->orderBy('paid_on')->get());
+        $groups = [];
+        foreach ($payments as $p) {
+            foreach (['SBI' => $p->sbi_reference, 'NEFT' => $p->neft_reference] as $kind => $raw) {
+                if (! ($key = self::normRef($raw))) {
+                    continue;
+                }
+                $g = $groups[$key] ?? ['ref' => trim((string) $raw), 'kinds' => [], 'payments' => collect()];
+                $g['kinds'][$kind] = $kind;
+                if (! $g['payments']->contains('id', $p->id)) {
+                    $g['payments']->push($p);
+                }
+                $groups[$key] = $g;
+            }
+        }
+
+        return collect($groups)->map(fn ($g) => $g + ['kinds' => array_values($g['kinds']),
+            'employees' => (int) $g['payments']->sum('employees'), 'total_paise' => (int) $g['payments']->sum('total_paise'),
+            'projects' => (int) $g['payments']->sum('projects_count'),
+            'months' => $g['payments']->map(fn ($p) => $p->month->format('M Y'))->unique()->values()->all()])
+            ->sortByDesc('total_paise');
+    }
+
+    /** Ids of the paid entries carrying this bank reference (SBI or NEFT). */
+    public static function paymentIdsForReference(?int $agencyId, string $ref): array
+    {
+        $key = self::normRef($ref);
+        if (! $key) {
+            return [];
+        }
+
+        return AgencyContext::unscoped(fn () => SalaryPayment::query()->where('status', 'paid')->when($agencyId, fn ($q, $id) => $q->where('agency_id', $id))
+            ->where(fn ($w) => $w->whereNotNull('sbi_reference')->orWhereNotNull('neft_reference'))->get(['id', 'sbi_reference', 'neft_reference'])
+            ->filter(fn ($p) => self::normRef($p->sbi_reference) === $key || self::normRef($p->neft_reference) === $key)->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
+    }
+
+    /** Earlier references of the company (newest first) to pick from when marking another entry paid. */
+    public static function recentReferences(?int $agencyId, string $field, int $limit = 30): array
+    {
+        return AgencyContext::unscoped(fn () => SalaryPayment::query()->where('status', 'paid')->when($agencyId, fn ($q, $id) => $q->where('agency_id', $id))
+            ->whereNotNull($field)->latest('id')->limit(200)->pluck($field)->map(fn ($r) => trim((string) $r))->filter()
+            ->unique(fn ($r) => self::normRef($r))->take($limit)->values()->all());
+    }
 }

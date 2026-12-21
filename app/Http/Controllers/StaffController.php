@@ -104,12 +104,19 @@ class StaffController extends Controller
             $ofClient = \App\Models\Project::query()->whereHas('contract', fn ($c) => $c->where('client_id', $client))->pluck('id')->map(fn ($id) => (int) $id)->all();
             $allowed = $allowed === null ? $ofClient : array_values(array_intersect($allowed, $ofClient));
         }
+        $batchParam = (string) $request->query('batch', '');
+        $batchIds = match (true) {
+            str_starts_with($batchParam, 'ref:') => \App\Services\Payroll\SalaryLock::paymentIdsForReference($agency, substr($batchParam, 4)),
+            ctype_digit($batchParam) && $batchParam !== '' => [(int) $batchParam],
+            default => null,
+        };
         $rows = $payments->rows($from, $to, $filters)
             ->when($allowed !== null, fn ($c) => $c->filter(fn ($r) => in_array((int) $r['sheet']->project_id, $allowed, true)))
             ->when($agency, fn ($c) => $c->filter(fn ($r) => $r['employee']->agency_id === $agency))
             ->when($request->query('state') === 'locked', fn ($c) => $c->filter(fn ($r) => $r['pay']))
             ->when($request->query('state') === 'open', fn ($c) => $c->reject(fn ($r) => $r['pay']))
-            ->when($request->integer('batch'), fn ($c, $id) => $c->filter(fn ($r) => $r['batch']?->id === $id))
+            // one entry (#id) or every entry with the bank's batch number (ref:…), owner 21 Dec 2026
+            ->when($batchIds !== null, fn ($c) => $c->filter(fn ($r) => $r['batch'] && in_array((int) $r['batch']->id, $batchIds, true)))
             ->when(array_key_exists((string) $request->query('channel'), \App\Services\Payroll\MonthPayments::CHANNELS), fn ($c) => $c->filter(fn ($r) => $r['channel'] === $request->query('channel')))
             ->when($q !== '', fn ($c) => $c->filter(fn ($r) => str_contains(mb_strtolower($r['employee']->emp_code.' '.$r['employee']->name.' '.$r['sheet']->project->code), mb_strtolower($q))))
             ->values();
@@ -118,9 +125,8 @@ class StaffController extends Controller
             'rows' => $rows, 'totals' => \App\Services\Payroll\MonthPayments::totals($rows), 'from' => $from, 'to' => $to, 'q' => $q,
             'agency' => $agency, 'filters' => $filters, 'state' => $request->query('state'), 'client' => $client,
             'clients' => \App\Models\Client::query()->when($agency, fn ($c, $id) => $c->where('agency_id', $id))->orderBy('name')->get(['id', 'name']),
-            'batch' => $request->integer('batch') ?: null, 'channel' => $request->query('channel'),
-            'batches' => \App\Models\SalaryPayment::query()->where('status', 'paid')->when($agency, fn ($b, $id) => $b->where('agency_id', $id))
-                ->whereBetween('month', [$from->startOfMonth()->toDateString(), $to->endOfMonth()->toDateString().' 23:59:59'])->orderByDesc('paid_on')->get(),
+            'batch' => $batchParam !== '' ? $batchParam : null, 'channel' => $request->query('channel'),
+            'batchRefs' => \App\Services\Payroll\SalaryLock::referenceGroups($agency, $from, $to),
             'agencies' => \App\Models\Agency::query()->orderBy('name')->get(['id', 'name']),
             'contracts' => \App\Models\GemContract::query()->when($agency, fn ($c, $id) => $c->where('agency_id', $id))->when($client, fn ($c, $id) => $c->where('client_id', $id))->orderBy('contract_no')->get(['id', 'contract_no']),
             'projects' => \App\Models\Project::query()->when($filters['contract'], fn ($p, $id) => $p->where('gem_contract_id', $id))

@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.123.1', 'date' => '2026-12-21 21:55', 'title' => 'One SBI batch number for many salary entries', 'type' => 'fix', 'notes' => [
+            'Bank Letter → Salary payment: the same SBI DCR batch number (or NEFT UTR / batch) can be entered on any number of "Mark salary paid" entries - different projects, work orders, clients and staff. Earlier numbers of the company are offered in a list as you type',
+            'The Salary batch filter (Bank Letter and Month-wise payments) now lists each bank batch number once, with how many entries, projects and staff it covers; choosing it shows everyone paid in that batch (spaces and capitals ignored, e.g. " dcr-7788 " = "DCR-7788"). Each paid entry has a "Show this batch" link',
+            'The "Mark salary paid" boxes (paid on, paid by, SBI and NEFT references, proof, remarks, button) now sit on one line, evenly spaced and lined up. No database change, no amounts change',
+        ]],
         ['version' => '2.123.0', 'date' => '2026-12-21 21:44', 'title' => 'Same filters on every page: Client, Work order, Project, PI, Post, search, salary batch', 'type' => 'feature', 'notes' => [
             'Month, Client, Work order and Project are now on every list page that was missing one: Tax invoices (work order, project), Payments received (project), Month Tracker (project), Month-wise payments (client), Project In-charge (client, work order, project), Approvals (client, work order, project) and Replacements (all, with a month picker)',
             'New Project In-charge and Post filters: Sub-bills, Tax invoices, Attendance, Employees, Employee Management, Bank Letter (PI), Month Tracker, Payments received, Month-wise payments, Register of wages, Statutory deductions, Replacements, Approvals (PI). A PI with no projects shows nothing; Post matches the designation whatever its capitals',

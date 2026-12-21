@@ -87,6 +87,18 @@ class CommonFiltersTest extends TestCase
 
         $this->get(route('bank-letters.index', ['agency' => $agency, 'month' => '2026-10']))->assertOk()->assertSee('Salary batch')->assertSee('DCR-7788')->assertSee('Worker AAA')->assertSee('Worker BBB');
         $this->get(route('bank-letters.index', ['agency' => $agency, 'month' => '2026-10', 'batch' => $batch->id]))->assertOk()->assertSee('Worker AAA')->assertDontSee('Worker BBB');
+        // The same SBI batch number on a second entry (another project) - accepted, and one choice shows both (owner, 21 Dec 2026)
+        $second = AgencyContext::unscoped(fn () => SalaryPayment::query()->create(['agency_id' => $agency, 'month' => '2026-10-01', 'status' => 'paid', 'paid_on' => '2026-11-07',
+            'mode' => 'dcr', 'sbi_reference' => ' dcr-7788 ', 'employees' => 1, 'total_paise' => 100]));
+        $mph = \App\Models\Project::query()->where('gem_contract_id', '!=', $this->contract->id)->whereHas('contract', fn ($q) => $q->where('agency_id', $agency))->firstOrFail();
+        AgencyContext::unscoped(fn () => SalaryPaymentProject::query()->create(['salary_payment_id' => $second->id, 'agency_id' => $agency, 'project_id' => $mph->id, 'month' => '2026-10-01']));
+        $this->get(route('bank-letters.index', ['agency' => $agency, 'month' => '2026-10']))->assertOk()->assertSee('SBI batch DCR-7788 · 2 entries', false);
+        $both = $this->get(route('bank-letters.index', ['agency' => $agency, 'month' => '2026-10', 'batch' => 'ref:DCR-7788', 'client' => '', 'contract' => '']))->assertOk();
+        $both->assertSee('Worker AAA')->assertDontSee('Worker BBB');
+        $mphStaff = Employee::query()->whereHas('post', fn ($q) => $q->where('project_id', $mph->id))->where('status', 'active')->firstOrFail()->name;
+        $both->assertSee($mphStaff);
+        $this->get(route('bank-letters.index', ['agency' => $agency, 'month' => '2026-10', 'batch' => $batch->id, 'client' => '', 'contract' => '']))->assertOk()->assertDontSee($mphStaff);
+        $this->get(route('staff.payments', ['from' => '2026-10', 'to' => '2026-10', 'batch' => 'ref:dcr-7788']))->assertOk()->assertSee('SBI batch DCR-7788', false)->assertSee('Worker AAA')->assertDontSee('Worker BBB');
         $this->get(route('bank-letters.index', ['agency' => $agency, 'month' => '2026-10', 'batch' => 'none']))->assertOk()->assertSee('Worker BBB')->assertDontSee('Worker AAA');
     }
 

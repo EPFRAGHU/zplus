@@ -38,9 +38,11 @@
       <label class="wo-pick filter-batch" for="f-batch"><span>Salary batch</span>
         <select id="f-batch" name="batch" class="form-select"><option value="">All</option>
           <option value="none" @selected($filters['batch'] === 'none')>Not yet paid</option>
-          @foreach(collect($salaryBatches ?? [])->filter->isPaid() as $b)
-            <option value="{{ $b->id }}" @selected((string) $filters['batch'] === (string) $b->id)>Batch #{{ $b->id }} · {{ $b->instrument() }} · {{ $b->employees }} staff · {{ inr($b->total_paise / 100, true) }}</option>
-          @endforeach</select></label>
+          {{-- By the bank's batch number (owner, 21 Dec 2026): one SBI DCR / NEFT batch may cover several entries below. --}}
+          @foreach($batchRefs ?? [] as $g)
+            <option value="ref:{{ $g['ref'] }}" @selected(\App\Services\Payroll\SalaryLock::normRef(substr((string) $filters['batch'], 4)) === \App\Services\Payroll\SalaryLock::normRef($g['ref']) && str_starts_with((string) $filters['batch'], 'ref:'))>{{ implode(' / ', $g['kinds']) }} batch {{ $g['ref'] }} · {{ $g['payments']->count() }} {{ $g['payments']->count() === 1 ? 'entry' : 'entries' }} · {{ $g['projects'] }} projects · {{ $g['employees'] }} staff · {{ inr($g['total_paise'] / 100, true) }}</option>
+          @endforeach
+          @if(ctype_digit((string) $filters['batch']))<option value="{{ $filters['batch'] }}" selected>Entry #{{ $filters['batch'] }}</option>@endif</select></label>
     @endif
     <button class="btn wo-btn-primary">Show employees</button>
     @if(array_filter($filters))<a class="btn btn-link px-1" href="{{ route('bank-letters.index', ['agency' => $agency?->id, 'month' => $month->format('Y-m')]) }}">Clear</a>@endif
@@ -96,6 +98,7 @@
               <div class="me-auto">
                 @if($sp->isPaid())<span class="badge text-bg-success me-1">Paid · locked</span>@else<span class="badge text-bg-warning me-1">Reopened</span>@endif
                 <b>{{ $sp->instrument() }}</b> · {{ $sp->employees }} {{ $sp->employees === 1 ? 'employee' : 'employees' }} · {{ inr($sp->total_paise / 100, true) }}
+                @if($sp->isPaid() && ($sp->sbi_reference || $sp->neft_reference))<a class="ms-1 small" href="{{ route('bank-letters.index', ['agency' => $agency->id, 'month' => $month->format('Y-m'), 'batch' => 'ref:'.($sp->sbi_reference ?: $sp->neft_reference), 'client' => '', 'contract' => '']) }}"><i class="bi bi-funnel"></i> Show this batch</a>@endif
                 <div class="text-secondary">{{ $sp->scope }}@if($sp->remarks) · {{ $sp->remarks }}@endif · marked by {{ $sp->markedBy?->name ?? '—' }}
                   @if($sp->proof_path) · <a href="{{ route('salary-payments.proof', $sp) }}"><i class="bi bi-paperclip"></i>{{ $sp->proof_name ?: 'proof' }}</a>@endif
                   @if(! $sp->isPaid()) · reopened {{ $sp->reopened_at?->timezone('Asia/Kolkata')->format('d.m.Y H:i') }}: {{ $sp->reopen_reason }}@endif</div>
@@ -128,19 +131,24 @@
                 </details>
               </div>
             </div>
-            <div class="col-6 col-lg-3"><label class="form-label sp-label">Paid on <span class="text-success fw-normal" id="sp-paid-said"></span></label>
+            {{-- All on one line (owner, 21 Dec 2026): date, mode, SBI and NEFT references, proof, remarks, button. --}}
+            <div class="col-12"><div class="sp-line">
+            <div class="sp-cell"><label class="form-label sp-label">Paid on <span class="text-success fw-normal" id="sp-paid-said"></span></label>
               <input type="date" name="paid_on" id="sp-paid-on" class="form-control form-control-sm" data-no-said value="{{ old('paid_on', now()->timezone('Asia/Kolkata')->toDateString()) }}" max="{{ now()->timezone('Asia/Kolkata')->toDateString() }}" required></div>
-            <div class="col-6 col-lg-3"><label class="form-label sp-label">Paid by</label>
+            <div class="sp-cell"><label class="form-label sp-label">Paid by</label>
               <select name="mode" class="form-select form-select-sm">@foreach(\App\Models\SalaryPayment::MODES as $k => $l)<option value="{{ $k }}" @selected(old('mode', 'mixed') === $k)>{{ $l }}</option>@endforeach</select></div>
-            <div class="col-6 col-lg-3"><label class="form-label sp-label">SBI reference <span class="text-secondary fw-normal">({{ $salaryToMarkLetter['sbi']->count() }} staff)</span></label>
-              <input name="sbi_reference" class="form-control form-control-sm" value="{{ old('sbi_reference') }}" maxlength="80" placeholder="DCR / cheque / ref no."></div>
-            <div class="col-6 col-lg-3"><label class="form-label sp-label">NEFT reference <span class="text-secondary fw-normal">({{ $salaryToMarkLetter['neft']->count() }} staff)</span></label>
-              <input name="neft_reference" class="form-control form-control-sm" value="{{ old('neft_reference') }}" maxlength="80" placeholder="UTR / batch no."></div>
-            <div class="col-6 col-lg-3"><label class="form-label sp-label">Proof <span class="text-secondary fw-normal">(optional)</span></label>
+            <div class="sp-cell"><label class="form-label sp-label">SBI reference <span class="text-secondary fw-normal">({{ $salaryToMarkLetter['sbi']->count() }} staff)</span></label>
+              <input name="sbi_reference" class="form-control form-control-sm" value="{{ old('sbi_reference') }}" maxlength="80" placeholder="DCR batch no." list="sbiRefs" autocomplete="off" title="The same SBI batch number can be entered again for other projects, work orders or clients paid in that batch; pick it from the list.">
+              <datalist id="sbiRefs">@foreach($recentRefs['sbi'] ?? [] as $r)<option value="{{ $r }}">@endforeach</datalist></div>
+            <div class="sp-cell"><label class="form-label sp-label">NEFT reference <span class="text-secondary fw-normal">({{ $salaryToMarkLetter['neft']->count() }} staff)</span></label>
+              <input name="neft_reference" class="form-control form-control-sm" value="{{ old('neft_reference') }}" maxlength="80" placeholder="UTR / batch no." list="neftRefs" autocomplete="off">
+              <datalist id="neftRefs">@foreach($recentRefs['neft'] ?? [] as $r)<option value="{{ $r }}">@endforeach</datalist></div>
+            <div class="sp-cell"><label class="form-label sp-label">Proof <span class="text-secondary fw-normal">(optional)</span></label>
               <input type="file" name="proof" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png"></div>
-            <div class="col-6 col-lg-6"><label class="form-label sp-label">Remarks <span class="text-secondary fw-normal">(optional)</span></label>
+            <div class="sp-cell sp-wide"><label class="form-label sp-label">Remarks <span class="text-secondary fw-normal">(optional)</span></label>
               <input name="remarks" class="form-control form-control-sm" value="{{ old('remarks') }}" maxlength="500"></div>
-            <div class="col-12 col-lg-3"><button class="btn wo-btn-primary btn-sm w-100 sp-submit"><i class="bi bi-check2-circle me-1"></i>Mark salary paid and lock</button></div>
+            <div class="sp-cell sp-go"><button class="btn wo-btn-primary btn-sm w-100 sp-submit"><i class="bi bi-check2-circle me-1"></i>Mark salary paid and lock</button></div>
+            </div></div>
             <script>
               (function () { // the date in words beside the label, so 12/01 cannot be read as 1 December by mistake
                 const i = document.getElementById('sp-paid-on'), o = document.getElementById('sp-paid-said');
