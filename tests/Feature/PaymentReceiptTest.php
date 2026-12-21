@@ -159,7 +159,7 @@ class PaymentReceiptTest extends TestCase
             ->assertSee('Paid / pending')->assertSee('Bill month:')->assertSee('Oct 2026')->assertSee($paid->invoice_no)->assertSee($open->invoice_no)
             ->assertSee('Entered, waiting for approval')
             ->assertSee('Figures below are only')->assertSee('for Oct 2026 bills');   // the figure boxes say what they count (owner, 10 Dec 2026)
-        $this->get(route('payments.index', ['tab' => 'month', 'month' => 'all']))->assertOk()->assertDontSee('Figures below are only');
+        $this->get(route('payments.index', ['tab' => 'month', 'month' => 'all', 'client' => '']))->assertOk()->assertDontSee('Figures below are only');   // "All clients" (the client chosen above is otherwise kept, owner 21 Dec 2026)
         $this->assertSame(1, substr_count($page->getContent(), 'badge text-bg-success">Paid<'));
 
         $report = app(\App\Services\Payments\PaymentReports::class)->monthStatus('2026-10', $this->contract->client_id, $this->contract->id);
@@ -243,10 +243,11 @@ class PaymentReceiptTest extends TestCase
         $this->get(route('dashboard'))->assertSee(e(route('payments.index', ['last' => 1])), false);
         $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index'));   // nothing chosen yet
         $this->get(route('payments.index', ['tab' => 'month', 'month' => '2026-10', 'contract' => $this->contract->id]))->assertOk();
-        $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['tab' => 'month', 'contract' => $this->contract->id, 'month' => '2026-10']));
-        $this->get(route('payments.index'))->assertOk();   // a plain link shows everything and keeps the choice
-        $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['tab' => 'month', 'contract' => $this->contract->id, 'month' => '2026-10']));
-        $this->get(route('payments.index', ['tab' => 'outstanding']))->assertOk();
+        $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['tab' => 'month', 'contract' => $this->contract->id, 'client' => $this->contract->client_id, 'month' => '2026-10']));   // the work order's client is remembered too
+        // a plain link keeps the work order and its client (owner, 21 Dec 2026: the choice is kept in every module)
+        $this->get(route('payments.index'))->assertOk();
+        $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['contract' => $this->contract->id, 'client' => $this->contract->client_id]));
+        $this->get(route('payments.index', ['tab' => 'outstanding', 'client' => '']))->assertOk();   // "All clients"
         $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['tab' => 'outstanding']));
     }
 

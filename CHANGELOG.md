@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.121.0 (2026-12-21): Client and work order kept across all pages
+
+- The client or work order you choose in any filter is now remembered automatically and used on every other list page: Dashboard, Employees, Employee Management, Month-wise payments, Work Orders, Clients, Posts, Attendance, Sub-bills, Tax invoices, Payments received, Bank Letter, Register of wages, Statutory deductions, Post-wise summary, Month Tracker and Month Check. Choosing a work order also remembers its client; choosing another client forgets the old work order; choosing "All clients" / "All work orders" clears it everywhere. Kept for the company you are working in (changing company starts fresh); nothing to press
+- Work Orders page: new "Client" drop-down. No database change
+
 ## 2.120.1 (2026-12-21): Sundays in red; overtime only on days worked
 
 - Attendance: Sunday dates and weekdays are red and the Sunday column has a red outline; the SUN code is light red with red text

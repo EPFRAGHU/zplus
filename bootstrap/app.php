@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', \Illuminate\Session\Middleware\AuthenticateSession::class);
         // Salary paid: the month's attendance and bills are locked (owner, 14 Dec 2026).
         $middleware->appendToGroup('web', \App\Http\Middleware\RefuseInPaidSalaryMonth::class);
+        $middleware->appendToGroup('web', \App\Http\Middleware\RememberClientFilter::class);   // last client / work order chosen is kept (owner, 21 Dec 2026)
         $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class, 'active' => \App\Http\Middleware\EnsureActiveAccount::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

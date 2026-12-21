@@ -87,7 +87,7 @@ class PostSummaryTest extends TestCase
         $this->actingAs($this->dev)->get(route('post-summary.show', $q))->assertOk()
             ->assertSee('Post-wise summary – October 2026')->assertSee('Field Worker')->assertSee('Driver')
             ->assertSee('As on the sub-bills (stored figures)')->assertSee(route('post-summary.excel', $q))->assertSee(route('post-summary.pdf', $q));
-        $this->get(route('post-summary.show', ['month' => '2026-10']))->assertOk()->assertSee('Choose the work order')->assertSee('GEMC-000000000000002');
+        $this->get(route('post-summary.show', ['month' => '2026-10', 'contract' => '']))->assertOk()->assertSee('Choose the work order')->assertSee('GEMC-000000000000002');
 
         $xlsx = $this->get(route('post-summary.excel', $q))->assertOk()
             ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')->streamedContent();

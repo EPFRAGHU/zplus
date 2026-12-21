@@ -40,6 +40,9 @@
       <label class="wo-pick"><span>Agency:</span>
         <select name="agency" class="form-select" onchange="this.form.contract && (this.form.contract.value = ''); this.form.project && (this.form.project.value = ''); this.form.submit()"><option value="">All</option>@foreach($agencies as $a)<option value="{{ $a->id }}" @selected($agencyId === $a->id)>{{ $a->name }}</option>@endforeach</select></label>
       {{-- Work order / project filter like Attendance and Sub-bills (owner, 7 Dec 2026); lists follow the chosen agency and work order. --}}
+      @php($clientPick = \App\Models\Client::query()->when(request()->integer('agency'), fn ($q, $id) => $q->where('agency_id', $id))->orderBy('name')->get(['id', 'name']))
+      <label class="wo-pick"><span>Client:</span>
+        <select name="client" class="form-select" onchange="this.form.contract && (this.form.contract.value = ''); this.form.project && (this.form.project.value = ''); this.form.submit()"><option value="">All clients</option>@foreach($clientPick as $c)<option value="{{ $c->id }}" @selected(request()->integer('client') === $c->id)>{{ $c->name }}</option>@endforeach</select></label>
       <label class="wo-pick"><span>Work order:</span>
         <select name="contract" class="form-select" onchange="this.form.project && (this.form.project.value = ''); this.form.submit()"><option value="">All</option>@foreach($contractOptions as $k)<option value="{{ $k->id }}" @selected($contractId === $k->id)>{{ $k->pickLabel() }}</option>@endforeach</select></label>
       <label class="wo-pick"><span>Project:</span>

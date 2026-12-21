@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.121.0', 'date' => '2026-12-21 08:51', 'title' => 'Client and work order kept across all pages', 'type' => 'feature', 'notes' => [
+            'The client or work order you choose in any filter is now remembered automatically and used on every other list page: Dashboard, Employees, Employee Management, Month-wise payments, Work Orders, Clients, Posts, Attendance, Sub-bills, Tax invoices, Payments received, Bank Letter, Register of wages, Statutory deductions, Post-wise summary, Month Tracker and Month Check. Choosing a work order also remembers its client; choosing another client forgets the old work order; choosing "All clients" / "All work orders" clears it everywhere. Kept for the company you are working in (changing company starts fresh); nothing to press',
+            'Work Orders page: new "Client" drop-down. No database change',
+        ]],
         ['version' => '2.120.1', 'date' => '2026-12-21 08:34', 'title' => 'Sundays in red; overtime only on days worked', 'type' => 'fix', 'notes' => [
             'Attendance: Sunday dates and weekdays are red and the Sunday column has a red outline; the SUN code is light red with red text',
             'Overtime: the OT box under a day is locked (greyed "–") unless the day is worked - P, 1, 2, 3 or HD. Changing a day to SUN, SAT, H, A, L, OFF, LV, CL, EL … empties and locks its OT box at once. If hours are still sent for such a day the save is refused with "Name, day 4 (SUN): overtime can be entered only on a day worked" and nothing is saved. A Sunday actually worked (marked P) can have OT. No database change',
