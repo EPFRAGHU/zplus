@@ -16,10 +16,12 @@
     </div>@endcan
   </div>
 
-  <div class="wo-kpis">
+  <div class="wo-kpis wo-kpis-6">
     <div class="wo-kpi k-blue"><i class="bi bi-receipt"></i><div><div class="l">Sub-bills listed</div><div class="v">{{ (int) ($grandTotal->bills ?? 0) }}</div></div></div>
     <div class="wo-kpi k-green"><i class="bi bi-people"></i><div><div class="l">Staff billed</div><div class="v">{{ (int) ($grandTotal->staff ?? 0) }}</div></div></div>
     <div class="wo-kpi k-violet"><i class="bi bi-cash-stack"></i><div><div class="l">Before GST</div><div class="v" style="font-size:1.2rem">{{ $money($grandTotal->taxable ?? 0) }}</div></div></div>
+    {{-- GST of the listed sub-bills, as on Tax Invoices (owner, 22 Dec 2026) --}}
+    <div class="wo-kpi k-green"><i class="bi bi-percent"></i><div><div class="l">GST</div><div class="v" style="font-size:1.2rem">{{ $money((float) ($grandTotal->cgst ?? 0) + (float) ($grandTotal->sgst ?? 0) + (float) ($grandTotal->igst ?? 0)) }}</div></div></div>
     <div class="wo-kpi k-amber"><i class="bi bi-currency-rupee"></i><div><div class="l">Bill amount</div><div class="v" style="font-size:1.2rem">{{ $money($grandTotal->billed ?? 0) }}</div></div></div>
     <div class="wo-kpi k-red"><i class="bi bi-hourglass-split"></i><div><div class="l">Awaiting payment</div><div class="v" style="font-size:1.2rem">{{ $money($unpaid) }}</div></div></div>
   </div>

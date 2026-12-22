@@ -113,6 +113,17 @@ class TaxInvoiceTest extends TestCase
         $this->assertCount(2, $builder->pending($client, CarbonImmutable::parse('2026-10-01')));
     }
 
+    /** Owner, 22 Dec 2026: Sub-bills page shows the GST of the listed sub-bills, as Tax Invoices does. */
+    public function test_sub_bills_page_shows_total_gst(): void
+    {
+        [, $bills, $user] = $this->twoSubBills();
+        $gst = collect($bills)->sum(fn ($b) => (float) $b->cgst + (float) $b->sgst + (float) $b->igst);
+        $this->assertGreaterThan(0, $gst);
+
+        $this->actingAs($user)->get('/invoices?month=')->assertOk()
+            ->assertSeeInOrder(['Before GST', '>GST<', inr($gst, true), 'Bill amount'], false);
+    }
+
     /** Owner, 22 Dec 2026: "Awaiting payment" = sent and not paid (as on Sub-bills); drafts shown separately. */
     public function test_awaiting_payment_box_leaves_drafts_out_and_shows_them_separately(): void
     {

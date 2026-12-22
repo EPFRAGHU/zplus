@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.123.3', 'date' => '2026-12-22 10:09', 'title' => 'Sub-bills: GST box', 'type' => 'fix', 'notes' => [
+            'Sub-bills page: new "GST" figure box between "Before GST" and "Bill amount" - CGST + SGST + IGST of the sub-bills listed (follows the filters), as on the Tax Invoices page. Display only: no database change, no amounts change',
+        ]],
         ['version' => '2.123.2', 'date' => '2026-12-22 10:03', 'title' => 'Tax invoices: drafts shown apart from "Awaiting payment"', 'type' => 'fix', 'notes' => [
             'Tax Invoices page: the red box "Not yet paid" is now "Awaiting payment" and counts only tax invoices sent to the client and not paid - the same rule as "Awaiting payment" on the Sub-bills page. Draft tax invoices (not sent yet) are shown under it as "+ Draft (not sent): ₹… · N", which opens the Draft tab',
             'Display only: no database change, no bill or amount changes',

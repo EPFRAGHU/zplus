@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.123.3 (2026-12-22): Sub-bills: GST box
+
+- Sub-bills page: new "GST" figure box between "Before GST" and "Bill amount" - CGST + SGST + IGST of the sub-bills listed (follows the filters), as on the Tax Invoices page. Display only: no database change, no amounts change
+
 ## 2.123.2 (2026-12-22): Tax invoices: drafts shown apart from "Awaiting payment"
 
 - Tax Invoices page: the red box "Not yet paid" is now "Awaiting payment" and counts only tax invoices sent to the client and not paid - the same rule as "Awaiting payment" on the Sub-bills page. Draft tax invoices (not sent yet) are shown under it as "+ Draft (not sent): ₹… · N", which opens the Draft tab
