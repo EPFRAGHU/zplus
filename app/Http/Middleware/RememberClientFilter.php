@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The last client / work order chosen in any filter is remembered (owner, 21 Dec 2026: "I select once and it is kept
+ * The last client chosen in any filter is remembered (owner, 21 Dec 2026: "I select once and it is kept
  * in every module"). Choosing one on any list page remembers it for the working company; "All" forgets it; a list page
  * opened without its own choice gets the remembered one. Kept in the session per company, nothing is saved elsewhere.
  */
@@ -30,39 +30,26 @@ class RememberClientFilter
         $key = 'remember.filters.'.(AgencyContext::id() ?? 'all');
         $mem = (array) session($key, []);
 
+        // Only the client is carried to other pages. A work order chosen on one page stays on that page (owner,
+        // 22 Dec 2026: after a payment the work order stayed chosen on Sub-bills / Tax invoices and hid the others);
+        // it still remembers its client.
+        unset($mem['contract']);
+
         // 1. What this page was asked for becomes the remembered choice ("All" = empty = forget).
         if ($request->query->has('client')) {
             $c = $request->integer('client');
             if ($c) {
-                if (($mem['client'] ?? null) !== $c) {
-                    unset($mem['contract']);   // another client: its own work orders
-                }
                 $mem['client'] = $c;
             } else {
-                unset($mem['client'], $mem['contract']);
+                unset($mem['client']);
             }
-        }
-        if ($request->query->has('contract')) {
-            $k = $request->integer('contract');
-            if ($k && ($contract = GemContract::query()->find($k))) {
-                $mem['contract'] = $k;
-                $mem['client'] = (int) $contract->client_id;   // a work order belongs to one client
-            } else {
-                unset($mem['contract']);
-            }
+        } elseif ($request->integer('contract') && ($contract = GemContract::query()->find($request->integer('contract')))) {
+            $mem['client'] = (int) $contract->client_id;   // a work order belongs to one client
         }
 
-        // 2. Not chosen on this page: the remembered one (only while it still exists in this company).
+        // 2. Not chosen on this page: the remembered client (only while it still exists in this company).
         if (! $request->query->has('client') && isset($mem['client'])) {
             Client::query()->whereKey($mem['client'])->exists() ? $request->query->set('client', (string) $mem['client']) : $mem = [];
-        }
-        if (! $request->query->has('contract') && isset($mem['contract'])) {
-            $contract = GemContract::query()->find($mem['contract']);
-            if ($contract && (! isset($mem['client']) || (int) $contract->client_id === (int) $mem['client'])) {
-                $request->query->set('contract', (string) $mem['contract']);
-            } else {
-                unset($mem['contract']);
-            }
         }
         session([$key => $mem]);
 

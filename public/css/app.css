@@ -676,3 +676,8 @@ body[data-one-company] .wo-bar .wo-pick:has(select[name=agency]){display:none!im
 
 /* Register of wages: Designation wide enough and wrapping, never cut off (owner, 22 Dec 2026) */
 .wr-table td:nth-child(4){white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.25}
+/* Payment form: sub-bills already paid (locked) and earlier payments (owner, 22 Dec 2026) */
+.pay-lines tr.pay-locked > td{background:#f6f7f9;color:#5b6b85}
+.pay-lines tr.pay-history > td{border-top:0;padding-top:0;padding-bottom:8px;font-size:.8rem}
+.pay-lines tr.pay-history a{color:#2454D6;text-decoration:none}
+.pay-lines tr.pay-has-history > td{border-bottom:0}

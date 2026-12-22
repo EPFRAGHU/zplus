@@ -4,8 +4,18 @@
     $old = fn (string $k, $default = null) => old($k, $default);
     $fields = ['tds_it' => 'TDS 2%', 'tds_cgst' => 'CGST TDS 1%', 'tds_sgst' => 'SGST TDS 1%', 'tds_igst' => 'IGST TDS 2%', 'other_deduction' => 'Other deduction'];
     // IGST only when a bill has IGST (another state); CGST / SGST only when a bill has them.
+    $openRows = $rows->reject(fn ($r) => ! empty($r['locked']));
     if ($rows->every(fn ($r) => (float) $r['bill']->igst == 0 && (float) ($r['values']['tds_igst'] ?? 0) == 0)) unset($fields['tds_igst']);
-    if ($rows->isNotEmpty() && $rows->every(fn ($r) => (float) $r['bill']->igst > 0 && (float) ($r['values']['tds_cgst'] ?? 0) == 0)) unset($fields['tds_cgst'], $fields['tds_sgst']);
+    if ($openRows->isNotEmpty() && $openRows->every(fn ($r) => (float) $r['bill']->igst > 0 && (float) ($r['values']['tds_cgst'] ?? 0) == 0)) unset($fields['tds_cgst'], $fields['tds_sgst']);
+    // One line per earlier payment: mode, UTR / cheque, dates, amounts, status.
+    $payLine = function ($l) use ($money) {
+        $r = $l->receipt; $cheque = in_array($r->mode, ['cheque', 'dd'], true);
+        $ref = $cheque ? $r->cheque_no : $r->utr_no; $date = $cheque ? $r->cheque_date : $r->transfer_date;
+        $ded = (float) $l->deducted();
+        return (\App\Models\PaymentReceipt::MODES[$r->mode] ?? strtoupper($r->mode)).($ref ? ' '.$ref : '')
+          .($date ? ' · '.($cheque ? 'cheque' : strtoupper($r->mode)).' date '.$date->format('d M Y') : '')
+          .' · credited '.$r->credit_date->format('d M Y').' · received '.$money($l->received).($ded > 0 ? ' + deductions '.$money($ded) : '');
+    };
     // New entry: each ticked row has its own mode, UTR / cheque and dates; one payment is saved per UTR / cheque (owner, 22 Dec 2026).
     // Changing a saved payment keeps one set of bank details (it is one bank credit).
     $perRow = ! $receipt->exists;
@@ -61,8 +71,25 @@
           <tbody>
           @foreach($rows as $r)
             @php($b = $r['bill'])
+            @if(! empty($r['locked']))
+              {{-- Already paid in full (or fully entered and waiting for approval): shown, cannot be ticked (owner, 22 Dec 2026). --}}
+              @php($waiting = $r['payments']->contains(fn ($l) => $l->receipt->status === 'pending'))
+              <tr class="pay-locked">
+                <td><i class="bi bi-lock-fill text-secondary" title="{{ $waiting ? 'Payment already entered, waiting for approval' : 'Payment already received in full' }}" aria-label="Locked"></i></td>
+                <td><a class="mono fw-semibold text-decoration-none" href="{{ route('invoices.show', $b) }}" target="_blank">{{ $b->invoice_no }}</a></td>
+                <td>{{ $b->month->format('M Y') }}</td><td class="num">{{ $money($b->taxable) }}</td><td class="num">{{ $money(0) }}</td>
+                @foreach(array_keys($fields) as $f)<td class="num">{{ $money($r['payments']->sum(fn ($l) => (float) $l->{$f})) }}</td>@endforeach
+                <td class="num fw-semibold">{{ $money($r['payments']->sum(fn ($l) => (float) $l->received)) }}</td>
+                <td class="small">@if($waiting)<span class="text-warning-emphasis fw-semibold">Already entered · waiting for approval</span>@else<span class="text-success fw-semibold">Payment received already</span>@endif</td>
+              </tr>
+              <tr class="pay-history pay-locked"><td></td><td colspan="{{ 6 + count($fields) }}">
+                @forelse($r['payments'] as $l)<div><i class="bi bi-bank me-1"></i><a href="{{ route('payments.show', $l->payment_receipt_id) }}" target="_blank">{{ $payLine($l) }}</a> @include('payments._status', ['r' => $l->receipt])</div>
+                @empty<div>Marked paid (no payment entered here).</div>@endforelse
+              </td></tr>
+              @continue
+            @endif
             @php($picked = old("lines.{$b->id}.pick", $r['line'] || in_array($b->id, $preselect, true) || (! $receipt->exists && ! $preselect)))
-            <tr data-due="{{ $r['due'] }}">
+            <tr data-due="{{ $r['due'] }}" @class(['pay-has-history' => $r['payments']->isNotEmpty()])>
               <td><input class="form-check-input" type="checkbox" name="lines[{{ $b->id }}][pick]" value="1" @checked($picked) aria-label="Pay {{ $b->invoice_no }}"></td>
               <td><a class="mono fw-semibold text-decoration-none" href="{{ route('invoices.show', $b) }}" target="_blank">{{ $b->invoice_no }}</a></td>
               <td>{{ $b->month->format('M Y') }}</td><td class="num">{{ $money($b->taxable) }}</td><td class="num">{{ $money($r['due']) }}</td>
@@ -72,6 +99,11 @@
               <td><input class="form-control form-control-sm text-end fw-semibold" style="min-width:110px" name="lines[{{ $b->id }}][received]" inputmode="decimal" value="{{ old("lines.{$b->id}.received", $r['values']['received'] ?? '0.00') }}"></td>
               <td class="small" data-result></td>
             </tr>
+            @if($r['payments']->isNotEmpty())
+              <tr class="pay-history"><td></td><td colspan="{{ 6 + count($fields) }}"><span class="text-secondary">Already received on this sub-bill:</span>
+                @foreach($r['payments'] as $l)<div><i class="bi bi-bank me-1"></i><a href="{{ route('payments.show', $l->payment_receipt_id) }}" target="_blank">{{ $payLine($l) }}</a> @include('payments._status', ['r' => $l->receipt])</div>@endforeach
+              </td></tr>
+            @endif
             @if($perRow)
               <tr class="pay-bank" data-bank-for="{{ $b->id }}"><td></td><td colspan="{{ 6 + count($fields) }}"><div class="pay-bank-line">
                 <i class="bi bi-bank text-secondary" aria-hidden="true"></i>

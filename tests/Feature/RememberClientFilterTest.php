@@ -15,7 +15,7 @@ class RememberClientFilterTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_chosen_client_and_work_order_follow_to_other_pages(): void
+    public function test_chosen_client_follows_to_other_pages_but_not_the_work_order(): void
     {
         $this->seed(DemoSeeder::class);
         $this->artisan('zplus:setup-asi', ['--apply' => true])->assertSuccessful();
@@ -31,9 +31,16 @@ class RememberClientFilterTest extends TestCase
         $this->assertMatchesRegularExpression('/<option value="'.$asi->client_id.'"[^>]*selected/', $html);
         $this->assertMatchesRegularExpression('/<option value="'.$asi->client_id.'"[^>]*selected/', $this->get(route('contracts.index'))->assertOk()->getContent());
 
-        // a work order chosen remembers its client too; another client's work order is not carried over
+        // a work order chosen remembers its client, but the work order itself stays on that page (owner, 22 Dec 2026)
         $this->get(route('invoices.index', ['contract' => $icmr->id]))->assertOk();
-        $this->assertSame(['client' => $icmr->client_id, 'contract' => $icmr->id], session('remember.filters.all'));
+        $this->assertSame(['client' => $icmr->client_id], session('remember.filters.all'));
+        $html = $this->get(route('tax-invoices.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<option value="'.$icmr->client_id.'"[^>]*selected/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<option value="'.$icmr->id.'"[^>]*selected[^>]*>[^<]*'.preg_quote($icmr->contract_no, '/').'/', $html);
+        // an old session that still holds a work order is not applied any more
+        session(['remember.filters.all' => ['client' => $icmr->client_id, 'contract' => $icmr->id]]);
+        $this->get(route('invoices.index'))->assertOk();
+        $this->assertSame(['client' => $icmr->client_id], session('remember.filters.all'));
         $this->get(route('employees.index', ['client' => $asi->client_id]))->assertOk();
         $this->assertSame(['client' => $asi->client_id], session('remember.filters.all'));
 

@@ -244,9 +244,9 @@ class PaymentReceiptTest extends TestCase
         $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index'));   // nothing chosen yet
         $this->get(route('payments.index', ['tab' => 'month', 'month' => '2026-10', 'contract' => $this->contract->id]))->assertOk();
         $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['tab' => 'month', 'contract' => $this->contract->id, 'client' => $this->contract->client_id, 'month' => '2026-10']));   // the work order's client is remembered too
-        // a plain link keeps the work order and its client (owner, 21 Dec 2026: the choice is kept in every module)
+        // a plain link keeps the client only (owner, 21 Dec 2026: the client is kept in every module; 22 Dec 2026: the work order is not)
         $this->get(route('payments.index'))->assertOk();
-        $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['contract' => $this->contract->id, 'client' => $this->contract->client_id]));
+        $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['client' => $this->contract->client_id]));
         $this->get(route('payments.index', ['tab' => 'outstanding', 'client' => '']))->assertOk();   // "All clients"
         $this->get(route('payments.index', ['last' => 1]))->assertRedirect(route('payments.index', ['tab' => 'outstanding']));
     }
@@ -373,6 +373,31 @@ class PaymentReceiptTest extends TestCase
         $this->enter($lines, ['amount' => ''])->assertSessionHasErrors('receipt')
             ->assertSessionHas('errors', fn ($e) => str_starts_with($e->first('receipt'), 'Nothing was saved.'));
         $this->assertSame(0, PaymentReceipt::query()->count());
+    }
+
+    /** Owner, 22 Dec 2026: sub-bills already paid are shown locked with their NEFT / dates; part-paid rows list what came in. */
+    public function test_paid_sub_bills_are_shown_locked_with_their_payments(): void
+    {
+        $bills = $this->bills();
+        [$a, $b] = [$bills[0], $bills[1]];
+        $this->actingAs($this->accounts);
+        $this->enter($this->lines([$a]), ['utr_no' => 'UTRPAIDA1', 'transfer_date' => '2026-11-20', 'credit_date' => '2026-11-21'])->assertSessionHasNoErrors();
+        $this->enter($this->lines([$b], ['received' => '1000.00', 'tds_it' => '0', 'tds_cgst' => '0', 'tds_sgst' => '0']), ['utr_no' => 'UTRPARTB1', 'credit_date' => '2026-11-22'])->assertSessionHasNoErrors();
+        $first = PaymentReceipt::query()->where('utr_no', 'UTRPAIDA1')->firstOrFail();
+
+        // Entered, not yet approved: A is locked as "waiting for approval"; B shows its earlier part payment.
+        $html = $this->get(route('payments.create', ['contract' => $this->contract->id]))->assertOk()
+            ->assertSee('Already entered · waiting for approval')->assertSee('NEFT UTRPAIDA1 · NEFT date 20 Nov 2026 · credited 21 Nov 2026')
+            ->assertSee('Already received on this sub-bill:')->assertSee('UTRPARTB1')->getContent();
+        $this->assertStringNotContainsString('name="lines['.$a->id.'][pick]"', $html);
+        $this->assertStringContainsString('name="lines['.$b->id.'][pick]"', $html);
+
+        // Approved by a Super Admin: A shows "Payment received already" and still cannot be ticked or paid again.
+        $this->actingAs($this->secondOwner)->post(route('payments.approve', $first))->assertSessionHasNoErrors();
+        $this->actingAs($this->accounts)->get(route('payments.create', ['contract' => $this->contract->id]))->assertOk()
+            ->assertSee('Payment received already')->assertSee('UTRPAIDA1');
+        $this->enter([$a->id => ['pick' => 1, 'received' => '100.00']], ['utr_no' => 'UTRAGAIN'])->assertSessionHasErrors('receipt');
+        $this->assertSame(0, PaymentReceipt::query()->where('utr_no', 'UTRAGAIN')->count());
     }
 
     public function test_wrong_entries_are_refused(): void

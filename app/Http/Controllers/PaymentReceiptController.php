@@ -429,6 +429,22 @@ class PaymentReceiptController extends Controller
             return ['bill' => $b, 'due' => \App\Support\Exact::money($receipts->outstanding($b, true, $receipt->id)), 'line' => $line,
                 'values' => $line ? $line->only(['tds_it', 'tds_cgst', 'tds_sgst', 'tds_igst', 'other_deduction', 'received', 'other_reason']) : $receipts->expected($b, $receipt->id)];
         });
+        // Sub-bills of the same months already paid in full (or fully entered, waiting for approval) are shown locked,
+        // with the payments that settled them, and earlier payments are listed under part-paid rows (owner, 22 Dec 2026).
+        $settled = collect();
+        if ($contract && $bills->isNotEmpty()) {
+            $settled = Invoice::query()->where('gem_contract_id', $contract->id)->with('project:id,code,name')
+                ->whereIn('month', $bills->pluck('month')->map(fn ($m) => $m->format('Y-m-d'))->unique()->all())
+                ->whereIn('status', ['approved', 'submitted', 'paid'])->whereNotIn('id', $bills->pluck('id')->all())
+                ->orderBy('month')->orderBy('invoice_no')->get();
+        }
+        $earlier = \App\Models\PaymentReceiptLine::query()->whereIn('invoice_id', $bills->pluck('id')->merge($settled->pluck('id'))->all())
+            ->whereHas('receipt', fn ($q) => $q->whereIn('status', ['approved', 'pending'])->when($receipt->exists, fn ($r) => $r->whereKeyNot($receipt->id)))
+            ->with('receipt:id,mode,utr_no,cheque_no,transfer_date,cheque_date,credit_date,status')->get()
+            ->sortBy(fn ($l) => $l->receipt->credit_date?->format('Y-m-d'))->groupBy('invoice_id');
+        $done = $settled->map(fn (Invoice $b) => ['bill' => $b, 'locked' => true, 'payments' => $earlier->get($b->id, collect())]);
+        $rows = $rows->map(fn ($r) => $r + ['payments' => $earlier->get($r['bill']->id, collect())])
+            ->concat($done)->sortBy(fn ($r) => $r['bill']->month->format('Y-m-d').' '.$r['bill']->invoice_no)->values();
         $agency = $contract?->agency;
 
         return view('payments.form', ['receipt' => $receipt, 'contract' => $contract, 'rows' => $rows, 'preselect' => array_map('intval', $preselect),

@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.124.2', 'date' => '2026-12-22 11:03', 'title' => 'Enter payment: paid sub-bills locked; work order no longer carried to other pages', 'type' => 'fix', 'notes' => [
+            'Enter payment received: sub-bills of the same months that are already paid in full are now listed too, locked (no tick box, grey) with "Payment received already" at the right, or "Already entered · waiting for approval" when the payment is still waiting. Under each one: every payment that settled it - NEFT / RTGS / cheque and UTR, its date, credit date, amount received and deductions, with its status (click to open)',
+            'A sub-bill that is part paid shows "Already received on this sub-bill:" with the same details under its row, and can still be ticked for the rest',
+            'Filters: only the chosen client is carried from page to page now. A work order chosen on one page (or opened from a payment) stays on that page only, so Sub-bills and Tax Invoices again show all work orders of the client. Old remembered work orders are dropped',
+            'Display and filters only: no database change, no amounts change',
+        ]],
         ['version' => '2.124.1', 'date' => '2026-12-22 10:54', 'title' => 'Register of wages: full designation shown', 'type' => 'fix', 'notes' => [
             'Register of wages: the Designation column is wider (230 px instead of 120 px) and a long designation wraps onto a second line instead of being cut off with "…" (e.g. "Project Technical Support-III", "Project Research Scientist-II (Non-Medical)"). The Name column takes the space that is left. Display only: PDFs, Excel, figures unchanged',
         ]],
