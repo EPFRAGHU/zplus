@@ -12,6 +12,13 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.124.0', 'date' => '2026-12-22 10:47', 'title' => 'Enter payment: own NEFT / RTGS / cheque and dates per sub-bill', 'type' => 'feature', 'notes' => [
+            'Enter payment received: every ticked sub-bill now has its own line for Mode (NEFT / RTGS / cheque / DD), UTR or cheque number, NEFT / RTGS / cheque date and credit date, so different NEFTs and RTGSs with different dates for one tax invoice go in one entry',
+            'The boxes at the top are "Fill all ticked rows": what is typed there is copied into every ticked row; a row changed by hand turns yellow ("changed for this row") and keeps its own values',
+            'On save the app makes one payment per UTR / cheque (spaces and capitals ignored), as the bank statement shows them; its amount = what its rows received. "Will be saved as N payments" under the table lists each one with its dates, sub-bills and total; the button says "Save N payments". The "Amount credited" box is no longer needed on a new entry',
+            'All payments of one entry are saved together or not at all: one UTR with two different dates, a missing UTR / cheque number or more than due on any row stops the save and names the sub-bill',
+            'Each payment still waits for a Super Admin\'s approval as before; account credited, payment advice and remarks are taken from the top for all of them. "Change payment" still edits one payment with one set of bank details. No database change, no amounts change',
+        ]],
         ['version' => '2.123.4', 'date' => '2026-12-22 10:26', 'title' => 'Tax invoices: Awaiting payment = still due, Part paid label', 'type' => 'fix', 'notes' => [
             'Tax Invoices page: "Awaiting payment" now adds up what is still due on each sent, unpaid tax invoice - the same "Still due" as on the tax invoice page. Sub-bills already paid drop out at once; before, a tax invoice counted at its full amount until every sub-bill in it was paid (e.g. SW/001/26-27 counted ₹7,35,487 though only ₹5,75,132 was due). It now matches "Awaiting payment" on the Sub-bills page',
             'Under the box: "Already received on these: ₹…" (received with TDS and GST TDS on those tax invoices, approved payments only) and, when there are any, "+ Draft (not sent)"',

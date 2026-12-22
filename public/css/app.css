@@ -658,3 +658,18 @@ body[data-one-company] .wo-bar .wo-pick:has(select[name=agency]){display:none!im
 @media (max-width:768px){.sp-line .sp-cell{flex:1 1 45%}.sp-line .sp-cell.sp-go{flex:1 1 100%}}
 .sp-line .sp-cell:first-child{min-width:175px}
 .sp-line .sp-cell:has(input[type=file]){min-width:190px}
+
+/* Payment form: bank details per sub-bill row (owner, 22 Dec 2026) */
+.pay-lines tr.pay-bank > td{background:#f3f7ff;border-top:0;padding-top:4px;padding-bottom:10px}
+.pay-bank-line{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.pay-bank-line > i{margin-bottom:6px}
+.pay-bank-line label{display:flex;flex-direction:column;font-size:.72rem;color:#5b6b85;margin:0}
+.pay-bank-line label span{margin-bottom:2px}
+.pay-bank-line select{width:120px}
+.pay-bank-line [data-bk="ref"]{width:220px}
+.pay-bank-line input[type=date]{width:150px}
+.pay-bank-note{color:#5b6b85;margin-bottom:6px}
+.pay-lines tr.pay-bank.own [data-bk]{background:#fff8e6;border-color:#2454D6}
+.pay-lines tr.pay-bank.own .pay-bank-note{color:#7a5b00}
+.pay-groups-table td{padding:3px 12px 3px 0;font-size:.9rem;vertical-align:top}
+.pay-groups-table .pay-groups-total td{border-top:1px solid var(--wo-line,#dde3ee);padding-top:6px}

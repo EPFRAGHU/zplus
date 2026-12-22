@@ -310,6 +310,71 @@ class PaymentReceiptTest extends TestCase
         $this->get(route('payments.export', ['tab' => 'clients', 'format' => 'pdf']))->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 
+    /** Owner, 22 Dec 2026: each ticked row has its own mode, UTR / cheque and dates; one payment is saved per bank credit. */
+    public function test_rows_with_different_neft_and_rtgs_are_saved_as_separate_payments(): void
+    {
+        $bills = $this->bills();
+        $this->assertGreaterThanOrEqual(2, $bills->count());
+        [$a, $b] = [$bills[0], $bills[1]];
+        $this->actingAs($this->accounts)->get(route('payments.create', ['contract' => $this->contract->id]))->assertOk()
+            ->assertSee('Fill all ticked rows')->assertSee('lines['.$a->id.'][ref]', false)->assertSee('Will be saved as')->assertDontSee('name="amount"', false);
+
+        $lines = $this->lines([$a, $b]);
+        $lines[$b->id] += ['mode' => 'rtgs', 'ref' => 'SBINR5202611', 'ref_date' => '2026-11-22', 'credit_date' => '2026-11-23'];
+        // Row A has no bank fields of its own: it takes the boxes at the top (NEFT SBIN226001234567, 20 / 21 Nov).
+        $this->enter($lines, ['amount' => ''])->assertSessionHasNoErrors()
+            ->assertRedirect(route('payments.index', ['status' => 'pending', 'contract' => $this->contract->id]))
+            ->assertSessionHas('status', fn ($m) => str_contains($m, '2 payments saved') && str_contains($m, 'UTR SBINR5202611'));
+
+        $saved = PaymentReceipt::query()->with('lines')->orderBy('id')->get();
+        $this->assertCount(2, $saved);
+        $this->assertSame(['neft', 'SBIN226001234567', '2026-11-20', '2026-11-21'], [$saved[0]->mode, $saved[0]->utr_no, $saved[0]->transfer_date->format('Y-m-d'), $saved[0]->credit_date->format('Y-m-d')]);
+        $this->assertSame(['rtgs', 'SBINR5202611', '2026-11-22', '2026-11-23'], [$saved[1]->mode, $saved[1]->utr_no, $saved[1]->transfer_date->format('Y-m-d'), $saved[1]->credit_date->format('Y-m-d')]);
+        $this->assertSame([$a->id], $saved[0]->lines->pluck('invoice_id')->all());
+        $this->assertSame([$b->id], $saved[1]->lines->pluck('invoice_id')->all());
+        // Amount of each payment = what its rows received; each waits for approval; account and remarks from the top.
+        $this->assertSame($lines[$a->id]['received'], $saved[0]->amount);
+        $this->assertSame($lines[$b->id]['received'], $saved[1]->amount);
+        $this->assertSame(['pending', 'pending'], $saved->pluck('status')->all());
+        $this->assertSame('SBI A/c ****1234', $saved[1]->bank_account);
+    }
+
+    public function test_rows_with_the_same_utr_make_one_payment_and_conflicts_save_nothing(): void
+    {
+        $bills = $this->bills();
+        [$a, $b] = [$bills[0], $bills[1]];
+        $this->actingAs($this->accounts);
+
+        // Same UTR typed with spaces / small letters on one row: still one bank credit, amount = both rows.
+        $lines = $this->lines([$a, $b]);
+        $lines[$b->id] += ['mode' => 'neft', 'ref' => ' sbin226001234567 '];
+        $this->enter($lines, ['amount' => ''])->assertSessionHasNoErrors()->assertRedirect();
+        $one = PaymentReceipt::query()->with('lines')->sole();
+        $this->assertCount(2, $one->lines);
+        $this->assertSame(\App\Support\Exact::money(\App\Support\Exact::of($lines[$a->id]['received'])->plus(\App\Support\Exact::of($lines[$b->id]['received']))), $one->amount);
+        $one->lines()->delete();
+        $one->delete();
+
+        // Same UTR with two different credit dates is refused; nothing saved.
+        $lines = $this->lines([$a, $b]);
+        $lines[$b->id] += ['credit_date' => '2026-11-25'];
+        $this->enter($lines, ['amount' => ''])->assertSessionHasErrors(['receipt' => 'SBIN226001234567 has two different credit dates ('.$a->invoice_no.' and '.$b->invoice_no.'). One UTR / cheque is one bank credit with one date: correct the row.']);
+        $this->assertSame(0, PaymentReceipt::query()->count());
+
+        // A row with no UTR (and none at the top) is refused, naming the sub-bill; the other row is not saved either.
+        $lines = $this->lines([$a, $b]);
+        $lines[$b->id] += ['mode' => 'rtgs'];
+        $this->enter($lines, ['amount' => '', 'utr_no' => ''])->assertSessionHasErrors(['utr_no' => $a->invoice_no.': Enter the UTR number of the NEFT / RTGS.']);
+        $this->assertSame(0, PaymentReceipt::query()->count());
+
+        // The second payment fails (more than due) after the first is checked: the whole entry is rolled back.
+        $lines = $this->lines([$a, $b]);
+        $lines[$b->id] = array_merge($lines[$b->id], ['mode' => 'rtgs', 'ref' => 'RTGS-2', 'received' => (string) ((float) $b->rounded_total + 50)]);
+        $this->enter($lines, ['amount' => ''])->assertSessionHasErrors('receipt')
+            ->assertSessionHas('errors', fn ($e) => str_starts_with($e->first('receipt'), 'Nothing was saved.'));
+        $this->assertSame(0, PaymentReceipt::query()->count());
+    }
+
     public function test_wrong_entries_are_refused(): void
     {
         $bills = $this->bills();

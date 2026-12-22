@@ -12,6 +12,7 @@ use App\Support\Activity\Activity;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -81,11 +82,20 @@ class PaymentReceiptController extends Controller
     {
         Gate::authorize('billing');
         $contract = GemContract::query()->findOrFail($request->integer('gem_contract_id'));
-        try {
-            $receipt = $receipts->save(null, $contract, $this->validated($request), $this->lines($request), $request->user(), $request->file('advice'));
-        } catch (RuntimeException $e) {
-            return back()->withInput()->withErrors(['receipt' => $e->getMessage()]);
+        $lines = $this->lines($request);
+        $request->validate(['advice' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240']]);
+        // Each ticked row has its own mode, UTR / cheque and dates (owner, 22 Dec 2026: different NEFTs and RTGSs with
+        // different dates for one tax invoice); rows with the same reference make one payment = one bank credit.
+        $groups = $this->groups($request, $lines);
+        if (is_string($groups)) {
+            return back()->withInput()->withErrors(['receipt' => $groups]);
         }
+        try {
+            $saved = DB::transaction(fn () => array_map(fn (array $g) => $receipts->save(null, $contract, $g['data'], $g['lines'], $request->user(), $request->file('advice')), $groups));
+        } catch (RuntimeException $e) {
+            return back()->withInput()->withErrors(['receipt' => (count($groups) > 1 ? 'Nothing was saved. ' : '').$e->getMessage()]);
+        }
+        $refs = collect($saved)->map(fn (PaymentReceipt $r) => $r->utr_no ? 'UTR '.$r->utr_no : ($r->cheque_no ? 'cheque '.$r->cheque_no : null))->filter()->implode(', ');
 
         if ($request->boolean('next')) {
             // Next NEFT: tick the sub-bills of this work order that still have something due (pending entries counted).
@@ -93,10 +103,70 @@ class PaymentReceiptController extends Controller
                 ->pluck('id')->values()->all();
 
             return redirect()->route('payments.create', ['contract' => $contract->id, 'bills' => $still])
-                ->with('status', 'Payment saved'.($receipt->utr_no ? ' (UTR '.$receipt->utr_no.')' : '').'. Now enter the next NEFT: its own UTR, dates and amount.');
+                ->with('status', (count($saved) > 1 ? count($saved).' payments saved' : 'Payment saved').($refs ? ' ('.$refs.')' : '').'. Now enter the next NEFT: its own UTR, dates and amount.');
+        }
+        if (count($saved) > 1) {
+            return redirect()->route('payments.index', ['status' => 'pending', 'contract' => $contract->id])
+                ->with('status', count($saved).' payments saved ('.$refs.'), one per bank credit. Each waits for a Super Admin (not you) to approve it; then the sub-bills it settles in full turn Paid.');
         }
 
-        return redirect()->route('payments.show', $receipt)->with('status', 'Payment saved. A Super Admin (not you) approves it; then the sub-bills it settles in full turn Paid.');
+        return redirect()->route('payments.show', $saved[0])->with('status', 'Payment saved. A Super Admin (not you) approves it; then the sub-bills it settles in full turn Paid.');
+    }
+
+    /**
+     * Ticked rows grouped into payments by mode + UTR / cheque number (spaces and capitals ignored). A row's own bank
+     * fields win; empty ones take the boxes at the top ("Fill all ticked rows"). Each group is checked with the same
+     * rules as one payment; its amount = what its rows received (or the amount typed, when there is one payment).
+     *
+     * @return list<array{data: array, lines: array}>|string  the groups, or an error message
+     */
+    private function groups(Request $request, array $lines): array|string
+    {
+        $request->validate(['lines.*.mode' => ['nullable', Rule::in(array_keys(PaymentReceipt::MODES))], 'lines.*.ref' => ['nullable', 'string', 'max:40'],
+            'lines.*.ref_date' => ['nullable', 'date'], 'lines.*.credit_date' => ['nullable', 'date']]);
+        $top = fn (string $k) => trim((string) $request->input($k)) ?: null;
+        $cheque = fn (string $mode) => in_array($mode, ['cheque', 'dd'], true);
+        $names = Invoice::query()->whereIn('id', array_keys($lines))->pluck('invoice_no', 'id');
+        $groups = [];
+        foreach ($lines as $id => $l) {
+            $mode = trim((string) ($l['mode'] ?? '')) ?: ($top('mode') ?? 'neft');
+            $ref = trim((string) ($l['ref'] ?? '')) ?: $top($cheque($mode) ? 'cheque_no' : 'utr_no');
+            $refDate = trim((string) ($l['ref_date'] ?? '')) ?: $top($cheque($mode) ? 'cheque_date' : 'transfer_date');
+            $credit = trim((string) ($l['credit_date'] ?? '')) ?: $top('credit_date');
+            $key = $mode.'|'.strtoupper((string) preg_replace('/\s+/', '', (string) $ref));
+            $bank = $cheque($mode) ? ['mode' => $mode, 'cheque_no' => $ref, 'cheque_date' => $refDate, 'cheque_bank' => $top('cheque_bank')]
+                : ['mode' => $mode, 'utr_no' => $ref, 'transfer_date' => $refDate];
+            $bank['credit_date'] = $credit;
+            $bill = $names[$id] ?? 'a sub-bill';
+            if (isset($groups[$key])) {
+                $was = $groups[$key]['data'];
+                foreach (['transfer_date' => ($cheque($mode) ? 'cheque' : strtoupper($mode)).' date', 'cheque_date' => 'cheque date', 'credit_date' => 'credit date'] as $f => $label) {
+                    if (array_key_exists($f, $bank) && (string) $was[$f] !== (string) $bank[$f]) {
+                        return "{$ref} has two different {$label}s ({$groups[$key]['bills'][0]} and {$bill}). One UTR / cheque is one bank credit with one date: correct the row.";
+                    }
+                }
+                $groups[$key]['lines'][$id] = $l;
+                $groups[$key]['bills'][] = $bill;
+            } else {
+                $groups[$key] = ['data' => $bank, 'lines' => [$id => $l], 'bills' => [$bill]];
+            }
+        }
+        $typed = $top('amount');
+        $out = [];
+        foreach (array_values($groups) as $g) {
+            $sum = array_reduce($g['lines'], fn ($c, $l) => $c->plus(\App\Support\Exact::of(number_format((float) ($l['received'] ?? 0), 2, '.', ''))), \App\Support\Exact::zero());
+            $data = $g['data'] + ['bank_account' => $top('bank_account'), 'remarks' => $top('remarks'),
+                'amount' => count($groups) === 1 && $typed !== null ? $typed : \App\Support\Exact::money($sum)];
+            [$rules, $messages] = $this->rules();
+            $check = \Illuminate\Support\Facades\Validator::make($data, $rules, $messages);
+            if ($check->fails()) {
+                $prefix = count($groups) > 1 ? implode(', ', $g['bills']).': ' : '';
+                throw \Illuminate\Validation\ValidationException::withMessages(collect($check->errors()->messages())->map(fn ($m) => $prefix.$m[0])->all());
+            }
+            $out[] = ['data' => $check->validated(), 'lines' => $g['lines']];
+        }
+
+        return $out === [] ? 'Tick at least one sub-bill and enter what was received for it.' : $out;
     }
 
     public function show(PaymentReceipt $receipt, Receipts $receipts): View
@@ -368,7 +438,17 @@ class PaymentReceiptController extends Controller
 
     private function validated(Request $request): array
     {
-        $data = $request->validate([
+        [$rules, $messages] = $this->rules();
+        $data = $request->validate($rules + ['advice' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240']], $messages);
+        unset($data['advice']);
+
+        return $data;
+    }
+
+    /** Rules for one payment (one bank credit). */
+    private function rules(): array
+    {
+        return [[
             'mode' => ['required', Rule::in(array_keys(PaymentReceipt::MODES))],
             'utr_no' => ['nullable', 'string', 'max:40', 'required_if:mode,neft,rtgs'],
             'transfer_date' => ['nullable', 'date'],
@@ -379,12 +459,9 @@ class PaymentReceiptController extends Controller
             'bank_account' => ['nullable', 'string', 'max:120'],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999999', 'decimal:0,2'],
             'remarks' => ['nullable', 'string', 'max:2000'],
-            'advice' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ], ['utr_no.required_if' => 'Enter the UTR number of the NEFT / RTGS.', 'cheque_no.required_if' => 'Enter the cheque / DD number.',
-            'cheque_date.required_if' => 'Enter the cheque / DD date.', 'credit_date.before_or_equal' => 'The credit date cannot be in the future.']);
-        unset($data['advice']);
-
-        return $data;
+            'cheque_date.required_if' => 'Enter the cheque / DD date.', 'credit_date.required' => 'Enter the credit date (bank statement).',
+            'credit_date.before_or_equal' => 'The credit date cannot be in the future.']];
     }
 
     /** Ticked sub-bills only: invoice_id => figures. */
