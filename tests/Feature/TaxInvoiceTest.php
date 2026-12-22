@@ -156,8 +156,11 @@ class TaxInvoiceTest extends TestCase
         $this->get('/tax-invoices?month=')->assertOk()
             ->assertSeeInOrder(['Awaiting payment', inr((float) $bills[1]->rounded_total, true), 'Already received on these: '.inr((float) $paid->rounded_total, true)])
             ->assertSee('Part paid');
-        // Same figure as "Still due" on the tax invoice's own page.
-        $this->get("/tax-invoices/{$tax->id}")->assertOk()->assertSeeInOrder(['Still due', inr((float) $bills[1]->rounded_total, true)]);
+        // Same figure as "Still due" on the tax invoice's own page; each sub-bill row shows its payment (owner, 22 Dec 2026):
+        // green with UTR / credit date when received in full, red with what is due otherwise (a waiting entry is listed).
+        $this->get("/tax-invoices/{$tax->id}")->assertOk()->assertSeeInOrder(['Still due', inr((float) $bills[1]->rounded_total, true)])
+            ->assertSeeInOrder(['class="pay-row-paid"', $paid->invoice_no, 'NEFT U1', '20 Nov 2026', 'Received in full'], false)
+            ->assertSeeInOrder(['class="pay-row-due"', $bills[1]->invoice_no, 'NEFT U2', 'Waiting for approval', 'Not received · due '.inr((float) $bills[1]->rounded_total, true)], false);
     }
 
     public function test_tax_invoice_screens_pdf_and_payment(): void

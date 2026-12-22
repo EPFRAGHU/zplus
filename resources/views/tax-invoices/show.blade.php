@@ -54,16 +54,35 @@
   <div class="row g-3">
     <div class="col-lg-8"><div class="z-card">
       <div class="z-card-h"><h2>Sub-bills in this tax invoice</h2></div>
-      <div class="table-responsive"><table class="table align-middle wo-table m-0">
-        <thead><tr><th>Sub-bill no.</th><th>Project</th><th class="text-center">Staff</th><th>SAC</th><th class="num">Before GST</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total</th></tr></thead>
+      {{-- Payment against each sub-bill (owner, 22 Dec 2026): green = received in full, amber = entered and waiting for
+           approval, red = not received (or part); UTR / cheque, credit date and amount next to the total. --}}
+      @php($payLines = \App\Models\PaymentReceiptLine::query()->whereIn('invoice_id', $tax->subBills->pluck('id'))->whereHas('receipt', fn ($q) => $q->whereIn('status', ['approved', 'pending']))->with('receipt:id,mode,utr_no,cheque_no,credit_date,status')->get()->sortBy(fn ($l) => $l->receipt->credit_date?->format('Y-m-d'))->groupBy('invoice_id'))
+      @php($payState = function ($b) use ($payLines) { $ls = $payLines->get($b->id, collect()); $tol = (float) \App\Services\Payments\Receipts::TOLERANCE; $total = (float) $b->rounded_total; $ok = $ls->where('receipt.status', 'approved')->sum(fn ($l) => (float) $l->settled()); $all = $ls->sum(fn ($l) => (float) $l->settled()); $state = $b->status === 'paid' || $ok >= $total - $tol ? 'paid' : ($all >= $total - $tol ? 'waiting' : ($ok > 0 ? 'part' : 'due')); return ['lines' => $ls, 'state' => $state, 'got' => $ok, 'due' => max(0, $total - $ok)]; })
+      <div class="table-responsive"><table class="table align-middle wo-table m-0 tax-subbills">
+        <thead><tr><th>Sub-bill no.</th><th>Project</th><th class="text-center">Staff</th><th>SAC</th><th class="num">Before GST</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total</th><th>Payment received</th></tr></thead>
         <tbody>@foreach($tax->subBills as $b)
-          <tr><td><a class="mono" href="{{ route('invoices.show', $b) }}">{{ $b->invoice_no }}</a></td><td>{{ $b->project->name }}</td><td class="text-center">{{ $b->lines()->count() }}</td><td class="mono">{{ $b->contract->sac_code }}</td>
-            <td class="num">{{ inr($b->taxable, true) }}</td><td class="num">{{ inr($b->cgst, true) }}</td><td class="num">{{ inr($b->sgst, true) }}</td><td class="num">{{ inr($b->total, true) }}</td></tr>
+          @php($ps = $tax->status === 'draft' ? null : $payState($b))
+          <tr @if($ps) class="pay-row-{{ $ps['state'] }}" @endif><td><a class="mono" href="{{ route('invoices.show', $b) }}">{{ $b->invoice_no }}</a></td><td>{{ $b->project->name }}</td><td class="text-center">{{ $b->lines()->count() }}</td><td class="mono">{{ $b->contract->sac_code }}</td>
+            <td class="num">{{ inr($b->taxable, true) }}</td><td class="num">{{ inr($b->cgst, true) }}</td><td class="num">{{ inr($b->sgst, true) }}</td><td class="num">{{ inr($b->total, true) }}</td>
+            <td class="pay-cell">
+              @if(! $ps)<span class="text-secondary small">Not sent yet</span>
+              @else
+                @foreach($ps['lines'] as $l)
+                  @php($rc = $l->receipt)
+                  <div class="pay-one"><a href="{{ route('payments.show', $l->payment_receipt_id) }}" class="mono">{{ (\App\Models\PaymentReceipt::MODES[$rc->mode] ?? strtoupper($rc->mode)).' '.($rc->utr_no ?: $rc->cheque_no) }}</a> · {{ $rc->credit_date->format('d M Y') }}
+                    <div><b>{{ inr($l->received, true) }}</b>@if((float) $l->deducted() > 0)<span class="text-secondary"> + {{ inr($l->deducted(), true) }} TDS</span>@endif @include('payments._status', ['r' => $rc])</div></div>
+                @endforeach
+                @if($ps['state'] === 'paid')<div class="pay-word text-success"><i class="bi bi-check-circle-fill"></i> Received in full</div>
+                @elseif($ps['state'] === 'waiting')<div class="pay-word text-warning-emphasis"><i class="bi bi-hourglass-split"></i> Entered · waiting for approval</div>
+                @else<div class="pay-word text-danger"><i class="bi bi-exclamation-circle-fill"></i> {{ $ps['state'] === 'part' ? 'Part received · ' : 'Not received · ' }}due {{ inr($ps['due'], true) }}</div>@endif
+              @endif
+            </td></tr>
         @endforeach</tbody>
         {{-- Total of the sub-bills (owner, 26 Nov 2026); the tax invoice itself works its figures out once on the combined sub total. --}}
         <tfoot><tr class="bills-grand"><td colspan="2">Sub-bills total · {{ $tax->subBills->count() }} {{ \Illuminate\Support\Str::plural('sub-bill', $tax->subBills->count()) }}</td><td class="text-center">{{ $tax->subBills->sum(fn ($b) => $b->lines()->count()) }}</td><td></td>
           <td class="num">{{ inr($tax->subBills->sum(fn ($b) => (float) $b->taxable), true) }}</td><td class="num">{{ inr($tax->subBills->sum(fn ($b) => (float) $b->cgst), true) }}</td>
-          <td class="num">{{ inr($tax->subBills->sum(fn ($b) => (float) $b->sgst), true) }}</td><td class="num">{{ inr($tax->subBills->sum(fn ($b) => (float) $b->total), true) }}</td></tr></tfoot>
+          <td class="num">{{ inr($tax->subBills->sum(fn ($b) => (float) $b->sgst), true) }}</td><td class="num">{{ inr($tax->subBills->sum(fn ($b) => (float) $b->total), true) }}</td>
+          <td class="small">@if($tax->status !== 'draft')@php($sums = $tax->subBills->map($payState))Received {{ inr($sums->sum('got'), true) }} · due {{ inr($sums->sum('due'), true) }}@endif</td></tr></tfoot>
       </table></div>
     </div>
     @include('payments._box', ['bills' => $tax->subBills])

@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.124.3 (2026-12-22): Tax invoice page: payment shown against each sub-bill
+
+- Tax invoice page, "Sub-bills in this tax invoice": new column "Payment received" after Total. Each payment against the sub-bill shows NEFT / RTGS / cheque and UTR, credit date, amount received (+ TDS) and its status; click it to open the payment
+- Rows are coloured: green = received in full, red = not received or part received (with what is still due), amber = payment entered and waiting for approval. A payment still waiting does not count as received. The total row shows received and due
+- The "Payments received" list below stays as it was. Display only: no database change, no amounts change
+
 ## 2.124.2 (2026-12-22): Enter payment: paid sub-bills locked; work order no longer carried to other pages
 
 - Enter payment received: sub-bills of the same months that are already paid in full are now listed too, locked (no tick box, grey) with "Payment received already" at the right, or "Already entered · waiting for approval" when the payment is still waiting. Under each one: every payment that settled it - NEFT / RTGS / cheque and UTR, its date, credit date, amount received and deductions, with its status (click to open)

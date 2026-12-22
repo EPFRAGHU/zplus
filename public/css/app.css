@@ -681,3 +681,12 @@ body[data-one-company] .wo-bar .wo-pick:has(select[name=agency]){display:none!im
 .pay-lines tr.pay-history > td{border-top:0;padding-top:0;padding-bottom:8px;font-size:.8rem}
 .pay-lines tr.pay-history a{color:#2454D6;text-decoration:none}
 .pay-lines tr.pay-has-history > td{border-bottom:0}
+/* Tax invoice page: payment against each sub-bill (owner, 22 Dec 2026) */
+.tax-subbills tr.pay-row-paid > td{background:#e9f7ef}
+.tax-subbills tr.pay-row-waiting > td{background:#fff6e0}
+.tax-subbills tr.pay-row-due > td,.tax-subbills tr.pay-row-part > td{background:#fdecec}
+.tax-subbills .pay-cell{font-size:.8rem;min-width:200px;line-height:1.3}
+.tax-subbills .pay-cell .pay-one{margin-bottom:3px}
+.tax-subbills .pay-cell .badge{font-size:.65rem}
+.tax-subbills .pay-cell .pay-word{font-weight:600;margin-top:2px}
+.tax-subbills .pay-cell a{text-decoration:none}

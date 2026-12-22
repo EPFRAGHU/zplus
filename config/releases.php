@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.124.3', 'date' => '2026-12-22 11:15', 'title' => 'Tax invoice page: payment shown against each sub-bill', 'type' => 'fix', 'notes' => [
+            'Tax invoice page, "Sub-bills in this tax invoice": new column "Payment received" after Total. Each payment against the sub-bill shows NEFT / RTGS / cheque and UTR, credit date, amount received (+ TDS) and its status; click it to open the payment',
+            'Rows are coloured: green = received in full, red = not received or part received (with what is still due), amber = payment entered and waiting for approval. A payment still waiting does not count as received. The total row shows received and due',
+            'The "Payments received" list below stays as it was. Display only: no database change, no amounts change',
+        ]],
         ['version' => '2.124.2', 'date' => '2026-12-22 11:03', 'title' => 'Enter payment: paid sub-bills locked; work order no longer carried to other pages', 'type' => 'fix', 'notes' => [
             'Enter payment received: sub-bills of the same months that are already paid in full are now listed too, locked (no tick box, grey) with "Payment received already" at the right, or "Already entered · waiting for approval" when the payment is still waiting. Under each one: every payment that settled it - NEFT / RTGS / cheque and UTR, its date, credit date, amount received and deductions, with its status (click to open)',
             'A sub-bill that is part paid shows "Already received on this sub-bill:" with the same details under its row, and can still be ticked for the rest',
