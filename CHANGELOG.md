@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.124.1 (2026-12-22): Register of wages: full designation shown
+
+- Register of wages: the Designation column is wider (230 px instead of 120 px) and a long designation wraps onto a second line instead of being cut off with "…" (e.g. "Project Technical Support-III", "Project Research Scientist-II (Non-Medical)"). The Name column takes the space that is left. Display only: PDFs, Excel, figures unchanged
+
 ## 2.124.0 (2026-12-22): Enter payment: own NEFT / RTGS / cheque and dates per sub-bill
 
 - Enter payment received: every ticked sub-bill now has its own line for Mode (NEFT / RTGS / cheque / DD), UTR or cheque number, NEFT / RTGS / cheque date and credit date, so different NEFTs and RTGSs with different dates for one tax invoice go in one entry

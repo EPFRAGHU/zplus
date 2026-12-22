@@ -6,8 +6,8 @@
       + request()->only(['status', 'leave', 'bank', 'use', 'q']), fn ($v) => filled($v));
     $money = ['gross' => 'Gross wages', 'epf' => 'EPF 12%', 'esic' => 'ESIC 0.75%', 'other' => 'Other ded.', 'deductions' => 'Total ded.', 'net' => 'Net paid'];
     // Fixed widths so every work order's table lines up (Name takes the rest); scrolls below the minimum width.
-    $minW = 36 + 96 + 200 + 120 + 80 + 70 + 110 * count($money) + 110;
-    $colgroup = '<colgroup><col style="width:36px"><col style="width:96px"><col><col style="width:120px"><col style="width:80px"><col style="width:70px">'
+    $minW = 36 + 96 + 200 + 230 + 80 + 70 + 110 * count($money) + 110;
+    $colgroup = '<colgroup><col style="width:36px"><col style="width:96px"><col><col style="width:230px"><col style="width:80px"><col style="width:70px">'
       .str_repeat('<col style="width:110px">', count($money)).'<col style="width:110px"></colgroup>';
   @endphp
   <div class="wo">
@@ -63,7 +63,7 @@
           <div class="wo-body">
           @foreach($g['projects'] as $p)
             <div class="d-flex flex-wrap gap-2 align-items-center mt-2 mb-1"><span class="wo-code">{{ $p['project']->code }}</span><span class="fw-semibold">{{ $p['project']->name }}</span></div>
-            <div class="table-responsive"><table class="table table-sm align-middle wo-table st-table mb-2" style="min-width:{{ $minW }}px">{!! $colgroup !!}
+            <div class="table-responsive"><table class="table table-sm align-middle wo-table st-table wr-table mb-2" style="min-width:{{ $minW }}px">{!! $colgroup !!}
               <thead><tr><th>#</th><th>Emp ID</th><th>Name</th><th>Designation</th><th class="num">Rate (₹)</th><th class="num">Days</th>
                 @foreach($money as $label)<th class="num">{{ $label }}</th>@endforeach<th>A/c no.</th></tr></thead>
               <tbody>

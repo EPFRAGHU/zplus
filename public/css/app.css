@@ -673,3 +673,6 @@ body[data-one-company] .wo-bar .wo-pick:has(select[name=agency]){display:none!im
 .pay-lines tr.pay-bank.own .pay-bank-note{color:#7a5b00}
 .pay-groups-table td{padding:3px 12px 3px 0;font-size:.9rem;vertical-align:top}
 .pay-groups-table .pay-groups-total td{border-top:1px solid var(--wo-line,#dde3ee);padding-top:6px}
+
+/* Register of wages: Designation wide enough and wrapping, never cut off (owner, 22 Dec 2026) */
+.wr-table td:nth-child(4){white-space:normal;word-break:normal;overflow-wrap:anywhere;line-height:1.25}

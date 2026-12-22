@@ -12,6 +12,9 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.124.1', 'date' => '2026-12-22 10:54', 'title' => 'Register of wages: full designation shown', 'type' => 'fix', 'notes' => [
+            'Register of wages: the Designation column is wider (230 px instead of 120 px) and a long designation wraps onto a second line instead of being cut off with "…" (e.g. "Project Technical Support-III", "Project Research Scientist-II (Non-Medical)"). The Name column takes the space that is left. Display only: PDFs, Excel, figures unchanged',
+        ]],
         ['version' => '2.124.0', 'date' => '2026-12-22 10:47', 'title' => 'Enter payment: own NEFT / RTGS / cheque and dates per sub-bill', 'type' => 'feature', 'notes' => [
             'Enter payment received: every ticked sub-bill now has its own line for Mode (NEFT / RTGS / cheque / DD), UTR or cheque number, NEFT / RTGS / cheque date and credit date, so different NEFTs and RTGSs with different dates for one tax invoice go in one entry',
             'The boxes at the top are "Fill all ticked rows": what is typed there is copied into every ticked row; a row changed by hand turns yellow ("changed for this row") and keeps its own values',
