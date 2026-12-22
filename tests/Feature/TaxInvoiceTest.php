@@ -124,20 +124,40 @@ class TaxInvoiceTest extends TestCase
             ->assertSeeInOrder(['Before GST', '>GST<', inr($gst, true), 'Bill amount'], false);
     }
 
-    /** Owner, 22 Dec 2026: "Awaiting payment" = sent and not paid (as on Sub-bills); drafts shown separately. */
-    public function test_awaiting_payment_box_leaves_drafts_out_and_shows_them_separately(): void
+    /** Owner, 22 Dec 2026: "Awaiting payment" = what is still due on sent, unpaid tax invoices (paid sub-bills drop out),
+     *  with "Already received on these", drafts shown separately, and a "Part paid" label on the row. */
+    public function test_awaiting_payment_box_counts_only_what_is_still_due(): void
     {
         [$contract, $bills, $user] = $this->twoSubBills();
         $tax = app(TaxInvoiceBuilder::class)->create($contract, CarbonImmutable::parse('2026-10-01'), collect($bills)->pluck('id')->all(), $user);
         $this->assertSame('draft', $tax->status);
+        $sum = fn () => (float) $bills[0]->rounded_total + (float) $bills[1]->rounded_total;
 
-        $page = $this->actingAs($user)->get('/tax-invoices?month=')->assertOk();
-        $page->assertSee('Awaiting payment')->assertDontSee('Not yet paid')
-            ->assertSeeInOrder(['Awaiting payment', inr(0, true), '+ Draft (not sent): '.inr(146561, true).' · 1']);
+        $this->actingAs($user)->get('/tax-invoices?month=')->assertOk()->assertDontSee('Not yet paid')
+            ->assertSeeInOrder(['Awaiting payment', inr(0, true), '+ Draft (not sent): '.inr(146561, true).' · 1'])
+            ->assertDontSee('Already received on these')->assertDontSee('Part paid');
 
         $tax->forceFill(['status' => 'submitted'])->saveQuietly();
-        $this->get('/tax-invoices?month=')->assertOk()->assertDontSee('Draft (not sent)')
-            ->assertSeeInOrder(['Awaiting payment', inr(146561, true)]);
+        $this->get('/tax-invoices?month=')->assertOk()->assertDontSee('Draft (not sent)')->assertDontSee('Part paid')
+            ->assertSeeInOrder(['Awaiting payment', inr($sum(), true)]);
+
+        // The first sub-bill paid in full (received + TDS), the second not yet: only the second is still due.
+        $paid = $bills[0];
+        $receipt = \App\Models\PaymentReceipt::query()->create(['agency_id' => $tax->agency_id, 'client_id' => $contract->client_id, 'gem_contract_id' => $contract->id,
+            'mode' => 'neft', 'utr_no' => 'U1', 'credit_date' => '2026-11-20', 'amount' => '100000.00', 'status' => 'approved', 'entered_by' => $user->id]);
+        $tds = '2000.00';
+        $receipt->lines()->create(['agency_id' => $tax->agency_id, 'invoice_id' => $paid->id, 'bill_amount' => $paid->rounded_total, 'taxable' => $paid->taxable,
+            'tds_it' => $tds, 'received' => \App\Support\Exact::money(\App\Support\Exact::of((string) $paid->rounded_total)->minus($tds))]);
+        // A pending (not approved) receipt on the other sub-bill does not count yet.
+        $waiting = \App\Models\PaymentReceipt::query()->create(['agency_id' => $tax->agency_id, 'client_id' => $contract->client_id, 'gem_contract_id' => $contract->id,
+            'mode' => 'neft', 'utr_no' => 'U2', 'credit_date' => '2026-11-21', 'amount' => '500.00', 'status' => 'pending', 'entered_by' => $user->id]);
+        $waiting->lines()->create(['agency_id' => $tax->agency_id, 'invoice_id' => $bills[1]->id, 'bill_amount' => $bills[1]->rounded_total, 'taxable' => $bills[1]->taxable, 'received' => '500.00']);
+
+        $this->get('/tax-invoices?month=')->assertOk()
+            ->assertSeeInOrder(['Awaiting payment', inr((float) $bills[1]->rounded_total, true), 'Already received on these: '.inr((float) $paid->rounded_total, true)])
+            ->assertSee('Part paid');
+        // Same figure as "Still due" on the tax invoice's own page.
+        $this->get("/tax-invoices/{$tax->id}")->assertOk()->assertSeeInOrder(['Still due', inr((float) $bills[1]->rounded_total, true)]);
     }
 
     public function test_tax_invoice_screens_pdf_and_payment(): void

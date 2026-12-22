@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.123.4', 'date' => '2026-12-22 10:26', 'title' => 'Tax invoices: Awaiting payment = still due, Part paid label', 'type' => 'fix', 'notes' => [
+            'Tax Invoices page: "Awaiting payment" now adds up what is still due on each sent, unpaid tax invoice - the same "Still due" as on the tax invoice page. Sub-bills already paid drop out at once; before, a tax invoice counted at its full amount until every sub-bill in it was paid (e.g. SW/001/26-27 counted ₹7,35,487 though only ₹5,75,132 was due). It now matches "Awaiting payment" on the Sub-bills page',
+            'Under the box: "Already received on these: ₹…" (received with TDS and GST TDS on those tax invoices, approved payments only) and, when there are any, "+ Draft (not sent)"',
+            'Status column: a tax invoice with some payment received but not fully paid shows an amber "Part paid" label (hover shows received and still due). Its stored status stays Submitted; the tabs are unchanged',
+            'Display only: no database change, no bill, amount or status changes',
+        ]],
         ['version' => '2.123.3', 'date' => '2026-12-22 10:09', 'title' => 'Sub-bills: GST box', 'type' => 'fix', 'notes' => [
             'Sub-bills page: new "GST" figure box between "Before GST" and "Bill amount" - CGST + SGST + IGST of the sub-bills listed (follows the filters), as on the Tax Invoices page. Display only: no database change, no amounts change',
         ]],

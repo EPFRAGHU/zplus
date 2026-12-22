@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Agency;
 use App\Models\Client;
 use App\Models\GemContract;
+use App\Models\PaymentReceiptLine;
 use App\Models\TaxInvoice;
 use App\Services\Billing\TaxInvoiceBuilder;
+use App\Support\Exact;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,6 +52,19 @@ class TaxInvoiceController extends Controller
             ->sortBy([fn ($a, $b) => strcmp($a->agency->name, $b->agency->name), fn ($a, $b) => strcmp($a->client->name, $b->client->name),
                 fn ($a, $b) => strnatcmp($a->number, $b->number)])->values();
 
+        // Received so far (+ deductions, approved receipts only) and still due per sent, unpaid tax invoice, sub-bill by
+        // sub-bill as on its own page ("Still due"); one query (owner, 22 Dec 2026: part-paid invoices counted in full before).
+        $open = $taxInvoices->whereNotIn('status', ['draft', 'paid']);
+        $settledByBill = PaymentReceiptLine::query()->whereIn('invoice_id', $open->flatMap(fn ($t) => $t->subBills->pluck('id'))->all())
+            ->whereHas('receipt', fn ($q) => $q->where('status', 'approved'))->get()
+            ->groupBy('invoice_id')->map(fn ($lines) => $lines->reduce(fn ($c, $l) => $c->plus(Exact::of($l->settled())), Exact::zero()));
+        $money = $open->mapWithKeys(function ($t) use ($settledByBill) {
+            $got = $t->subBills->reduce(fn ($c, $b) => $c->plus($settledByBill[$b->id] ?? Exact::zero()), Exact::zero());
+            $due = $t->subBills->reduce(fn ($c, $b) => $c->plus(Exact::of((string) $b->rounded_total)), Exact::zero())->minus($got);
+
+            return [$t->id => ['received' => (float) Exact::money($got), 'due' => (float) Exact::money($due)]];
+        });
+
         // Counts for the status tabs: the same filters, any status (owner, 26 Nov 2026).
         $statusCounts = TaxInvoice::query()->tap($narrow)
             ->when($agencyId, fn ($q) => $q->where('agency_id', $agencyId))
@@ -58,7 +73,7 @@ class TaxInvoiceController extends Controller
             ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
 
         return view('tax-invoices.index', [
-            'taxInvoices' => $taxInvoices, 'agencyId' => $agencyId, 'clientId' => $clientId, 'statusCounts' => $statusCounts,
+            'taxInvoices' => $taxInvoices, 'agencyId' => $agencyId, 'clientId' => $clientId, 'statusCounts' => $statusCounts, 'money' => $money,
             'agencies' => Agency::query()->orderBy('name')->get(), 'clients' => Client::query()->with('agency')->orderBy('name')->get(),
             'contracts' => GemContract::query()->orderBy('contract_no')->get(['id', 'agency_id', 'client_id', 'bid_no', 'contract_no']),
             'allProjects' => \App\Models\Project::query()->with('contract:id,agency_id,client_id')->orderBy('name')->get(['id', 'gem_contract_id', 'code', 'name', 'pi_name']),

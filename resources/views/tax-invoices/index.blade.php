@@ -17,9 +17,11 @@
     <div class="wo-kpi k-violet"><i class="bi bi-cash-stack"></i><div><div class="l">Before GST</div><div class="v" style="font-size:1.2rem">{{ inr($sumOf('taxable'), true) }}</div></div></div>
     <div class="wo-kpi k-green"><i class="bi bi-percent"></i><div><div class="l">GST</div><div class="v" style="font-size:1.2rem">{{ inr($sumOf('cgst') + $sumOf('sgst') + $sumOf('igst'), true) }}</div></div></div>
     <div class="wo-kpi k-amber"><i class="bi bi-currency-rupee"></i><div><div class="l">Invoice amount</div><div class="v" style="font-size:1.2rem">{{ inr($sumOf('rounded_total'), true) }}</div></div></div>
-    {{-- Sent and not paid, like Sub-bills "Awaiting payment"; drafts (not sent yet) shown separately (owner, 22 Dec 2026). --}}
+    {{-- Still due on sent, unpaid tax invoices = sum of each one's "Still due" (paid sub-bills drop out), like Sub-bills
+         "Awaiting payment"; already received on them and drafts (not sent yet) shown under it (owner, 22 Dec 2026). --}}
     @php($draftTax = $taxInvoices->where('status', 'draft'))
-    <div class="wo-kpi k-red"><i class="bi bi-hourglass-split"></i><div><div class="l">Awaiting payment</div><div class="v" style="font-size:1.2rem">{{ inr($taxInvoices->whereNotIn('status', ['draft', 'paid'])->sum(fn ($x) => (float) $x->rounded_total), true) }}</div>@if($draftTax->isNotEmpty())<div class="small"><a href="{{ $tabUrl('draft') }}" class="text-secondary" title="Draft tax invoices are not sent to the client yet">+ Draft (not sent): {{ inr($draftTax->sum(fn ($x) => (float) $x->rounded_total), true) }} · {{ $draftTax->count() }}</a></div>@endif</div></div>
+    @php($gotOnOpen = $money->sum('received'))
+    <div class="wo-kpi k-red"><i class="bi bi-hourglass-split"></i><div><div class="l">Awaiting payment</div><div class="v" style="font-size:1.2rem">{{ inr($money->sum('due'), true) }}</div>@if($gotOnOpen > 0)<div class="small text-secondary" title="Received (with TDS and GST TDS) on sub-bills of tax invoices that are not fully paid yet">Already received on these: {{ inr($gotOnOpen, true) }}</div>@endif @if($draftTax->isNotEmpty())<div class="small"><a href="{{ $tabUrl('draft') }}" class="text-secondary" title="Draft tax invoices are not sent to the client yet">+ Draft (not sent): {{ inr($draftTax->sum(fn ($x) => (float) $x->rounded_total), true) }} · {{ $draftTax->count() }}</a></div>@endif</div></div>
   </div>
 
   <form class="wo-bar" method="get" action="{{ route('tax-invoices.index') }}">
@@ -75,7 +77,7 @@
         <td class="num">{{ inr($t->taxable, true) }}</td>
         <td class="num">{{ inr($t->cgst, true) }}</td><td class="num">{{ inr($t->sgst, true) }}</td>@if($igst)<td class="num">{{ inr($t->igst, true) }}</td>@endif
         <td class="num fw-semibold">{{ inr($t->rounded_total, true) }}</td>
-        <td><x-status :value="$t->status" /></td>@if($apOn)<td><x-approval-badge type="tax_invoice" :subject="$t" /></td>@endif
+        <td>@if(($money[$t->id]["received"] ?? 0) > 0)<span class="badge rounded-pill text-bg-warning" title="Received {{ inr($money[$t->id]['received'], true) }} · still due {{ inr($money[$t->id]['due'], true) }}">Part paid</span>@else<x-status :value="$t->status" />@endif</td>@if($apOn)<td><x-approval-badge type="tax_invoice" :subject="$t" /></td>@endif
       </tr>
     @empty
       <tr><td colspan="{{ $cols }}" class="text-center text-secondary py-4">No tax invoices yet. Make the month's sub-bills first, then click <b>Make tax invoice</b>.</td></tr>
