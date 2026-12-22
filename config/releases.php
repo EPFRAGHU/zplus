@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.123.2', 'date' => '2026-12-22 10:03', 'title' => 'Tax invoices: drafts shown apart from "Awaiting payment"', 'type' => 'fix', 'notes' => [
+            'Tax Invoices page: the red box "Not yet paid" is now "Awaiting payment" and counts only tax invoices sent to the client and not paid - the same rule as "Awaiting payment" on the Sub-bills page. Draft tax invoices (not sent yet) are shown under it as "+ Draft (not sent): ₹… · N", which opens the Draft tab',
+            'Display only: no database change, no bill or amount changes',
+        ]],
         ['version' => '2.123.1', 'date' => '2026-12-21 21:55', 'title' => 'One SBI batch number for many salary entries', 'type' => 'fix', 'notes' => [
             'Bank Letter → Salary payment: the same SBI DCR batch number (or NEFT UTR / batch) can be entered on any number of "Mark salary paid" entries - different projects, work orders, clients and staff. Earlier numbers of the company are offered in a list as you type',
             'The Salary batch filter (Bank Letter and Month-wise payments) now lists each bank batch number once, with how many entries, projects and staff it covers; choosing it shows everyone paid in that batch (spaces and capitals ignored, e.g. " dcr-7788 " = "DCR-7788"). Each paid entry has a "Show this batch" link',

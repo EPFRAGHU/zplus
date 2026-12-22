@@ -113,6 +113,22 @@ class TaxInvoiceTest extends TestCase
         $this->assertCount(2, $builder->pending($client, CarbonImmutable::parse('2026-10-01')));
     }
 
+    /** Owner, 22 Dec 2026: "Awaiting payment" = sent and not paid (as on Sub-bills); drafts shown separately. */
+    public function test_awaiting_payment_box_leaves_drafts_out_and_shows_them_separately(): void
+    {
+        [$contract, $bills, $user] = $this->twoSubBills();
+        $tax = app(TaxInvoiceBuilder::class)->create($contract, CarbonImmutable::parse('2026-10-01'), collect($bills)->pluck('id')->all(), $user);
+        $this->assertSame('draft', $tax->status);
+
+        $page = $this->actingAs($user)->get('/tax-invoices?month=')->assertOk();
+        $page->assertSee('Awaiting payment')->assertDontSee('Not yet paid')
+            ->assertSeeInOrder(['Awaiting payment', inr(0, true), '+ Draft (not sent): '.inr(146561, true).' · 1']);
+
+        $tax->forceFill(['status' => 'submitted'])->saveQuietly();
+        $this->get('/tax-invoices?month=')->assertOk()->assertDontSee('Draft (not sent)')
+            ->assertSeeInOrder(['Awaiting payment', inr(146561, true)]);
+    }
+
     public function test_tax_invoice_screens_pdf_and_payment(): void
     {
         $this->withoutOwnerApproval();   // billing rules before owner approvals; see ApprovalTest
