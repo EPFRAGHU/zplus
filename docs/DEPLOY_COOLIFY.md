@@ -97,5 +97,6 @@ created, the app still runs and protects data at application level; the reason i
 | "Database not reachable" | Check the db container is running; don't change the `SERVICE_PASSWORD_*` values after the first deploy |
 | Browser warns "self-signed certificate" | No domain set yet, or a domain without DNS (e.g. `www.zplus…`) is listed. Check `docker logs coolify-proxy --since 15m 2>&1 \| grep -i acme` |
 | "Bad Gateway" | The domain's port must be **80** |
+| "no available server" for a minute **during every deploy** | Normal while the app restarts. Set up the "Updating to a new version" page once: [docs/guides/MAINTENANCE_PAGE.md](guides/MAINTENANCE_PAGE.md) |
 | Site shows "no available server" or 404 from Traefik | The **app** service domain isn't set to `https://zplus.epf-dashboard.online`, or DNS isn't pointing at the VPS yet |
 | 500 error | Coolify → app → **Logs** |

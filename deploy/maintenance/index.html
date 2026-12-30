@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Updating · GuardSeva</title>
+<style>
+  :root{--navy:#101B35;--blue:#2454D6;--line:#dde3ee;--muted:#5b6b85}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f6f9;color:#111827;
+    font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;padding:16px}
+  .box{background:#fff;border:1px solid var(--line);border-radius:8px;max-width:520px;width:100%;padding:32px 28px;text-align:center}
+  .logo{display:inline-flex;align-items:center;gap:10px;color:var(--navy);font-weight:700;font-size:20px;margin-bottom:22px}
+  .logo svg{width:34px;height:34px}
+  h1{font-size:22px;margin:0 0 10px;color:var(--navy)}
+  p{margin:0 0 10px;line-height:1.55;color:#374151}
+  .muted{color:var(--muted);font-size:14px}
+  .bar{height:6px;background:#e6eefb;border-radius:3px;overflow:hidden;margin:22px 0 14px}
+  .bar span{display:block;height:100%;width:35%;background:var(--blue);border-radius:3px;animation:move 1.6s ease-in-out infinite}
+  @keyframes move{0%{margin-left:-35%}100%{margin-left:100%}}
+  @media (prefers-reduced-motion:reduce){.bar span{animation:none;width:100%}}
+  button{margin-top:8px;background:var(--blue);color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:15px;cursor:pointer}
+  button:focus-visible{outline:3px solid #9db4f0;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="box" role="status" aria-live="polite">
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="6" fill="#2454D6"/><path d="M12 5l5 2v4.2c0 3.3-2.1 6.2-5 7.3-2.9-1.1-5-4-5-7.3V7l5-2z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 12l1.8 1.8L14.8 10" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    GuardSeva
+  </div>
+  <h1>Updating to a new version</h1>
+  <p>The website is being upgraded. This usually takes one or two minutes.</p>
+  <p><b>Please wait.</b> Your work is safe: nothing that was saved is lost.</p>
+  <div class="bar"><span></span></div>
+  <p class="muted">This page checks again by itself in <b id="sec">20</b> seconds and opens the page you were on as soon as the update is finished.</p>
+  <button type="button" onclick="location.reload()">Try again now</button>
+  <p class="muted" style="margin-top:18px">If this page is still showing after 10 minutes, please inform the office.</p>
+</main>
+<script>
+  // Reload the same address every 20 seconds: while the update runs this page comes back, afterwards the app opens.
+  (function () {
+    var left = 20, el = document.getElementById('sec');
+    setInterval(function () { left -= 1; if (left <= 0) { location.reload(); return; } el.textContent = left; }, 1000);
+  })();
+</script>
+</body>
+</html>

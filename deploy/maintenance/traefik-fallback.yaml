@@ -1,0 +1,36 @@
+# Coolify → Servers → (your server) → Proxy → Dynamic Configurations → Add → name it guardseva-maintenance.yaml
+# Replace MAINTENANCE_CONTAINER with the maintenance resource's container name (Coolify shows it on the resource page,
+# e.g. guardseva-maintenance-abc123...). See docs/guides/MAINTENANCE_PAGE.md.
+#
+# Priority 1 = the lowest: while the app is running, its own router (made by Coolify) always wins. Only while the app is
+# stopped for a redeploy does this router answer, with the maintenance page.
+http:
+  middlewares:
+    guardseva-maintenance-https:
+      redirectScheme:
+        scheme: https
+
+  routers:
+    guardseva-maintenance-http:
+      rule: 'Host(`zplus.epf-dashboard.online`)'
+      entryPoints:
+        - http
+      priority: 1
+      middlewares:
+        - guardseva-maintenance-https
+      service: guardseva-maintenance
+
+    guardseva-maintenance-https:
+      rule: 'Host(`zplus.epf-dashboard.online`)'
+      entryPoints:
+        - https
+      priority: 1
+      service: guardseva-maintenance
+      tls:
+        certResolver: letsencrypt
+
+  services:
+    guardseva-maintenance:
+      loadBalancer:
+        servers:
+          - url: 'http://MAINTENANCE_CONTAINER:80'

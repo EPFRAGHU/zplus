@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.130.4 (2026-12-30): "Updating to a new version" page for deploys (set up once in Coolify)
+
+- New folder deploy/maintenance: a tiny always-running web server with one GuardSeva page, "Updating to a new version … Please wait. Your work is safe", which reloads itself every 20 seconds. With a fallback rule in Coolify's proxy it is shown instead of the blank "no available server" while the app is being redeployed, and never while the app runs
+- It needs a one-time set-up in Coolify (new resource + proxy rule): step by step in docs/guides/MAINTENANCE_PAGE.md. Until then nothing changes. The app itself is unchanged; no database change, no amounts change
+
 ## 2.130.3 (2026-12-30): Dashboard figure boxes open their records
 
 - Dashboard: every figure box is now a link, keeping the dashboard filters (company, client, work order, project). Clients → Clients; Active work orders → Work Orders (Active tab); Employees deployed → Employees; Posts vacant → Posts (Vacant tab); Billed this year → Sub-bills (all months); Awaiting payment → Sub-bills not paid
