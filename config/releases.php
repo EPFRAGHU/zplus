@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.125.1', 'date' => '2026-12-30 13:02', 'title' => 'Reliever marked (R) in attendance', 'type' => 'fix', 'notes' => [
+            'Attendance (agency page and PI portal) and the attendance certificate PDF / Word: a reliever\'s name now ends with "(R)" and the reliever is listed right after the main employee of the same post, so it is clear who is relieving. The certificate explains "(R) = reliever: works the others\' off days on the same post, not paid or billed"',
+            'Relievers are still not billed and not paid, as before. Display only: no database change, no amounts change',
+        ]],
         ['version' => '2.125.0', 'date' => '2026-12-30 12:51', 'title' => 'Payment status PDF for a tax invoice', 'type' => 'feature', 'notes' => [
             'Tax invoice page: new red "Payment status" PDF button (with Word) next to "Tax invoice PDF", once the tax invoice is sent. It is a separate statement: agency, client, work order, tax invoice no. and date, then one row per sub-bill with bill amount, NEFT / RTGS / cheque and UTR, credit date, received, TDS, GST TDS, other deduction, payment status and still due; totals at the bottom',
             'Rows coloured like the page: green = received in full, amber = entered and waiting for approval, red = not received or part received. Only approved payments count as received. It says "Statement of payments as on <date and time>. This is not a tax invoice."',

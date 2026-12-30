@@ -19,17 +19,17 @@
         @if($zplus)<th class="num" title="Duties worked this month: P and 1 = one duty, 2 = two, 3 = three, HD = half">Duties</th>@endif
         @if($otOn)<th class="num">OT hours<div class="fw-normal text-secondary">@if($otRate){{ $otRule->extra_hour_mode === 'double' ? 'double rate' : '₹'.rtrim(rtrim((string) $otRule->extra_hour_rate, '0'), '.').'/h' }}@elseif($otRule)<a href="{{ route('contracts.pay-rule', $sheet->project->contract) }}" title="Enter the overtime ₹ an hour on this work order's Pay rules; until then the hours are recorded but not paid">Set ₹ per hour</a>@elseif($woOt)₹{{ rtrim(rtrim((string) $woOt, '0'), '.') }}/h@elseif($postOt)post rates@else<a href="{{ route('contracts.edit', $sheet->project->contract) }}#f-ot_rate" title="Enter the overtime ₹ an hour on the work order (Edit work order → Billing rules); until then the hours are recorded but not paid">Set ₹ per hour</a>@endif</div></th>@endif</tr></thead>
       <tbody>
-      @forelse($sheet->entries->sortBy('employee.name') as $entry)
+      @forelse($sheet->orderedEntries() as $entry)
         @php($exit = $entry->employee->exitIn($sheet->month))
         @php($rowCodes = \App\Services\Attendance\AttendanceCodes::choices($zplus, ($entry->employee->post?->maxDuties() ?? 1)))
         @php($leaveDays = $entry->employee->leaveDaysIn($sheet->month))
         @php($otRow = $otOn && $entry->employee->post?->allowsOvertime())
         @php($oth = (array) ($entry->ot_hours ?? []))
-        <tr @class(['att-left' => $exit])><td><div class="fw-semibold">{{ $entry->employee->name }}</div><div class="small text-secondary">{{ $entry->employee->post?->designation }}</div>
+        <tr @class(['att-left' => $exit])><td><div class="fw-semibold">{{ $entry->employee->displayName() }}</div><div class="small text-secondary">{{ $entry->employee->post?->designation }}</div>
           @if($editable && ! auth()->user()->isPi() && auth()->user()->can('manage-masters'))
             @php($openLeave = $entry->employee->leaves->first(fn ($l) => ! $l->rejoin_date))
             <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 mt-1 att-leave-btn" data-bs-toggle="modal" data-bs-target="#attLeaveModal"
-              data-name="{{ $entry->employee->name }}" data-store="{{ route('employees.leaves.store', $entry->employee) }}"
+              data-name="{{ $entry->employee->displayName() }}" data-store="{{ route('employees.leaves.store', $entry->employee) }}"
               data-rejoin="{{ $openLeave ? route('employee-leaves.rejoin', $openLeave) : '' }}" data-open="{{ $openLeave?->label() }}"
               title="Leave from / to, or the rejoining date"><i class="bi bi-calendar-x me-1"></i>Leave</button>
           @endif

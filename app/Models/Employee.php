@@ -132,6 +132,12 @@ class Employee extends Model
         return ['sbi' => 'Bank · SBI', 'neft' => 'Bank · NEFT', 'hand' => 'By hand', 'reliever' => 'Reliever (not paid)', 'missing' => 'Bank details missing'][$this->payChannel()];
     }
 
+    /** Name with "(R)" for a reliever (owner, 30 Dec 2026), so attendance shows who is relieving and is not paid / billed. */
+    public function displayName(): string
+    {
+        return $this->name.($this->is_reliever ? ' (R)' : '');
+    }
+
     public function maskedAccount(): ?string
     {
         return $this->account_last4 ? '••••'.$this->account_last4 : null;

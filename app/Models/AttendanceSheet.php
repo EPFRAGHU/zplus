@@ -53,6 +53,23 @@ class AttendanceSheet extends Model
         return $this->hasMany(AttendanceEntry::class);
     }
 
+    /**
+     * Entries in name order, with each reliever right after the (first) main employee of the same post (owner, 30 Dec
+     * 2026: guard posts worked round the clock by 2-3 people, only the main one billed).
+     */
+    public function orderedEntries(): \Illuminate\Support\Collection
+    {
+        $mainOf = $this->entries->filter(fn ($e) => $e->employee && ! $e->employee->is_reliever)
+            ->groupBy(fn ($e) => $e->employee->post_id)->map(fn ($g) => mb_strtolower((string) $g->min(fn ($e) => $e->employee->name)));
+
+        return $this->entries->sortBy(function ($e) use ($mainOf) {
+            $name = mb_strtolower((string) $e->employee?->name);
+            $anchor = $e->employee?->is_reliever ? ($mainOf[$e->employee->post_id] ?? $name) : $name;
+
+            return $anchor."\x01".($e->employee?->is_reliever ? '1' : '0')."\x01".$name;
+        })->values();
+    }
+
     public function invoice(): HasOne
     {
         return $this->hasOne(Invoice::class);

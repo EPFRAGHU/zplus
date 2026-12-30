@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.125.1 (2026-12-30): Reliever marked (R) in attendance
+
+- Attendance (agency page and PI portal) and the attendance certificate PDF / Word: a reliever's name now ends with "(R)" and the reliever is listed right after the main employee of the same post, so it is clear who is relieving. The certificate explains "(R) = reliever: works the others' off days on the same post, not paid or billed"
+- Relievers are still not billed and not paid, as before. Display only: no database change, no amounts change
+
 ## 2.125.0 (2026-12-30): Payment status PDF for a tax invoice
 
 - Tax invoice page: new red "Payment status" PDF button (with Word) next to "Tax invoice PDF", once the tax invoice is sent. It is a separate statement: agency, client, work order, tax invoice no. and date, then one row per sub-bill with bill amount, NEFT / RTGS / cheque and UTR, credit date, received, TDS, GST TDS, other deduction, payment status and still due; totals at the bottom

@@ -17,18 +17,19 @@
 <table class="grid">
   <thead><tr><th>Sl.</th><th>Name of the Staff</th><th>Designation</th>@for($d = 1; $d <= $days; $d++)<th>{{ $d }}</th>@endfor<th>No. of working days</th></tr></thead>
   <tbody>
-  @foreach($sheet->entries->sortBy('employee.name')->values() as $i => $e)
+  @foreach($sheet->orderedEntries() as $i => $e)
     @php($exit = $e->employee->exitIn($sheet->month))
-    <tr><td>{{ $i + 1 }}</td><td class="l">{{ $e->employee->name }}@if($exit)<br><span style="color:#b02a37;font-weight:bold">Resigned, last day {{ $exit->format('d.m.Y') }}</span>@endif</td><td class="l">{{ $e->employee->post?->designation }}</td>
+    <tr><td>{{ $i + 1 }}</td><td class="l">{{ $e->employee->displayName() }}@if($exit)<br><span style="color:#b02a37;font-weight:bold">Resigned, last day {{ $exit->format('d.m.Y') }}</span>@endif</td><td class="l">{{ $e->employee->post?->designation }}</td>
       @for($d = 1; $d <= $days; $d++)@php($c = $e->codes[$d] ?? $e->codes[(string) $d] ?? 'A')@if($exit && $d > $exit->day)<td style="background:#f8d7da;color:#b02a37">–</td>@else<td>{{ $word[$c] ?? $c }}</td>@endif @endfor
       <td class="b">{{ rtrim(rtrim((string) $e->paid_days, '0'), '.') }} days</td></tr>
   @endforeach
   </tbody>
 </table>
+@if($sheet->entries->contains(fn ($e) => $e->employee?->is_reliever))<p style="font-size:8.5px"><b>(R)</b> = reliever: works the others' off days on the same post, not paid or billed.</p>@endif
 <p style="font-size:8.5px"># P = Present, CL = Casual Leave, RH = Restricted Holiday, CH = Compensatory Leave/Holiday, A = Absent (unauthorised leave without pay), EL = Earned Leave, T = Tour/Training, L = Leave without pay / leave exhausted, HD = Half day, HOL = Holiday, SAT/SUN = weekly off</p>
 @if($showBank)
 <table style="margin-top:6px"><tr>
-@foreach($sheet->entries->sortBy('employee.name')->values() as $i => $e)
+@foreach($sheet->orderedEntries() as $i => $e)
   @php($emp = $e->employee)
   <td style="vertical-align:top;width:33%;padding-right:8px">
     <table class="grid"><tr><th colspan="2" style="text-align:left">BANK DETAILS OF {{ strtoupper($emp->name) }}<br>POST: {{ strtoupper($emp->post?->designation) }}</th></tr>

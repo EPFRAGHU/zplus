@@ -176,6 +176,25 @@ class ZplusDutiesLeaveTest extends TestCase
         $this->assertSame(['Amit Kumar (sample)'], $bill->lines()->pluck('employee_name')->all());
     }
 
+    /** Owner, 30 Dec 2026: a reliever is marked "(R)" and listed right after the main guard of the same post. */
+    public function test_reliever_is_marked_r_and_listed_after_the_main_guard(): void
+    {
+        $this->staff('Zubin Guard (sample)');
+        $this->staff('Anil Reliever (sample)', ['is_reliever' => true]);
+        $sheet = $this->sheet()->fresh(['entries.employee']);
+
+        $this->assertSame(['Zubin Guard (sample)', 'Anil Reliever (sample)'],
+            $sheet->orderedEntries()->pluck('employee.name')->filter(fn ($n) => in_array($n, ['Zubin Guard (sample)', 'Anil Reliever (sample)'], true))->values()->all());
+        $this->assertSame('Anil Reliever (sample) (R)', $sheet->orderedEntries()->firstWhere('employee.name', 'Anil Reliever (sample)')->employee->displayName());
+
+        $this->actingAs($this->admin)->get(route('attendance.show', $sheet))->assertOk()
+            ->assertSeeInOrder(['Zubin Guard (sample)', 'Anil Reliever (sample) (R)', 'Reliever · not paid']);
+        $sheet->load('entries.employee.post', 'project.contract.client', 'project.contract.agency');
+        $html = view('pdf.attendance-certificate', ['sheet' => $sheet, 'showBank' => false])->render();
+        $this->assertStringContainsString('Anil Reliever (sample) (R)', $html);
+        $this->assertStringContainsString('= reliever: works the others', $html);
+    }
+
     public function test_same_bank_account_warns_on_guard_posts_and_is_refused_elsewhere(): void
     {
         $first = $this->staff('Ramesh (sample)', ['account_number' => '123456789012']);
