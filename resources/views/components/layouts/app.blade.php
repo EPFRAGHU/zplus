@@ -29,6 +29,9 @@
     <nav class="z-nav">
       <div class="z-label">View only</div>
       <a class="{{ $is('client.home') }}" href="{{ route('client.home') }}"><i class="bi bi-building"></i>Work orders</a>
+      <a class="{{ $is('client.staff') }}" href="{{ route('client.staff') }}"><i class="bi bi-people"></i>Staff on post</a>
+      <a class="{{ $is('client.replacements') }}" href="{{ route('client.replacements') }}"><i class="bi bi-arrow-left-right"></i>Replacements</a>
+      <a class="{{ $is('client.attendance', 'client.sheet') }}" href="{{ route('client.attendance') }}"><i class="bi bi-calendar-check"></i>Approved attendance</a>
     </nav>
     @else
     <nav class="z-nav">

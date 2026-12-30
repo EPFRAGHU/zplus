@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.127.0 (2026-12-30): Client view step 2: staff on post and approved attendance
+
+- Client view (the officer's view-only login) gets three new pages. "Staff on post": per project and post the sanctioned places, filled and vacant (red), and the people with Emp ID, name, joining date, status, UAN and ESIC IP; relievers marked (R) do not fill a place; a "Left" tab lists staff who left with their last working day
+- "Replacements": who left a post (last working day, reason) and who joined in their place. "Approved attendance": the approved (locked) months of each project, each opening a read-only day-by-day sheet, with the attendance certificate PDF (without bank details) and the copy signed by the Project In-charge when uploaded
+- Never shown to the officer: bank account, IFSC, Aadhaar, PAN, mobile, address, pay rates, draft or unapproved attendance, other clients or the other company (only those fields are read from the database). Opening Staff on post and downloading certificates are recorded in the Activity log
+- No database change, no amounts change
+
 ## 2.126.0 (2026-12-30): Client logins: view-only access for a client's officer (step 1)
 
 - New Setup → "Client logins" page (Super Admins and the Accounts login of each company): add, change, switch off or reset the password of a view-only login for a client's officer, e.g. the ICMR Administrative Officer. Each login is tied to ONE client of your own company and must change its temporary password at first sign-in. Only this kind of login can be made here; all other logins stay with the developer

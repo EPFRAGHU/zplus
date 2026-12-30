@@ -20,6 +20,6 @@
   @empty
     <div class="wo-empty">No work orders for this client yet.</div>
   @endforelse
-  <div class="wo-card p-3 small text-secondary">Coming next: staff on post, approved attendance, sub-bills and tax invoices with their PDFs, payment status and EPF / ESIC challans.</div>
+  <div class="wo-card p-3 small text-secondary">See also <a href="{{ route('client.staff') }}">Staff on post</a>, <a href="{{ route('client.replacements') }}">Replacements</a> and <a href="{{ route('client.attendance') }}">Approved attendance</a>. Coming next: sub-bills and tax invoices with their PDFs, payment status and EPF / ESIC challans.</div>
   </div>
 </x-layouts.app>

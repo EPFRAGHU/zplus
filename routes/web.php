@@ -37,6 +37,12 @@ Route::middleware(['auth', 'active'])->group(function () {
 // Client viewer (owner, 30 Dec 2026): read only, one client; never the agency pages.
 Route::middleware(['auth', 'active', 'role:client'])->prefix('client')->name('client.')->group(function () {
     Route::get('/', [\App\Http\Controllers\ClientPortalController::class, 'home'])->name('home');
+    Route::get('staff', [\App\Http\Controllers\ClientPortalController::class, 'staff'])->name('staff');
+    Route::get('replacements', [\App\Http\Controllers\ClientPortalController::class, 'replacements'])->name('replacements');
+    Route::get('attendance', [\App\Http\Controllers\ClientPortalController::class, 'attendance'])->name('attendance');
+    Route::get('attendance/{sheet}', [\App\Http\Controllers\ClientPortalController::class, 'sheet'])->whereNumber('sheet')->name('sheet');
+    Route::get('attendance/{sheet}/certificate', [\App\Http\Controllers\ClientPortalController::class, 'certificate'])->whereNumber('sheet')->middleware('throttle:30,1')->name('certificate');
+    Route::get('attendance/{sheet}/signed', [\App\Http\Controllers\ClientPortalController::class, 'signed'])->whereNumber('sheet')->middleware('throttle:30,1')->name('signed');
 });
 
 // PI portal: a PI sees only the projects they are in charge of

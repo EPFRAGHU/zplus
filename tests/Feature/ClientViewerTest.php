@@ -116,6 +116,77 @@ class ClientViewerTest extends TestCase
         $this->actingAs($ao)->get(route('client.home'))->assertForbidden();
     }
 
+    /** Step 2 (owner, 30 Dec 2026): staff on post with UAN / ESIC IP, vacancies, replacements and approved attendance only. */
+    public function test_officer_sees_staff_and_approved_attendance_of_their_client_only(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $swh = $this->a['SWH'];
+        $admin = User::factory()->create(['role' => 'admin', 'agency_id' => $swh['agency']->id]);
+        $project = \App\Models\Project::query()->where('code', 'HUBSWH')->sole();
+        $post = $project->posts()->create(['designation' => 'Data Entry Operator', 'sanctioned_qty' => 3, 'rate' => 20000]);
+        $make = fn (array $x) => \App\Models\Employee::query()->create($x + ['agency_id' => $swh['agency']->id, 'client_id' => $swh['icmr']->id, 'post_id' => $post->id,
+            'status' => 'active', 'joining_date' => '2026-09-01', 'bank_name' => 'State Bank of India', 'account_number' => '30111222333444', 'ifsc' => 'SBIN0000001',
+            'pan' => 'ABCPM1234Z', 'aadhaar' => '987654321012', 'mobile' => '9876501234', 'address' => 'Secret Lane 7']);
+        $main = $make(['emp_code' => 'SW-1001', 'name' => 'Rina Das (sample)', 'uan' => '100200300400', 'esic_ip' => '3300112233']);
+        $make(['emp_code' => 'SW-1002', 'name' => 'Bapi Reliever (sample)', 'is_reliever' => true]);
+        $gone = $make(['emp_code' => 'SW-1003', 'name' => 'Old Hand (sample)', 'status' => 'inactive', 'exit_date' => '2026-10-15']);
+        \App\Models\PostReplacement::query()->create(['agency_id' => $swh['agency']->id, 'post_id' => $post->id, 'old_employee_id' => $gone->id, 'new_employee_id' => $main->id,
+            'last_working_day' => '2026-10-15', 'joining_date' => '2026-10-16', 'reason' => 'resigned']);
+        // Staff of the other client and of the other company: never shown.
+        $secretPost = \App\Models\Project::query()->where('code', 'SECSWH')->sole()->posts()->create(['designation' => 'Secret post', 'sanctioned_qty' => 1, 'rate' => 1]);
+        \App\Models\Employee::query()->create(['emp_code' => 'SW-9001', 'name' => 'Other Client Staff (sample)', 'agency_id' => $swh['agency']->id, 'client_id' => $swh['other']->id, 'post_id' => $secretPost->id, 'status' => 'active']);
+        $zpsPost = \App\Models\Project::query()->where('code', 'HUBZPS')->sole()->posts()->create(['designation' => 'Guard', 'sanctioned_qty' => 1, 'rate' => 1]);
+        \App\Models\Employee::query()->create(['emp_code' => 'ZP-9001', 'name' => 'Z Plus Staff (sample)', 'agency_id' => $this->a['ZPS']['agency']->id, 'client_id' => $this->a['ZPS']['icmr']->id, 'post_id' => $zpsPost->id, 'status' => 'active']);
+
+        $this->actingAs($admin);
+        $service = app(\App\Services\Attendance\AttendanceService::class);
+        $locked = $service->open($project, \Carbon\CarbonImmutable::parse('2026-10-01'));
+        $service->lock($locked, $admin, null);
+        $draft = $service->open($project, \Carbon\CarbonImmutable::parse('2026-11-01'));
+        $otherSheet = $service->open(\App\Models\Project::query()->where('code', 'SECSWH')->sole(), \Carbon\CarbonImmutable::parse('2026-10-01'));
+        $service->lock($otherSheet, $admin, null);
+        $this->flushSession();
+
+        $this->add($swh['accounts'], $swh['icmr']);
+        $ao = User::query()->where('email', 'ao@example.test')->sole();
+        $ao->forceFill(['must_change_password' => false])->save();
+        $this->actingAs($ao);
+
+        $staff = $this->get(route('client.staff'))->assertOk()
+            ->assertSee('Data Entry Operator')->assertSee('SW-1001')->assertSee('Rina Das (sample)')->assertSee('100200300400')->assertSee('3300112233')
+            ->assertSee('Bapi Reliever (sample) (R)')->assertDontSee('Old Hand (sample)')
+            ->assertDontSee('Other Client Staff')->assertDontSee('Z Plus Staff')->assertDontSee('Secret post');
+        foreach (['30111222333444', '3444', 'ABCPM1234Z', '987654321012', '9876501234', 'Secret Lane', 'SBIN0000001', '20,000', '20000'] as $never) {
+            $staff->assertDontSee($never);
+        }
+        // 3 places, 1 filled (the reliever holds no place), 2 vacant
+        $this->assertMatchesRegularExpression('/Data Entry Operator<\/td><td class="text-center"[^>]*>3<\/td>\s*<td class="text-center"[^>]*>1<\/td><td class="text-center text-danger fw-semibold"[^>]*>2<\/td>/', $staff->getContent());
+        $this->get(route('client.staff', ['show' => 'left']))->assertOk()->assertSee('Old Hand (sample)')->assertSee('15 Oct 2026')->assertDontSee('Rina Das');
+        $this->get(route('client.replacements'))->assertOk()->assertSee('Old Hand (sample)')->assertSee('Rina Das (sample)')->assertSee('16 Oct 2026');
+
+        $this->get(route('client.attendance'))->assertOk()->assertSee('October 2026')->assertDontSee('November 2026')->assertDontSee('Secret project');
+        $this->get(route('client.sheet', $locked->id))->assertOk()->assertSee('Rina Das (sample)')->assertSee('Bapi Reliever (sample) (R)')->assertDontSee('30111222333444');
+        $this->get(route('client.certificate', $locked->id))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get(route('client.sheet', $draft->id))->assertNotFound();
+        $this->get(route('client.sheet', $otherSheet->id))->assertNotFound();
+        $this->get(route('client.certificate', $otherSheet->id))->assertNotFound();
+        $this->get(route('client.signed', $locked->id))->assertNotFound();   // nothing uploaded yet
+
+        \Illuminate\Support\Facades\Storage::disk('local')->put('certificates/2026-10/signed.pdf', '%PDF-1.4 signed');
+        $locked->forceFill(['certificate_path' => 'certificates/2026-10/signed.pdf'])->save();
+        $this->get(route('client.attendance'))->assertSee('Signed copy');
+        $this->get(route('client.signed', $locked->id))->assertOk();
+
+        // The AO of the other company's ICMR record sees none of this.
+        $this->flushSession();
+        $this->add($this->a['ZPS']['accounts'], $this->a['ZPS']['icmr'], 'zps-ao@example.test');
+        $zao = User::query()->where('email', 'zps-ao@example.test')->sole();
+        $zao->forceFill(['must_change_password' => false])->save();
+        $this->actingAs($zao)->get(route('client.staff'))->assertOk()->assertDontSee('Rina Das')->assertSee('Z Plus Staff');
+        $this->get(route('client.sheet', $locked->id))->assertNotFound();
+        $this->get(route('client.signed', $locked->id))->assertNotFound();
+    }
+
     public function test_developer_users_page_sends_client_logins_to_their_own_page(): void
     {
         $swh = $this->a['SWH'];
