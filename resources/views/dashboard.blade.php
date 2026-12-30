@@ -47,12 +47,14 @@
     </span>
   </form>
   <div class="wo-kpis wo-kpis-6">
-    <div class="wo-kpi k-blue"><i class="bi bi-bank"></i><div><div class="l">Clients</div><div class="v">{{ $stats['clients'] }}</div></div></div>
-    <div class="wo-kpi k-violet"><i class="bi bi-folder2"></i><div><div class="l">Active work orders</div><div class="v">{{ $stats['contracts'] }}</div></div></div>
-    <div class="wo-kpi k-green"><i class="bi bi-people"></i><div><div class="l">Employees deployed</div><div class="v">{{ $stats['employees'] }}</div></div></div>
-    <div class="wo-kpi k-amber"><i class="bi bi-person-dash"></i><div><div class="l">Posts vacant</div><div class="v">{{ $stats['vacant'] }} <small>of {{ $stats['sanctioned'] }}</small></div></div></div>
-    <div class="wo-kpi k-blue"><i class="bi bi-receipt"></i><div><div class="l">Billed this year</div><div class="v" style="font-size:1.2rem">{{ inr($stats['billedThisYear']) }}</div></div></div>
-    <div class="wo-kpi k-red"><i class="bi bi-hourglass-split"></i><div><div class="l">Awaiting payment</div><div class="v" style="font-size:1.2rem">{{ inr($stats['unpaid']) }}</div></div></div>
+    {{-- Each figure box opens its records, with the dashboard's filters (owner, 30 Dec 2026). --}}
+    @php($keep = array_filter(['agency' => $agencyId, 'client' => $clientId, 'contract' => $contractId, 'project' => $projectId]))
+    <div class="wo-kpi k-blue wo-kpi-link"><i class="bi bi-bank"></i><div><div class="l"><a class="kpi-go" href="{{ route('clients.index', array_intersect_key($keep, ['agency' => 1, 'client' => 1])) }}" title="Open the clients">Clients</a></div><div class="v">{{ $stats['clients'] }}</div></div></div>
+    <div class="wo-kpi k-violet wo-kpi-link"><i class="bi bi-folder2"></i><div><div class="l"><a class="kpi-go" href="{{ route('contracts.index', $keep + ['tab' => 'active']) }}" title="Open the active work orders">Active work orders</a></div><div class="v">{{ $stats['contracts'] }}</div></div></div>
+    <div class="wo-kpi k-green wo-kpi-link"><i class="bi bi-people"></i><div><div class="l"><a class="kpi-go" href="{{ route('employees.index', $keep) }}" title="Open the employees">Employees deployed</a></div><div class="v">{{ $stats['employees'] }}</div></div></div>
+    <div class="wo-kpi k-amber wo-kpi-link"><i class="bi bi-person-dash"></i><div><div class="l"><a class="kpi-go" href="{{ route('posts.index', $keep + ['tab' => 'vacant']) }}" title="Open the posts with vacancies">Posts vacant</a></div><div class="v">{{ $stats['vacant'] }} <small>of {{ $stats['sanctioned'] }}</small></div></div></div>
+    <div class="wo-kpi k-blue wo-kpi-link"><i class="bi bi-receipt"></i><div><div class="l"><a class="kpi-go" href="{{ route('invoices.index', $keep + ['month' => '']) }}" title="Open the sub-bills (all months)">Billed this year</a></div><div class="v" style="font-size:1.2rem">{{ inr($stats['billedThisYear']) }}</div></div></div>
+    <div class="wo-kpi k-red wo-kpi-link"><i class="bi bi-hourglass-split"></i><div><div class="l"><a class="kpi-go" href="{{ route('invoices.index', $keep + ['month' => '', 'status' => 'unpaid']) }}" title="Open the sub-bills sent and not yet paid">Awaiting payment</a></div><div class="v" style="font-size:1.2rem">{{ inr($stats['unpaid']) }}</div></div></div>
   </div>
   {{-- Payments received (owner, 22 Nov 2026): this month's approved credits and what is still due after part payments. --}}
   @can('billing')
@@ -60,9 +62,9 @@
     @php($payDue = app(\App\Services\Payments\PaymentReports::class)->outstanding(null))
     @php($payWaiting = \App\Models\PaymentReceipt::query()->where('status', 'pending')->count())
     <div class="wo-card px-3 py-2 mb-3 d-flex flex-wrap gap-3 align-items-center small dash-payments">
-      <span><i class="bi bi-cash-coin me-1 text-success"></i>Received in {{ now()->format('F') }}: <b>{{ inr((float) $payMonth, true) }}</b></span>
-      <span><i class="bi bi-hourglass-split me-1 text-danger"></i>Still due from the client: <b>{{ inr((float) $payDue['total']['due'], true) }}</b> ({{ $payDue['rows']->count() }} sub-bills{{ (float) $payDue['ages']['90+'] > 0 ? ', '.inr((float) $payDue['ages']['90+'], true).' over 90 days' : '' }})</span>
-      @if($payWaiting)<span class="badge text-bg-warning">{{ $payWaiting }} {{ \Illuminate\Support\Str::plural('payment', $payWaiting) }} waiting for approval</span>@endif
+      <a class="text-reset text-decoration-none" href="{{ route('payments.index', ['status' => 'approved', 'from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()]) }}" title="Open the approved payments received this month"><i class="bi bi-cash-coin me-1 text-success"></i>Received in {{ now()->format('F') }}: <b>{{ inr((float) $payMonth, true) }}</b></a>
+      <a class="text-reset text-decoration-none" href="{{ route('payments.index', ['tab' => 'outstanding']) }}" title="Open what is still due, oldest first"><i class="bi bi-hourglass-split me-1 text-danger"></i>Still due from the client: <b>{{ inr((float) $payDue['total']['due'], true) }}</b> ({{ $payDue['rows']->count() }} sub-bills{{ (float) $payDue['ages']['90+'] > 0 ? ', '.inr((float) $payDue['ages']['90+'], true).' over 90 days' : '' }})</a>
+      @if($payWaiting)<a class="badge text-bg-warning text-decoration-none" href="{{ route('payments.index', ['status' => 'pending']) }}" title="Open the payments waiting for a Super Admin's approval">{{ $payWaiting }} {{ \Illuminate\Support\Str::plural('payment', $payWaiting) }} waiting for approval</a>@endif
       <a class="ms-auto" href="{{ route('payments.index') }}">Payments received →</a>
     </div>
   @endcan
