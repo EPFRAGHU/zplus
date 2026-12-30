@@ -48,9 +48,10 @@ final class AgencyMailer
     }
 
     /** Tax invoice + its forwarding letter + every sub-bill in it. @return list<array{name: string, data: string, signed: bool}> */
-    public function documentsForTaxInvoice(TaxInvoice $tax): array
+    public function documentsForTaxInvoice(TaxInvoice $tax, bool $paymentStatus = false): array
     {
-        return [$this->files->taxInvoice($tax), $this->files->taxForwardingLetter($tax), ...$tax->subBills()->orderBy('id')->get()->map(fn ($bill) => $this->files->subBill($bill))->all()];
+        return [$this->files->taxInvoice($tax), $this->files->taxForwardingLetter($tax), ...$tax->subBills()->orderBy('id')->get()->map(fn ($bill) => $this->files->subBill($bill))->all(),
+            ...($paymentStatus ? [$this->files->taxPaymentStatus($tax)] : [])];
     }
 
     /** What will be attached, without making the PDFs (for the page). @return list<array{name: string, signed: bool}> */

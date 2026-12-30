@@ -121,6 +121,24 @@ class AgencyEmailTest extends TestCase
         $this->assertSame($this->r['tax']->id, SentEmail::query()->sole()->tax_invoice_id);
     }
 
+    /** Owner, 30 Dec 2026: the payment status statement can be attached too (tick box, off by default). */
+    public function test_payment_status_can_be_attached_to_the_tax_invoice_email(): void
+    {
+        Mail::fake();
+        $this->switchOn();
+        $tax = $this->r['tax'];
+        $this->get(route('tax-invoices.show', $tax))->assertOk()->assertDontSee('name="payment_status"', false);   // draft: nothing paid yet
+        $tax->forceFill(['status' => 'submitted'])->saveQuietly();
+        $this->get(route('tax-invoices.show', $tax))->assertOk()->assertSee('name="payment_status"', false)->assertSee('Also attach the');
+
+        $this->post(route('tax-invoices.email', $tax), $this->form())->assertSessionHasNoErrors();
+        Mail::assertSent(AgencyDocuments::class, fn ($m) => count($m->documents) === 3);
+        $this->post(route('tax-invoices.email', $tax), $this->form(['payment_status' => '1']))->assertSessionHasNoErrors();
+        $file = 'payment-status-'.\App\Support\Codes::fileSafe($tax->number).'.pdf';
+        Mail::assertSent(AgencyDocuments::class, fn ($m) => count($m->documents) === 4 && $m->documents[3]['name'] === $file && str_starts_with($m->documents[3]['data'], '%PDF'));
+        $this->assertSame(4, count(SentEmail::query()->latest('id')->first()->attachments));
+    }
+
     public function test_bad_addresses_and_header_injection_are_refused(): void
     {
         Mail::fake();

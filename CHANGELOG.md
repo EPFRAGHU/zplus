@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.130.1 (2026-12-30): Payment status in the tax invoice e-mail
+
+- Tax invoice page → "E-mail to client": new tick box "Also attach the payment status statement" (off by default, shown once the tax invoice is sent). When ticked, the Payment status PDF goes with the tax invoice, forwarding letter and sub-bills
+- The e-mailed statement shows only payments a Super Admin has approved, as in the client's own view. The e-mail history counts it as one more PDF. No database change, no amounts change
+
 ## 2.130.0 (2026-12-30): One client login for both companies' ICMR records; access check on every page
 
 - Client logins: a login can be linked to several client records, e.g. the SWACHHA and the Z Plus ICMR records. Each company ticks only its own clients; the other company's links are kept and shown as "Also linked by the other company". Adding a login with an e-mail that already has a client login links your clients to that login instead of refusing it

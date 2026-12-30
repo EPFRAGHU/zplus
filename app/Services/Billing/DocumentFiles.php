@@ -42,6 +42,20 @@ final class DocumentFiles
             'data' => Pdf::loadView('pdf.tax-forwarding-letter', TaxInvoiceController::pdfData($tax))->setPaper('a4')->output()];
     }
 
+    /**
+     * Payment status of a tax invoice for the client (owner, 30 Dec 2026): approved payments only, as in the client view;
+     * a statement, not a signed document.
+     */
+    public function taxPaymentStatus(TaxInvoice $tax): array
+    {
+        $tax->loadMissing('agency', 'client', 'contract', 'subBills.project');
+        $tax->setRelation('subBills', $tax->subBills->sortBy('id')->values());
+
+        return ['name' => 'payment-status-'.Codes::fileSafe($tax->number).'.pdf', 'signed' => false,
+            'data' => Pdf::loadView('pdf.tax-payment-status', ['tax' => $tax, 'agency' => $tax->agency, 'client' => $tax->client,
+                's' => \App\Services\Payments\TaxPaymentStatus::for($tax, approvedOnly: true)])->setPaper('a4', 'landscape')->output()];
+    }
+
     public function isSigned(?SignedDocument $signed, $changedAt): bool
     {
         return $signed !== null && ! ($changedAt && $changedAt->gt($signed->created_at)) && Storage::disk('local')->exists($signed->path);

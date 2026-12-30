@@ -35,6 +35,11 @@
           @if($file['signed'])<span class="badge text-bg-success">DSC signed</span>@else<span class="badge text-bg-warning">not signed</span>@endif</span>
       @endforeach
     </div>
+    @if(! empty($paymentStatus))
+      {{-- Optional payment status statement (owner, 30 Dec 2026): approved payments only, as the client sees them. --}}
+      <div class="form-check small mt-2"><input class="form-check-input" type="checkbox" name="payment_status" value="1" id="em-payment-status" @checked(old('payment_status'))>
+        <label class="form-check-label" for="em-payment-status">Also attach the <b>payment status</b> statement ({{ $paymentStatus }}): payments received against each sub-bill and what is still due. Only payments a Super Admin has approved are shown.</label></div>
+    @endif
     @if(collect($preview)->contains(fn ($f) => ! $f['signed']))
       <div class="small text-secondary mt-1">"Not signed" files are made fresh from the app. To send the DSC-signed copy, upload it in the box above first.</div>
     @endif

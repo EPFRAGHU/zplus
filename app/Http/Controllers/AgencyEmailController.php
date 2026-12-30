@@ -42,7 +42,7 @@ class AgencyEmailController extends Controller
             return back()->withInput()->withErrors(['email' => 'Not approved by the owner yet: '.$open->implode(', ').'. It cannot be e-mailed.']);
         }
 
-        return $this->deliver($taxInvoice->agency, $to, $cc, $subject, $body, fn () => $this->mailer->documentsForTaxInvoice($taxInvoice),
+        return $this->deliver($taxInvoice->agency, $to, $cc, $subject, $body, fn () => $this->mailer->documentsForTaxInvoice($taxInvoice, $request->boolean('payment_status')),
             ['kind' => 'tax_invoice', 'tax_invoice_id' => $taxInvoice->id, 'document_no' => $taxInvoice->number], "tax invoice {$taxInvoice->number}");
     }
 
