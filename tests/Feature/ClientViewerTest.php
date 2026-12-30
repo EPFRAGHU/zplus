@@ -187,6 +187,77 @@ class ClientViewerTest extends TestCase
         $this->get(route('client.signed', $locked->id))->assertNotFound();
     }
 
+    /** Step 3 (owner, 30 Dec 2026): sent tax invoices and sub-bills with PDFs and approved payments only; never drafts. */
+    public function test_officer_sees_sent_bills_and_approved_payments_only(): void
+    {
+        $swh = $this->a['SWH'];
+        $admin = User::factory()->create(['role' => 'admin', 'agency_id' => $swh['agency']->id]);
+        $hub = \App\Models\Project::query()->where('code', 'HUBSWH')->sole();
+        $sec = \App\Models\Project::query()->where('code', 'SECSWH')->sole();
+        foreach ([$hub, $sec] as $p) {
+            $post = $p->posts()->create(['designation' => 'DEO '.$p->code, 'sanctioned_qty' => 1, 'rate' => 20000]);
+            \App\Models\Employee::query()->create(['emp_code' => 'SW-'.$p->id, 'name' => 'Staff '.$p->code, 'agency_id' => $swh['agency']->id,
+                'client_id' => $p->contract->client_id, 'post_id' => $post->id, 'status' => 'active', 'joining_date' => '2026-08-01']);
+        }
+        $this->actingAs($admin);
+        $service = app(\App\Services\Attendance\AttendanceService::class);
+        $bill = function ($project, string $month) use ($service, $admin) {
+            $sheet = $service->open($project, \Carbon\CarbonImmutable::parse($month));
+            $service->lock($sheet, $admin, null);
+
+            return app(\App\Services\Billing\InvoiceGenerator::class)->generate($sheet->fresh(), $admin);
+        };
+        $oct = $bill($hub, '2026-10-01');
+        $tax = app(\App\Services\Billing\TaxInvoiceBuilder::class)->create($hub->contract, \Carbon\CarbonImmutable::parse('2026-10-01'), [$oct->id], $admin);
+        $oct->forceFill(['status' => 'submitted'])->saveQuietly();
+        $tax->forceFill(['status' => 'submitted'])->saveQuietly();
+        $nov = $bill($hub, '2026-11-01');   // draft: never shown
+        $draftTax = app(\App\Services\Billing\TaxInvoiceBuilder::class)->create($hub->contract, \Carbon\CarbonImmutable::parse('2026-11-01'), [$nov->id], $admin);
+        $other = $bill($sec, '2026-10-01');   // the other client's bill
+        $other->forceFill(['status' => 'submitted'])->saveQuietly();
+
+        $pay = function (string $utr, string $status, string $received) use ($swh, $hub, $oct, $admin) {
+            $r = \App\Models\PaymentReceipt::query()->create(['agency_id' => $swh['agency']->id, 'client_id' => $swh['icmr']->id, 'gem_contract_id' => $hub->gem_contract_id,
+                'mode' => 'neft', 'utr_no' => $utr, 'credit_date' => '2026-12-01', 'amount' => $received, 'status' => $status, 'entered_by' => $admin->id]);
+            $r->lines()->create(['agency_id' => $swh['agency']->id, 'invoice_id' => $oct->id, 'bill_amount' => $oct->rounded_total, 'taxable' => $oct->taxable, 'received' => $received]);
+        };
+        $pay('UTRAPPROVED1', 'approved', '1000.00');
+        $pay('UTRWAITING2', 'pending', '500.00');
+        $this->flushSession();
+
+        $this->add($swh['accounts'], $swh['icmr']);
+        $ao = User::query()->where('email', 'ao@example.test')->sole();
+        $ao->forceFill(['must_change_password' => false])->save();
+        $this->actingAs($ao);
+
+        $due = (float) $oct->rounded_total - 1000;
+        $this->get(route('client.bills'))->assertOk()
+            ->assertSee('Tax invoice '.$tax->number)->assertSee($oct->invoice_no)->assertSee('UTRAPPROVED1')->assertSee('01 Dec 2026')
+            ->assertSee('Part received')->assertSee('due '.inr($due, true))
+            ->assertDontSee('UTRWAITING2')->assertDontSee($draftTax->number)->assertDontSee($nov->invoice_no)->assertDontSee($other->invoice_no)->assertDontSee('November 2026');
+        $this->get(route('client.tax-pdf', $tax->id))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get(route('client.bill-pdf', $oct->id))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get(route('client.payment-status', $tax->id))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $html = view('pdf.tax-payment-status', ['tax' => $tax->fresh(['subBills.project', 'contract', 'agency', 'client']), 'agency' => $tax->agency, 'client' => $tax->client,
+            's' => \App\Services\Payments\TaxPaymentStatus::for($tax->fresh('subBills'), approvedOnly: true)])->render();
+        $this->assertStringContainsString('UTRAPPROVED1', $html);
+        $this->assertStringNotContainsString('UTRWAITING2', $html);
+
+        $this->get(route('client.tax-pdf', $draftTax->id))->assertNotFound();
+        $this->get(route('client.payment-status', $draftTax->id))->assertNotFound();
+        $this->get(route('client.bill-pdf', $nov->id))->assertNotFound();
+        $this->get(route('client.bill-pdf', $other->id))->assertNotFound();
+
+        // The other company's officer sees none of it.
+        $this->flushSession();
+        $this->add($this->a['ZPS']['accounts'], $this->a['ZPS']['icmr'], 'zps-ao@example.test');
+        $zao = User::query()->where('email', 'zps-ao@example.test')->sole();
+        $zao->forceFill(['must_change_password' => false])->save();
+        $this->actingAs($zao)->get(route('client.bills'))->assertOk()->assertDontSee($tax->number)->assertSee('No bills sent yet');
+        $this->get(route('client.tax-pdf', $tax->id))->assertNotFound();
+        $this->get(route('client.bill-pdf', $oct->id))->assertNotFound();
+    }
+
     public function test_developer_users_page_sends_client_logins_to_their_own_page(): void
     {
         $swh = $this->a['SWH'];

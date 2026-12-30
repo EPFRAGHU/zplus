@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.128.0 (2026-12-30): Client view step 3: bills and payments
+
+- Client view (the officer's view-only login): new page "Bills and payments". Figure boxes: bills sent, billed, received (with TDS) and still due. Month by month, each tax invoice sent with its amount, received and due, and its sub-bills coloured green (received in full) / amber (part) / red (not received), with NEFT / UTR, credit date and amount of every payment; direct bills (Z Plus clients) listed too
+- PDF buttons: tax invoice and sub-bill (the DSC-signed copy when one was uploaded after the bill's last change, otherwise made now) and the Payment status statement
+- The officer only ever sees bills that were sent (never drafts) and only payments a Super Admin has approved; payments still waiting for approval are not shown or counted. Downloads are recorded in the Activity log
+- No database change, no amounts change. The agency's own pages are unchanged
+
 ## 2.127.0 (2026-12-30): Client view step 2: staff on post and approved attendance
 
 - Client view (the officer's view-only login) gets three new pages. "Staff on post": per project and post the sanctioned places, filled and vacant (red), and the people with Emp ID, name, joining date, status, UAN and ESIC IP; relievers marked (R) do not fill a place; a "Left" tab lists staff who left with their last working day

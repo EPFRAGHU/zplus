@@ -32,6 +32,7 @@
       <a class="{{ $is('client.staff') }}" href="{{ route('client.staff') }}"><i class="bi bi-people"></i>Staff on post</a>
       <a class="{{ $is('client.replacements') }}" href="{{ route('client.replacements') }}"><i class="bi bi-arrow-left-right"></i>Replacements</a>
       <a class="{{ $is('client.attendance', 'client.sheet') }}" href="{{ route('client.attendance') }}"><i class="bi bi-calendar-check"></i>Approved attendance</a>
+      <a class="{{ $is('client.bills') }}" href="{{ route('client.bills') }}"><i class="bi bi-receipt"></i>Bills and payments</a>
     </nav>
     @else
     <nav class="z-nav">

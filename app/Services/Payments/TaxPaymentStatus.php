@@ -21,11 +21,12 @@ class TaxPaymentStatus
     /**
      * @return array{rows: Collection<int, array{bill: Invoice, lines: Collection, state: string, got: float, deducted: float, due: float}>, total: float, got: float, deducted: float, due: float}
      */
-    public static function for(TaxInvoice $tax): array
+    public static function for(TaxInvoice $tax, bool $approvedOnly = false): array
     {
         $bills = $tax->subBills;
+        // $approvedOnly: the client's view (owner, 30 Dec 2026) never shows payments still waiting for the agency's approval.
         $lines = PaymentReceiptLine::query()->whereIn('invoice_id', $bills->pluck('id'))
-            ->whereHas('receipt', fn ($q) => $q->whereIn('status', ['approved', 'pending']))
+            ->whereHas('receipt', fn ($q) => $q->whereIn('status', $approvedOnly ? ['approved'] : ['approved', 'pending']))
             ->with('receipt:id,mode,utr_no,cheque_no,transfer_date,cheque_date,credit_date,status')->get()
             ->sortBy(fn ($l) => $l->receipt->credit_date?->format('Y-m-d').'-'.$l->id)->groupBy('invoice_id');
         $tol = Exact::of(Receipts::TOLERANCE);

@@ -101,6 +101,80 @@ class ClientPortalController extends Controller
             'attendance-'.\App\Support\Codes::fileSafe($sheet->project->code).'-'.$sheet->month->format('Y-m').'-signed.'.pathinfo($sheet->certificate_path, PATHINFO_EXTENSION));
     }
 
+    /**
+     * Bills sent to the client (owner, 30 Dec 2026, step 3): tax invoices with their sub-bills, and direct bills (a bill that
+     * is the tax invoice itself), each with what was received (approved payments) and what is still due. Drafts never.
+     */
+    public function bills(Request $request): View
+    {
+        $client = self::client($request);
+        $taxes = \App\Models\TaxInvoice::query()->where('client_id', $client->id)->where('status', '!=', 'draft')
+            ->with(['contract', 'subBills' => fn ($q) => $q->with('project:id,code,name,title')->orderBy('invoice_no')])->orderByDesc('month')->orderBy('number')->get();
+        $status = $taxes->mapWithKeys(fn ($t) => [$t->id => \App\Services\Payments\TaxPaymentStatus::for($t, approvedOnly: true)]);
+        $direct = self::sentBills($client)->where('direct', true)->with('project:id,code,name,title', 'contract')->orderByDesc('month')->orderBy('invoice_no')->get();
+        $receipts = app(\App\Services\Payments\Receipts::class);
+        $directDue = $direct->mapWithKeys(function ($b) use ($receipts) {
+            $due = $b->status === 'paid' ? 0.0 : max(0.0, (float) \App\Support\Exact::money($receipts->outstanding($b)));
+
+            return [$b->id => ['due' => $due, 'got' => (float) \App\Support\Exact::money($receipts->settled($b))]];
+        });
+        $months = $taxes->map(fn ($t) => $t->month->format('Y-m'))->merge($direct->map(fn ($b) => $b->month->format('Y-m')))->unique()->sortDesc()->values();
+        $kpis = ['billed' => $taxes->sum(fn ($t) => (float) $t->rounded_total) + $direct->sum(fn ($b) => (float) $b->rounded_total),
+            'received' => $status->sum('got') + $status->sum('deducted') + $directDue->sum('got'),
+            'due' => $status->sum('due') + $directDue->sum('due'),
+            'count' => $taxes->count() + $direct->count()];
+
+        return view('client.bills', compact('client', 'taxes', 'status', 'direct', 'directDue', 'months', 'kpis'));
+    }
+
+    /** A sent tax invoice's PDF: the DSC-signed copy when one was uploaded after its last change, else made now. */
+    public function taxPdf(Request $request, int $tax): \Symfony\Component\HttpFoundation\Response
+    {
+        $client = self::client($request);
+        $t = \App\Models\TaxInvoice::query()->where('client_id', $client->id)->where('status', '!=', 'draft')->findOrFail($tax);
+
+        return self::file(app(\App\Services\Billing\DocumentFiles::class)->taxInvoice($t));
+    }
+
+    public function paymentStatus(Request $request, int $tax): \Symfony\Component\HttpFoundation\Response
+    {
+        $client = self::client($request);
+        $t = \App\Models\TaxInvoice::query()->where('client_id', $client->id)->where('status', '!=', 'draft')->with('agency', 'client', 'contract', 'subBills.project')->findOrFail($tax);
+        $t->setRelation('subBills', $t->subBills->sortBy('id')->values());
+
+        return \App\Support\Documents\Document::respond('pdf.tax-payment-status', ['tax' => $t, 'agency' => $t->agency, 'client' => $t->client,
+            's' => \App\Services\Payments\TaxPaymentStatus::for($t, approvedOnly: true)], 'payment-status-'.str_replace('/', '-', $t->number).'.pdf', 'landscape');
+    }
+
+    /** A sent sub-bill's (or direct bill's) PDF: the DSC-signed copy when uploaded after its last change, else made now. */
+    public function billPdf(Request $request, int $bill): \Symfony\Component\HttpFoundation\Response
+    {
+        $client = self::client($request);
+        $b = self::sentBills($client)->findOrFail($bill);
+        if ($b->direct) {
+            $signed = \App\Models\SignedDocument::latestFor('sub_bill', invoiceId: $b->id);
+            $files = app(\App\Services\Billing\DocumentFiles::class);
+
+            return self::file($files->isSigned($signed, $b->updated_at)
+                ? ['name' => \App\Support\Codes::fileSafe($b->invoice_no).'.pdf', 'data' => \Illuminate\Support\Facades\Storage::disk('local')->get($signed->path)]
+                : ['name' => \App\Support\Codes::fileSafe($b->invoice_no).'.pdf', 'data' => \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.direct-bill', InvoiceController::pdfData($b))->setPaper('a4')->output()]);
+        }
+
+        return self::file(app(\App\Services\Billing\DocumentFiles::class)->subBill($b));
+    }
+
+    /** Sub-bills sent to the client (never drafts). */
+    private static function sentBills(Client $client): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Models\Invoice::query()->whereIn('status', ['approved', 'submitted', 'paid'])
+            ->whereHas('contract', fn ($q) => $q->where('client_id', $client->id));
+    }
+
+    private static function file(array $f): \Symfony\Component\HttpFoundation\Response
+    {
+        return response($f['data'], 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$f['name'].'"']);
+    }
+
     /** Only these employee fields ever leave the database for a client viewer: no bank, Aadhaar, PAN, phone, address or pay. */
     public const STAFF_FIELDS = ['id', 'agency_id', 'client_id', 'post_id', 'emp_code', 'name', 'joining_date', 'exit_date', 'status', 'uan', 'esic_ip', 'is_reliever'];
 

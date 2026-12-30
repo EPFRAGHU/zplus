@@ -42,6 +42,10 @@ Route::middleware(['auth', 'active', 'role:client'])->prefix('client')->name('cl
     Route::get('attendance', [\App\Http\Controllers\ClientPortalController::class, 'attendance'])->name('attendance');
     Route::get('attendance/{sheet}', [\App\Http\Controllers\ClientPortalController::class, 'sheet'])->whereNumber('sheet')->name('sheet');
     Route::get('attendance/{sheet}/certificate', [\App\Http\Controllers\ClientPortalController::class, 'certificate'])->whereNumber('sheet')->middleware('throttle:30,1')->name('certificate');
+    Route::get('bills', [\App\Http\Controllers\ClientPortalController::class, 'bills'])->name('bills');
+    Route::get('tax-invoices/{tax}/pdf', [\App\Http\Controllers\ClientPortalController::class, 'taxPdf'])->whereNumber('tax')->middleware('throttle:30,1')->name('tax-pdf');
+    Route::get('tax-invoices/{tax}/payment-status', [\App\Http\Controllers\ClientPortalController::class, 'paymentStatus'])->whereNumber('tax')->middleware('throttle:30,1')->name('payment-status');
+    Route::get('bills/{bill}/pdf', [\App\Http\Controllers\ClientPortalController::class, 'billPdf'])->whereNumber('bill')->middleware('throttle:30,1')->name('bill-pdf');
     Route::get('attendance/{sheet}/signed', [\App\Http\Controllers\ClientPortalController::class, 'signed'])->whereNumber('sheet')->middleware('throttle:30,1')->name('signed');
 });
 
