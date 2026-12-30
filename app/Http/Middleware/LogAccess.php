@@ -28,6 +28,7 @@ class LogAccess
         'client.tax-pdf' => ['downloaded', 'Client view: tax invoice PDF'],
         'client.payment-status' => ['downloaded', 'Client view: payment status'],
         'client.bill-pdf' => ['downloaded', 'Client view: sub-bill PDF'],
+        'client.paper' => ['downloaded', 'Client view: monthly paper (challan / logbook / feedback)'],
         'attendance.scan' => ['downloaded', 'Signed attendance certificate'],
         'attendance.submitted-pdf' => ['downloaded', 'Attendance PDF as submitted by PI'],
         'invoices.pdf' => ['downloaded', 'Sub-bill PDF'],

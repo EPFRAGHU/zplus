@@ -33,6 +33,7 @@
       <a class="{{ $is('client.replacements') }}" href="{{ route('client.replacements') }}"><i class="bi bi-arrow-left-right"></i>Replacements</a>
       <a class="{{ $is('client.attendance', 'client.sheet') }}" href="{{ route('client.attendance') }}"><i class="bi bi-calendar-check"></i>Approved attendance</a>
       <a class="{{ $is('client.bills') }}" href="{{ route('client.bills') }}"><i class="bi bi-receipt"></i>Bills and payments</a>
+      <a class="{{ $is('client.papers') }}" href="{{ route('client.papers') }}"><i class="bi bi-folder2-open"></i>Challans and papers</a>
     </nav>
     @else
     <nav class="z-nav">

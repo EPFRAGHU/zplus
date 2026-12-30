@@ -163,6 +163,33 @@ class ClientPortalController extends Controller
         return self::file(app(\App\Services\Billing\DocumentFiles::class)->subBill($b));
     }
 
+    /** Monthly papers the client may see (owner, 30 Dec 2026, step 4): never the salary proof (bank details) or "other". */
+    public const PAPER_KINDS = ['epf_challan', 'esi_challan', 'logbook', 'feedback'];
+
+    /** EPF / ESIC challans, logbooks and feedback forms of the client's work orders, month by month. */
+    public function papers(Request $request): View
+    {
+        $client = self::client($request);
+        $papers = self::papersOf($client)->with('contract:id,contract_no,contract_type')->orderByDesc('month')->orderBy('gem_contract_id')->orderBy('kind')->get();
+
+        return view('client.papers', ['client' => $client, 'months' => $papers->groupBy(fn ($p) => $p->month->format('Y-m'))]);
+    }
+
+    public function paper(Request $request, int $paper): \Symfony\Component\HttpFoundation\Response
+    {
+        $client = self::client($request);
+        $p = self::papersOf($client)->findOrFail($paper);
+        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($p->path), 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($p->path, $p->original_name);
+    }
+
+    private static function papersOf(Client $client): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Models\MonthlyPaper::query()->whereIn('kind', self::PAPER_KINDS)
+            ->whereHas('contract', fn ($q) => $q->where('client_id', $client->id));
+    }
+
     /** Sub-bills sent to the client (never drafts). */
     private static function sentBills(Client $client): \Illuminate\Database\Eloquent\Builder
     {

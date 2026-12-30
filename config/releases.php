@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.129.0', 'date' => '2026-12-30 13:28', 'title' => 'Client view step 4: challans and papers', 'type' => 'feature', 'notes' => [
+            'Client view (the officer\'s view-only login): new page "Challans and papers": month by month, the EPF challans (ECR), ESIC challans, logbooks and service feedback forms uploaded on the client\'s work orders (work order page → monthly papers), each with an Open button',
+            'Never shown to the officer: the salary payment proof (it is a bank statement with staff bank accounts) and papers uploaded as "Other", nor any paper of another client or the other company. Downloads are recorded in the Activity log',
+            'This completes the client view agreed on 30 Dec 2026: work orders, staff on post (UAN, ESIC IP), replacements, approved attendance, bills and payments, challans. No database change, no amounts change',
+        ]],
         ['version' => '2.128.0', 'date' => '2026-12-30 13:23', 'title' => 'Client view step 3: bills and payments', 'type' => 'feature', 'notes' => [
             'Client view (the officer\'s view-only login): new page "Bills and payments". Figure boxes: bills sent, billed, received (with TDS) and still due. Month by month, each tax invoice sent with its amount, received and due, and its sub-bills coloured green (received in full) / amber (part) / red (not received), with NEFT / UTR, credit date and amount of every payment; direct bills (Z Plus clients) listed too',
             'PDF buttons: tax invoice and sub-bill (the DSC-signed copy when one was uploaded after the bill\'s last change, otherwise made now) and the Payment status statement',

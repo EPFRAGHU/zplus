@@ -258,6 +258,45 @@ class ClientViewerTest extends TestCase
         $this->get(route('client.bill-pdf', $oct->id))->assertNotFound();
     }
 
+    /** Step 4 (owner, 30 Dec 2026): EPF / ESIC challans, logbooks and feedback of the client's work orders; never salary proof. */
+    public function test_officer_sees_challans_but_never_salary_proof_or_other_clients_papers(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $swh = $this->a['SWH'];
+        $mine = GemContract::query()->where('contract_no', 'GEMC-SWH-ICMR')->sole();
+        $theirs = GemContract::query()->where('contract_no', 'GEMC-SWH-OTHER')->sole();
+        $paper = function (GemContract $c, string $kind, string $name) {
+            \Illuminate\Support\Facades\Storage::disk('local')->put("papers/{$name}", '%PDF-1.4 '.$name);
+
+            return \App\Models\MonthlyPaper::query()->create(['agency_id' => $c->agency_id, 'gem_contract_id' => $c->id, 'month' => '2026-10-01', 'kind' => $kind,
+                'path' => "papers/{$name}", 'original_name' => $name]);
+        };
+        $epf = $paper($mine, 'epf_challan', 'ecr-oct.pdf');
+        $esi = $paper($mine, 'esi_challan', 'esic-oct.pdf');
+        $salary = $paper($mine, 'salary_proof', 'salary-bank-statement.pdf');
+        $other = $paper($mine, 'other', 'internal-note.pdf');
+        $foreign = $paper($theirs, 'epf_challan', 'other-client-ecr.pdf');
+
+        $this->add($swh['accounts'], $swh['icmr']);
+        $ao = User::query()->where('email', 'ao@example.test')->sole();
+        $ao->forceFill(['must_change_password' => false])->save();
+        $this->actingAs($ao)->get(route('client.papers'))->assertOk()
+            ->assertSee('October 2026')->assertSee('EPF challan (ECR)')->assertSee('ESIC challan')->assertSee('ecr-oct.pdf')->assertSee('esic-oct.pdf')
+            ->assertDontSee('salary-bank-statement.pdf')->assertDontSee('internal-note.pdf')->assertDontSee('other-client-ecr.pdf');
+        $this->get(route('client.paper', $epf->id))->assertOk();
+        $this->get(route('client.paper', $esi->id))->assertOk();
+        foreach ([$salary, $other, $foreign] as $hidden) {
+            $this->get(route('client.paper', $hidden->id))->assertNotFound();
+        }
+
+        $this->flushSession();
+        $this->add($this->a['ZPS']['accounts'], $this->a['ZPS']['icmr'], 'zps-ao@example.test');
+        $zao = User::query()->where('email', 'zps-ao@example.test')->sole();
+        $zao->forceFill(['must_change_password' => false])->save();
+        $this->actingAs($zao)->get(route('client.papers'))->assertOk()->assertDontSee('ecr-oct.pdf')->assertSee('No challans or papers uploaded yet');
+        $this->get(route('client.paper', $epf->id))->assertNotFound();
+    }
+
     public function test_developer_users_page_sends_client_logins_to_their_own_page(): void
     {
         $swh = $this->a['SWH'];

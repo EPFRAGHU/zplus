@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.129.0 (2026-12-30): Client view step 4: challans and papers
+
+- Client view (the officer's view-only login): new page "Challans and papers": month by month, the EPF challans (ECR), ESIC challans, logbooks and service feedback forms uploaded on the client's work orders (work order page → monthly papers), each with an Open button
+- Never shown to the officer: the salary payment proof (it is a bank statement with staff bank accounts) and papers uploaded as "Other", nor any paper of another client or the other company. Downloads are recorded in the Activity log
+- This completes the client view agreed on 30 Dec 2026: work orders, staff on post (UAN, ESIC IP), replacements, approved attendance, bills and payments, challans. No database change, no amounts change
+
 ## 2.128.0 (2026-12-30): Client view step 3: bills and payments
 
 - Client view (the officer's view-only login): new page "Bills and payments". Figure boxes: bills sent, billed, received (with TDS) and still due. Month by month, each tax invoice sent with its amount, received and due, and its sub-bills coloured green (received in full) / amber (part) / red (not received), with NEFT / UTR, credit date and amount of every payment; direct bills (Z Plus clients) listed too
