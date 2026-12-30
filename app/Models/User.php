@@ -94,6 +94,12 @@ class User extends Authenticatable
         return $this->belongsTo(Client::class);
     }
 
+    /** Client records a client viewer may look at (one, or e.g. both companies' ICMR records; owner, 30 Dec 2026). */
+    public function clients(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Client::class)->withTimestamps();
+    }
+
     /** The agency this login works for; null = both agencies. */
     public function agency(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {

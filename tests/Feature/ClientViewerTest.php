@@ -39,7 +39,7 @@ class ClientViewerTest extends TestCase
     private function add(User $by, Client $client, string $email = 'ao@example.test'): \Illuminate\Testing\TestResponse
     {
         $response = $this->actingAs($by)->post(route('client-logins.store'), ['name' => 'S. Mishra, Administrative Officer', 'email' => $email,
-            'client_id' => $client->id, 'password' => 'Temp1234', 'active' => '1']);
+            'clients' => [$client->id], 'password' => 'Temp1234', 'active' => '1']);
         $this->flushSession();   // the next login signs in on its own session (AuthenticateSession checks the password hash)
 
         return $response;
@@ -53,8 +53,8 @@ class ClientViewerTest extends TestCase
         $this->add($swh['accounts'], $swh['icmr'])->assertRedirect(route('client-logins.index'))->assertSessionHasNoErrors();
 
         $ao = User::query()->where('email', 'ao@example.test')->sole();
-        $this->assertSame(['client', $swh['icmr']->id, $swh['agency']->id, true, false, false],
-            [$ao->role, $ao->client_id, $ao->agency_id, $ao->must_change_password, (bool) $ao->is_super_admin, (bool) $ao->is_developer]);
+        $this->assertSame(['client', $swh['icmr']->id, $swh['agency']->id, true, false, false, [$swh['icmr']->id]],
+            [$ao->role, $ao->client_id, $ao->agency_id, $ao->must_change_password, (bool) $ao->is_super_admin, (bool) $ao->is_developer, $ao->clients()->pluck('clients.id')->all()]);
         $this->get(route('client-logins.index'))->assertSee('S. Mishra, Administrative Officer')->assertSee('Temporary password');
 
         // Accounts of the other company cannot see or change it, nor add one for this client.
@@ -86,7 +86,7 @@ class ClientViewerTest extends TestCase
             $this->get(route($route))->assertRedirect(route('client.home'));
         }
         $this->get(route('pi.home'))->assertRedirect(route('client.home'));
-        $this->post(route('client-logins.store'), ['name' => 'X', 'email' => 'x@example.test', 'client_id' => $swh['icmr']->id, 'password' => 'Temp1234'])->assertForbidden();
+        $this->post(route('client-logins.store'), ['name' => 'X', 'email' => 'x@example.test', 'clients' => [$swh['icmr']->id], 'password' => 'Temp1234'])->assertForbidden();
         $this->post('/payments', ['gem_contract_id' => 1])->assertForbidden();
         $this->assertSame(1, User::query()->where('role', 'client')->count());
 
@@ -102,7 +102,7 @@ class ClientViewerTest extends TestCase
         $this->add($swh['accounts'], $swh['icmr']);
         $ao = User::query()->where('email', 'ao@example.test')->sole();
         $ao->forceFill(['must_change_password' => false])->save();
-        $this->actingAs($swh['accounts'])->put(route('client-logins.update', $ao->id), ['name' => $ao->name, 'email' => $ao->email, 'client_id' => $swh['icmr']->id,
+        $this->actingAs($swh['accounts'])->put(route('client-logins.update', $ao->id), ['name' => $ao->name, 'email' => $ao->email, 'clients' => [$swh['icmr']->id],
             'password' => 'Newpass99'])->assertRedirect(route('client-logins.index'));
         $ao->refresh();
         $this->assertFalse($ao->active);
@@ -112,6 +112,7 @@ class ClientViewerTest extends TestCase
 
         // A login whose client was removed sees nothing.
         $ao->forceFill(['active' => true, 'must_change_password' => false, 'client_id' => null])->save();
+        $ao->clients()->detach();
         $this->flushSession();
         $this->actingAs($ao)->get(route('client.home'))->assertForbidden();
     }
@@ -295,6 +296,69 @@ class ClientViewerTest extends TestCase
         $zao->forceFill(['must_change_password' => false])->save();
         $this->actingAs($zao)->get(route('client.papers'))->assertOk()->assertDontSee('ecr-oct.pdf')->assertSee('No challans or papers uploaded yet');
         $this->get(route('client.paper', $epf->id))->assertNotFound();
+    }
+
+    /** Owner, 30 Dec 2026: one AO login linked to both companies' ICMR records, switching between them. */
+    public function test_one_login_switches_between_both_companies_icmr_records(): void
+    {
+        [$swh, $zps] = [$this->a['SWH'], $this->a['ZPS']];
+        $this->add($swh['accounts'], $swh['icmr']);
+        $ao = User::query()->where('email', 'ao@example.test')->sole();
+
+        // Z Plus Accounts sees the login (it is linked to... nothing of theirs yet): not found until a Super Admin or they link it.
+        $this->actingAs($zps['accounts'])->get(route('client-logins.edit', $ao->id))->assertNotFound();
+        // A Super Admin working for both companies links the Z Plus ICMR record too.
+        $owner = User::factory()->create(['role' => 'admin', 'is_super_admin' => true]);
+        $this->flushSession();
+        $this->actingAs($owner)->get(route('client-logins.edit', $ao->id))->assertOk()->assertSee($zps['icmr']->name)->assertSee($swh['icmr']->name);
+        $this->put(route('client-logins.update', $ao->id), ['name' => $ao->name, 'email' => $ao->email, 'clients' => [$swh['icmr']->id, $zps['icmr']->id], 'active' => '1'])
+            ->assertRedirect(route('client-logins.index'));
+        $this->assertEqualsCanonicalizing([$swh['icmr']->id, $zps['icmr']->id], \App\Support\Agency\AgencyContext::unscoped(fn () => $ao->clients()->pluck('clients.id')->all()));
+
+        // Z Plus Accounts now sees the login, ticks only its own clients, and keeps SWACHHA's link.
+        $this->flushSession();
+        $this->actingAs($zps['accounts'])->get(route('client-logins.edit', $ao->id))->assertOk()->assertSee('Also linked by the other company')->assertSee($swh['icmr']->name);
+        $this->put(route('client-logins.update', $ao->id), ['name' => $ao->name, 'email' => $ao->email, 'clients' => [$zps['icmr']->id, $zps['other']->id], 'active' => '1'])
+            ->assertRedirect(route('client-logins.index'));
+        $this->assertEqualsCanonicalizing([$swh['icmr']->id, $zps['icmr']->id, $zps['other']->id], \App\Support\Agency\AgencyContext::unscoped(fn () => $ao->clients()->pluck('clients.id')->all()));
+        // and cannot reset the password or rename / switch off a login shared with the other company (it could then sign
+        // in as the officer and read SWACHHA's records); the form says so
+        $this->get(route('client-logins.edit', $ao->id))->assertSee('Here you can only tick or untick');
+        $this->put(route('client-logins.update', $ao->id), ['name' => 'Taken over', 'email' => 'mine@example.test', 'password' => 'Hijack123', 'clients' => [$zps['icmr']->id, $zps['other']->id]]);
+        $fresh = $ao->fresh();
+        $this->assertSame(['S. Mishra, Administrative Officer', 'ao@example.test', true], [$fresh->name, $fresh->email, (bool) $fresh->active]);
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('Hijack123', $fresh->password));
+        // and may not tick SWACHHA's client itself
+        $this->put(route('client-logins.update', $ao->id), ['name' => $ao->name, 'email' => $ao->email, 'clients' => [$swh['other']->id], 'active' => '1']);
+        $this->assertNotContains($swh['other']->id, \App\Support\Agency\AgencyContext::unscoped(fn () => $ao->clients()->pluck('clients.id')->all()));
+
+        // Z Plus Accounts adds "a new login" with the same e-mail: its client is linked to the existing login instead.
+        $ao->clients()->detach($zps['other']->id);
+        $this->flushSession();
+        $this->actingAs($zps['accounts'])->post(route('client-logins.store'), ['name' => 'Someone else', 'email' => 'ao@example.test', 'clients' => [$zps['other']->id], 'password' => 'Other1234', 'active' => '1'])
+            ->assertRedirect(route('client-logins.index'))->assertSessionHas('status', fn ($m) => str_contains($m, 'already had a client login'));
+        $this->assertSame(1, User::query()->where('email', 'ao@example.test')->count());
+        $this->assertSame(['S. Mishra, Administrative Officer', true], [$ao->fresh()->name, \Illuminate\Support\Facades\Hash::check('Temp1234', $ao->fresh()->password)]);
+        $this->assertEqualsCanonicalizing([$swh['icmr']->id, $zps['icmr']->id, $zps['other']->id], \App\Support\Agency\AgencyContext::unscoped(fn () => $ao->clients()->pluck('clients.id')->all()));
+        // but an e-mail of a staff login is still refused
+        $this->actingAs($zps['accounts'])->post(route('client-logins.store'), ['name' => 'X', 'email' => $zps['operator']->email, 'clients' => [$zps['icmr']->id], 'password' => 'Temp1234', 'active' => '1'])
+            ->assertSessionHasErrors('email');
+        $this->assertSame('supervisor', $zps['operator']->fresh()->role);
+
+        // The officer: starts on SWACHHA's ICMR, switches to Z Plus's, never to an unlinked client.
+        $ao->refresh()->forceFill(['must_change_password' => false])->save();
+        $this->flushSession();
+        $this->actingAs($ao)->get(route('client.home'))->assertOk()->assertSee('GEMC-SWH-ICMR')->assertDontSee('GEMC-ZPS-ICMR')->assertSee('Showing');
+        $this->post(route('client.switch'), ['client' => $zps['icmr']->id])->assertRedirect(route('client.home'));
+        $this->assertSame([$zps['icmr']->id, $zps['agency']->id], [(int) $ao->fresh()->client_id, (int) $ao->fresh()->agency_id]);
+        $this->actingAs($ao->fresh())->get(route('client.home'))->assertOk()->assertSee('GEMC-ZPS-ICMR')->assertDontSee('GEMC-SWH-ICMR')->assertSee('M/S Z Plus Surakhya Seva');
+        $this->post(route('client.switch'), ['client' => $swh['other']->id])->assertNotFound();
+        $this->assertSame($zps['icmr']->id, (int) $ao->fresh()->client_id);
+
+        // A link removed: the officer moves to a client they may still see.
+        $ao->clients()->detach($zps['icmr']->id);
+        $this->actingAs($ao->fresh())->get(route('client.home'))->assertOk();
+        $this->assertContains((int) $ao->fresh()->client_id, [$swh['icmr']->id, $zps['other']->id]);
     }
 
     public function test_developer_users_page_sends_client_logins_to_their_own_page(): void

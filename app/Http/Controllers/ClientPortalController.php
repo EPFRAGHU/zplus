@@ -212,13 +212,53 @@ class ClientPortalController extends Controller
             ->whereHas('project.contract', fn ($q) => $q->where('client_id', $client->id));
     }
 
-    /** The login's own client; a login whose client is gone sees nothing. */
+    /**
+     * The client this login is looking at now: one of its linked client records (users.client_id); a login with no
+     * linked client left sees nothing.
+     */
     public static function client(Request $request): Client
     {
-        $id = $request->user()->client_id;
-        $client = $id ? Client::query()->with('agency')->find($id) : null;
+        $user = $request->user();
+        $links = self::links($user);
+        if (! in_array((int) $user->client_id, $links, true)) {
+            abort_if($links === [], 403, 'This login is not linked to a client. Ask the agency to check it.');
+            self::look($user, $links[0]);   // its client was removed: move to the next one it may see
+        }
+        $client = Client::query()->with('agency')->find($user->client_id);
         abort_unless($client, 403, 'This login is not linked to a client. Ask the agency to check it.');
 
         return $client;
     }
+
+    /** Switch to another linked client record, e.g. from SWACHHA's ICMR to Z Plus's ICMR (owner, 30 Dec 2026). */
+    public function switch(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $user = $request->user();
+        $to = $request->integer('client');
+        abort_unless(in_array($to, self::links($user), true), 404);
+        self::look($user, $to);
+        $name = \App\Support\Agency\AgencyContext::unscoped(fn () => Client::query()->with('agency')->find($to));
+        \App\Support\Activity\Activity::log('viewed', $user, [], 'Client view: switched to '.$name?->name.' ('.$name?->agency?->name.')', section: 'Client view', label: $user->email);
+
+        return redirect()->route('client.home')->with('status', 'Now showing '.$name?->name.' · staff supplied by '.$name?->agency?->name.'.');
+    }
+
+    /** Ids of the client records this login is linked to, across both companies. */
+    public static function links(\App\Models\User $user): array
+    {
+        return \App\Support\Agency\AgencyContext::unscoped(fn () => $user->clients()->orderBy('clients.id')->pluck('clients.id')->map(fn ($i) => (int) $i)->all());
+    }
+
+    /** The linked clients with their company, for the switcher. */
+    public static function linkedClients(\App\Models\User $user): \Illuminate\Support\Collection
+    {
+        return \App\Support\Agency\AgencyContext::unscoped(fn () => $user->clients()->with('agency')->orderBy('name')->get());
+    }
+
+    private static function look(\App\Models\User $user, int $clientId): void
+    {
+        $agency = \App\Support\Agency\AgencyContext::unscoped(fn () => Client::query()->whereKey($clientId)->value('agency_id'));
+        $user->forceFill(['client_id' => $clientId, 'agency_id' => $agency])->saveQuietly();
+    }
+
 }

@@ -27,6 +27,15 @@
     </nav>
     @elseif(auth()->user()->isClientViewer())
     <nav class="z-nav">
+      @php($cvLinks = \App\Http\Controllers\ClientPortalController::linkedClients(auth()->user()))
+      @if($cvLinks->count() > 1)
+        <form method="post" action="{{ route('client.switch') }}" class="px-2 mb-2">@csrf
+          <label class="z-label d-block mb-1" for="cv-switch">Showing</label>
+          <select id="cv-switch" name="client" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Switch client record">
+            @foreach($cvLinks->sortBy(fn ($c) => $c->agency?->name.'|'.$c->name) as $cl)<option value="{{ $cl->id }}" @selected((int) auth()->user()->client_id === $cl->id) title="{{ $cl->name }}">{{ $cl->agency?->code ? $cl->agency->code.' · ' : '' }}{{ $cl->agency?->name }} – {{ $cl->name }}</option>@endforeach
+          </select>
+        </form>
+      @endif
       <div class="z-label">View only</div>
       <a class="{{ $is('client.home') }}" href="{{ route('client.home') }}"><i class="bi bi-building"></i>Work orders</a>
       <a class="{{ $is('client.staff') }}" href="{{ route('client.staff') }}"><i class="bi bi-people"></i>Staff on post</a>

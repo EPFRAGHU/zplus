@@ -2,6 +2,14 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.130.0 (2026-12-30): One client login for both companies' ICMR records; access check on every page
+
+- Client logins: a login can be linked to several client records, e.g. the SWACHHA and the Z Plus ICMR records. Each company ticks only its own clients; the other company's links are kept and shown as "Also linked by the other company". Adding a login with an e-mail that already has a client login links your clients to that login instead of refusing it
+- The officer chooses which record to see from "Showing" at the top of the menu (company first, e.g. "SWH · SWACHHA – ICMR…"); every page then shows that client only. Switching is recorded in the Activity log
+- Safety: a login shared by both companies can have its name, e-mail, password and Active switch changed only by a Super Admin working in "Both companies", so neither company can take it over and read the other's records. Merging clients keeps their logins
+- New automatic check (test) opens every page of the app as a PI, a client viewer and an operator: none of them can open a page meant for another kind of login, and no page opens without signing in. New pages are checked automatically
+- Database: one new table client_user (each existing client login linked to its own client). Nothing removed or changed; no amounts change
+
 ## 2.129.0 (2026-12-30): Client view step 4: challans and papers
 
 - Client view (the officer's view-only login): new page "Challans and papers": month by month, the EPF challans (ECR), ESIC challans, logbooks and service feedback forms uploaded on the client's work orders (work order page → monthly papers), each with an Open button

@@ -18,7 +18,7 @@ class ClientMerge
     public const NAME = 'Administrative Officer NIHR - Regional Medical Research Centre, Bhubaneswar';
 
     /** Tables that point at a client. A new one must be added here or the emptied client cannot be deleted. */
-    private const REFERENCES = ['gem_contracts' => 'work orders', 'employees' => 'employees', 'tax_invoices' => 'tax invoices', 'payment_receipts' => 'payments'];
+    private const REFERENCES = ['gem_contracts' => 'work orders', 'employees' => 'employees', 'tax_invoices' => 'tax invoices', 'payment_receipts' => 'payments', 'users' => 'client logins'];
 
     /** @return Collection<int, array{client: Client, counts: array<string, int>}> */
     public function clients(Agency $agency): Collection
@@ -56,6 +56,9 @@ class ClientMerge
                 foreach (array_keys(self::REFERENCES) as $table) {
                     $moved[$table] += DB::table($table)->where('client_id', $other->id)->update(['client_id' => $target->id]);
                 }
+                // Client logins linked to the merged client keep their access, now on the kept client (30 Dec 2026).
+                DB::table('client_user')->where('client_id', $other->id)
+                    ->whereNotIn('user_id', DB::table('client_user')->where('client_id', $target->id)->select('user_id'))->update(['client_id' => $target->id]);
                 Activity::log('client_merged', $target, [], sprintf('%s merged into this client: %s', $other->name,
                     collect(self::REFERENCES)->map(fn ($label, $t) => $counts[$t].' '.$label)->implode(', ')), section: 'Clients');
                 $other->delete();
