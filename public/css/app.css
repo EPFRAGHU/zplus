@@ -690,3 +690,11 @@ body[data-one-company] .wo-bar .wo-pick:has(select[name=agency]){display:none!im
 .tax-subbills .pay-cell .badge{font-size:.65rem}
 .tax-subbills .pay-cell .pay-word{font-weight:600;margin-top:2px}
 .tax-subbills .pay-cell a{text-decoration:none}
+/* Figure boxes that open their records (owner, 30 Dec 2026): the box's main link covers it; small links inside stay on top */
+.wo-kpi-link{position:relative;transition:border-color .15s}
+.wo-kpi-link:hover,.wo-kpi-link:focus-within{border-color:#2454D6}
+.wo-kpi-link .kpi-go{color:inherit;text-decoration:none}
+.wo-kpi-link .kpi-go::after{content:"";position:absolute;inset:0;z-index:1}
+.wo-kpi-link .l::after{content:" \F138";font-family:bootstrap-icons;font-size:.75em;color:#9aa6b8}
+.wo-kpi-link .kpi-sub a{position:relative;z-index:2}
+.wo-kpi-link.on{border-color:#2454D6;box-shadow:inset 0 0 0 1px #2454D6}

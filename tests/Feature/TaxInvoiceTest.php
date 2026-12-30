@@ -113,6 +113,42 @@ class TaxInvoiceTest extends TestCase
         $this->assertCount(2, $builder->pending($client, CarbonImmutable::parse('2026-10-01')));
     }
 
+    /** Owner, 30 Dec 2026: each figure box opens the page with those records, keeping month / client / work order. */
+    public function test_figure_boxes_open_their_records(): void
+    {
+        [$contract, $bills, $user] = $this->twoSubBills();
+        app(TaxInvoiceBuilder::class)->create($contract, CarbonImmutable::parse('2026-10-01'), collect($bills)->pluck('id')->all(), $user);
+        $q = ['month' => '2026-10', 'contract' => $contract->id];
+        $links = function (string $html): array {
+            preg_match_all('/class="kpi-go" href="([^"]+)"/', $html, $m);
+
+            return array_map(function ($u) {
+                $u = html_entity_decode($u);
+                parse_str((string) parse_url($u, PHP_URL_QUERY), $query);
+                unset($query['client']);   // the remembered client is added to the links; not what is tested here
+                ksort($query);
+
+                return parse_url($u, PHP_URL_PATH).'?'.http_build_query($query);
+            }, $m[1]);
+        };
+        $norm = function (string $path, array $query): string {
+            ksort($query);
+
+            return $path.'?'.http_build_query($query);
+        };
+        $sub = $links($this->actingAs($user)->get(route('invoices.index', $q))->assertOk()->getContent());
+        foreach ([$norm('/invoices', $q + ['status' => 'unpaid']), $norm('/staff', $q), $norm('/post-summary', $q), $norm('/tax-invoices', $q), $norm('/invoices', $q)] as $href) {
+            $this->assertContains($href, $sub);
+        }
+        $tax = $links($this->get(route('tax-invoices.index', $q))->assertOk()->getContent());
+        foreach ([$norm('/tax-invoices', $q + ['status' => 'unpaid']), $norm('/post-summary', $q), $norm('/invoices', $q), $norm('/tax-invoices', $q)] as $href) {
+            $this->assertContains($href, $tax);
+        }
+        foreach ([route('staff.index', $q), route('post-summary.show', $q), route('tax-invoices.index', $q + ['status' => 'unpaid'])] as $href) {
+            $this->get($href)->assertOk();
+        }
+    }
+
     /** Owner, 22 Dec 2026: Sub-bills page shows the GST of the listed sub-bills, as Tax Invoices does. */
     public function test_sub_bills_page_shows_total_gst(): void
     {

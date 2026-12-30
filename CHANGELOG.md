@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.130.2 (2026-12-30): Figure boxes open their records
+
+- Sub-bills page: every figure box is now a link, keeping the month, client and work order chosen. Sub-bills listed → all of them; Staff billed → Employee Management (staff, attendance and pay for the month); Before GST and GST → Post-wise summary (GeM); Bill amount → the tax invoices they are combined into; Awaiting payment → only the sub-bills sent and not paid
+- Tax Invoices page: Tax invoices listed → all of them; Before GST and GST → Post-wise summary (GeM); Invoice amount → the sub-bills that make them up; Awaiting payment → only the tax invoices sent and not fully paid. Under it, "Already received on these" opens the approved payments and "+ Draft (not sent)" the drafts
+- The box whose list is showing is outlined in blue. Display only: no database change, no amounts change
+
 ## 2.130.1 (2026-12-30): Payment status in the tax invoice e-mail
 
 - Tax invoice page → "E-mail to client": new tick box "Also attach the payment status statement" (off by default, shown once the tax invoice is sent). When ticked, the Payment status PDF goes with the tax invoice, forwarding letter and sub-bills

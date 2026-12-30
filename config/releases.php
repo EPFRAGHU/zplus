@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.130.2', 'date' => '2026-12-30 19:31', 'title' => 'Figure boxes open their records', 'type' => 'fix', 'notes' => [
+            'Sub-bills page: every figure box is now a link, keeping the month, client and work order chosen. Sub-bills listed → all of them; Staff billed → Employee Management (staff, attendance and pay for the month); Before GST and GST → Post-wise summary (GeM); Bill amount → the tax invoices they are combined into; Awaiting payment → only the sub-bills sent and not paid',
+            'Tax Invoices page: Tax invoices listed → all of them; Before GST and GST → Post-wise summary (GeM); Invoice amount → the sub-bills that make them up; Awaiting payment → only the tax invoices sent and not fully paid. Under it, "Already received on these" opens the approved payments and "+ Draft (not sent)" the drafts',
+            'The box whose list is showing is outlined in blue. Display only: no database change, no amounts change',
+        ]],
         ['version' => '2.130.1', 'date' => '2026-12-30 13:48', 'title' => 'Payment status in the tax invoice e-mail', 'type' => 'fix', 'notes' => [
             'Tax invoice page → "E-mail to client": new tick box "Also attach the payment status statement" (off by default, shown once the tax invoice is sent). When ticked, the Payment status PDF goes with the tax invoice, forwarding letter and sub-bills',
             'The e-mailed statement shows only payments a Super Admin has approved, as in the client\'s own view. The e-mail history counts it as one more PDF. No database change, no amounts change',

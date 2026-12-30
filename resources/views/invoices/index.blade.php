@@ -16,14 +16,16 @@
     </div>@endcan
   </div>
 
+  {{-- Each figure box opens the page holding those records, with the same month / client / work order (owner, 30 Dec 2026). --}}
+  @php($keep = array_filter(['month' => substr((string) request('month'), 0, 7) ?: null, 'client' => request()->integer('client') ?: null, 'contract' => request()->integer('contract') ?: null]))
   <div class="wo-kpis wo-kpis-6">
-    <div class="wo-kpi k-blue"><i class="bi bi-receipt"></i><div><div class="l">Sub-bills listed</div><div class="v">{{ (int) ($grandTotal->bills ?? 0) }}</div></div></div>
-    <div class="wo-kpi k-green"><i class="bi bi-people"></i><div><div class="l">Staff billed</div><div class="v">{{ (int) ($grandTotal->staff ?? 0) }}</div></div></div>
-    <div class="wo-kpi k-violet"><i class="bi bi-cash-stack"></i><div><div class="l">Before GST</div><div class="v" style="font-size:1.2rem">{{ $money($grandTotal->taxable ?? 0) }}</div></div></div>
+    <div @class(['wo-kpi k-blue wo-kpi-link', 'on' => ! request('status')])><i class="bi bi-receipt"></i><div><div class="l"><a class="kpi-go" href="{{ $tabUrl(null) }}" title="Show all these sub-bills">Sub-bills listed</a></div><div class="v">{{ (int) ($grandTotal->bills ?? 0) }}</div></div></div>
+    <div class="wo-kpi k-green wo-kpi-link"><i class="bi bi-people"></i><div><div class="l"><a class="kpi-go" href="{{ route('staff.index', $keep) }}" title="Open Employee Management: the staff, their attendance and pay for the month">Staff billed</a></div><div class="v">{{ (int) ($grandTotal->staff ?? 0) }}</div></div></div>
+    <div class="wo-kpi k-violet wo-kpi-link"><i class="bi bi-cash-stack"></i><div><div class="l"><a class="kpi-go" href="{{ route('post-summary.show', array_intersect_key($keep, ['month' => 1, 'contract' => 1])) }}" title="Open the post-wise summary: wages, EPF, ESIC, service charge and before GST per post">Before GST</a></div><div class="v" style="font-size:1.2rem">{{ $money($grandTotal->taxable ?? 0) }}</div></div></div>
     {{-- GST of the listed sub-bills, as on Tax Invoices (owner, 22 Dec 2026) --}}
-    <div class="wo-kpi k-green"><i class="bi bi-percent"></i><div><div class="l">GST</div><div class="v" style="font-size:1.2rem">{{ $money((float) ($grandTotal->cgst ?? 0) + (float) ($grandTotal->sgst ?? 0) + (float) ($grandTotal->igst ?? 0)) }}</div></div></div>
-    <div class="wo-kpi k-amber"><i class="bi bi-currency-rupee"></i><div><div class="l">Bill amount</div><div class="v" style="font-size:1.2rem">{{ $money($grandTotal->billed ?? 0) }}</div></div></div>
-    <div class="wo-kpi k-red"><i class="bi bi-hourglass-split"></i><div><div class="l">Awaiting payment</div><div class="v" style="font-size:1.2rem">{{ $money($unpaid) }}</div></div></div>
+    <div class="wo-kpi k-green wo-kpi-link"><i class="bi bi-percent"></i><div><div class="l"><a class="kpi-go" href="{{ route('post-summary.show', array_intersect_key($keep, ['month' => 1, 'contract' => 1])) }}" title="Open the post-wise summary: GST per post and sub-bill">GST</a></div><div class="v" style="font-size:1.2rem">{{ $money((float) ($grandTotal->cgst ?? 0) + (float) ($grandTotal->sgst ?? 0) + (float) ($grandTotal->igst ?? 0)) }}</div></div></div>
+    <div class="wo-kpi k-amber wo-kpi-link"><i class="bi bi-currency-rupee"></i><div><div class="l"><a class="kpi-go" href="{{ route('tax-invoices.index', $keep) }}" title="Open the tax invoices these sub-bills are combined into">Bill amount</a></div><div class="v" style="font-size:1.2rem">{{ $money($grandTotal->billed ?? 0) }}</div></div></div>
+    <div @class(['wo-kpi k-red wo-kpi-link', 'on' => request('status') === 'unpaid'])><i class="bi bi-hourglass-split"></i><div><div class="l"><a class="kpi-go" href="{{ $tabUrl('unpaid') }}" title="Show only the sub-bills sent and not yet paid">Awaiting payment</a></div><div class="v" style="font-size:1.2rem">{{ $money($unpaid) }}</div></div></div>
   </div>
 
   <form class="wo-bar" method="get" action="{{ route('invoices.index') }}">
