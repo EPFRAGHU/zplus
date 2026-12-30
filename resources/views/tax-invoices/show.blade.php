@@ -12,6 +12,8 @@
     @if($tax->gem_contract_id)<a class="btn wo-btn-blue" href="{{ route('month-check.index', ['contract' => $tax->gem_contract_id, 'month' => $tax->month->format('Y-m')]) }}"><i class="bi bi-clipboard-check me-1"></i>Month check</a>@endif
     <a class="btn wo-btn-pdf" href="{{ route('tax-invoices.forwarding-letter', $tax) }}" target="_blank"><i class="bi bi-envelope-paper me-1"></i>Forwarding letter</a> <x-word-button :href="route('tax-invoices.forwarding-letter', $tax)" label="Forwarding letter (Word)" />
     <a class="btn wo-btn-pdf" href="{{ route('tax-invoices.pdf', $tax) }}" target="_blank"><i class="bi bi-file-earmark-pdf me-1"></i>Tax invoice PDF</a> <x-word-button :href="route('tax-invoices.pdf', $tax)" label="Tax invoice (Word)" />
+    {{-- Separate statement of payments (owner, 22 Dec 2026); the tax invoice PDF itself is not changed. --}}
+    @if($tax->status !== 'draft')@can('billing')<a class="btn wo-btn-pdf" href="{{ route('tax-invoices.payment-status', $tax) }}" target="_blank" title="Payments received against each sub-bill: NEFT / UTR, credit date, amount, TDS, still due"><i class="bi bi-cash-coin me-1"></i>Payment status</a> <x-word-button :href="route('tax-invoices.payment-status', $tax)" label="Payment status (Word)" />@endcan @endif
     @can('billing')<a class="btn wo-btn-excel" href="{{ route('tax-invoices.excel', $tax) }}"><i class="bi bi-file-earmark-excel me-1"></i>Tax invoice (Excel)</a>@endcan
     @can('show-delete-unpaid')@if($tax->status === 'submitted')<x-delete-button :action="route('tax-invoices.destroy', $tax)" :small="false" label="Delete tax invoice" :reason="true" :confirm="'Delete submitted tax invoice '.$tax->number.'? Its sub-bills are released and can be invoiced again.'" />@endif @endcan
     </div>
@@ -56,12 +58,12 @@
       <div class="z-card-h"><h2>Sub-bills in this tax invoice</h2></div>
       {{-- Payment against each sub-bill (owner, 22 Dec 2026): green = received in full, amber = entered and waiting for
            approval, red = not received (or part); UTR / cheque, credit date and amount next to the total. --}}
-      @php($payLines = \App\Models\PaymentReceiptLine::query()->whereIn('invoice_id', $tax->subBills->pluck('id'))->whereHas('receipt', fn ($q) => $q->whereIn('status', ['approved', 'pending']))->with('receipt:id,mode,utr_no,cheque_no,credit_date,status')->get()->sortBy(fn ($l) => $l->receipt->credit_date?->format('Y-m-d'))->groupBy('invoice_id'))
-      @php($payState = function ($b) use ($payLines) { $ls = $payLines->get($b->id, collect()); $tol = (float) \App\Services\Payments\Receipts::TOLERANCE; $total = (float) $b->rounded_total; $ok = $ls->where('receipt.status', 'approved')->sum(fn ($l) => (float) $l->settled()); $all = $ls->sum(fn ($l) => (float) $l->settled()); $state = $b->status === 'paid' || $ok >= $total - $tol ? 'paid' : ($all >= $total - $tol ? 'waiting' : ($ok > 0 ? 'part' : 'due')); return ['lines' => $ls, 'state' => $state, 'got' => $ok, 'due' => max(0, $total - $ok)]; })
+      @php($payStatus = $tax->status === 'draft' ? null : \App\Services\Payments\TaxPaymentStatus::for($tax))
+      @php($payByBill = $payStatus ? $payStatus['rows']->keyBy(fn ($r) => $r['bill']->id) : collect())
       <div class="table-responsive"><table class="table align-middle wo-table m-0 tax-subbills">
         <thead><tr><th>Sub-bill no.</th><th>Project</th><th class="text-center">Staff</th><th>SAC</th><th class="num">Before GST</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total</th><th>Payment received</th></tr></thead>
         <tbody>@foreach($tax->subBills as $b)
-          @php($ps = $tax->status === 'draft' ? null : $payState($b))
+          @php($ps = $payByBill->get($b->id))
           <tr @if($ps) class="pay-row-{{ $ps['state'] }}" @endif><td><a class="mono" href="{{ route('invoices.show', $b) }}">{{ $b->invoice_no }}</a></td><td>{{ $b->project->name }}</td><td class="text-center">{{ $b->lines()->count() }}</td><td class="mono">{{ $b->contract->sac_code }}</td>
             <td class="num">{{ inr($b->taxable, true) }}</td><td class="num">{{ inr($b->cgst, true) }}</td><td class="num">{{ inr($b->sgst, true) }}</td><td class="num">{{ inr($b->total, true) }}</td>
             <td class="pay-cell">
@@ -82,7 +84,7 @@
         <tfoot><tr class="bills-grand"><td colspan="2">Sub-bills total · {{ $tax->subBills->count() }} {{ \Illuminate\Support\Str::plural('sub-bill', $tax->subBills->count()) }}</td><td class="text-center">{{ $tax->subBills->sum(fn ($b) => $b->lines()->count()) }}</td><td></td>
           <td class="num">{{ inr($tax->subBills->sum(fn ($b) => (float) $b->taxable), true) }}</td><td class="num">{{ inr($tax->subBills->sum(fn ($b) => (float) $b->cgst), true) }}</td>
           <td class="num">{{ inr($tax->subBills->sum(fn ($b) => (float) $b->sgst), true) }}</td><td class="num">{{ inr($tax->subBills->sum(fn ($b) => (float) $b->total), true) }}</td>
-          <td class="small">@if($tax->status !== 'draft')@php($sums = $tax->subBills->map($payState))Received {{ inr($sums->sum('got'), true) }} · due {{ inr($sums->sum('due'), true) }}@endif</td></tr></tfoot>
+          <td class="small">@if($payStatus)Received {{ inr($payStatus['got'], true) }}@if($payStatus['deducted'] > 0) + {{ inr($payStatus['deducted'], true) }} TDS @endif · due {{ inr($payStatus['due'], true) }}@endif</td></tr></tfoot>
       </table></div>
     </div>
     @include('payments._box', ['bills' => $tax->subBills])

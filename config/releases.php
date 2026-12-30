@@ -12,6 +12,11 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.125.0', 'date' => '2026-12-30 12:51', 'title' => 'Payment status PDF for a tax invoice', 'type' => 'feature', 'notes' => [
+            'Tax invoice page: new red "Payment status" PDF button (with Word) next to "Tax invoice PDF", once the tax invoice is sent. It is a separate statement: agency, client, work order, tax invoice no. and date, then one row per sub-bill with bill amount, NEFT / RTGS / cheque and UTR, credit date, received, TDS, GST TDS, other deduction, payment status and still due; totals at the bottom',
+            'Rows coloured like the page: green = received in full, amber = entered and waiting for approval, red = not received or part received. Only approved payments count as received. It says "Statement of payments as on <date and time>. This is not a tax invoice."',
+            'The official tax invoice PDF is not changed. The page and the new PDF use the same figures (new App\\Services\\Payments\\TaxPaymentStatus). The total row on the page now shows TDS separately ("Received ₹… + ₹… TDS · due ₹…"). Downloads are recorded in the Activity log. No database change, no amounts change',
+        ]],
         ['version' => '2.124.3', 'date' => '2026-12-22 11:15', 'title' => 'Tax invoice page: payment shown against each sub-bill', 'type' => 'fix', 'notes' => [
             'Tax invoice page, "Sub-bills in this tax invoice": new column "Payment received" after Total. Each payment against the sub-bill shows NEFT / RTGS / cheque and UTR, credit date, amount received (+ TDS) and its status; click it to open the payment',
             'Rows are coloured: green = received in full, red = not received or part received (with what is still due), amber = payment entered and waiting for approval. A payment still waiting does not count as received. The total row shows received and due',

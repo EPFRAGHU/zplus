@@ -28,6 +28,7 @@ class LogAccess
         'invoices.covering-letter' => ['downloaded', 'Covering letter'],
         'tax-invoices.pdf' => ['downloaded', 'Tax invoice PDF'],
         'tax-invoices.excel' => ['downloaded', 'Tax invoice Excel'],
+        'tax-invoices.payment-status' => ['downloaded', 'Tax invoice payment status'],
         'invoices.excel' => ['downloaded', 'Bill (tax invoice) Excel'],
         'employees.appointment-letter' => ['downloaded', 'Appointment letter'],
         'documents.show' => ['downloaded', 'Employee document'],

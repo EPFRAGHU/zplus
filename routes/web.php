@@ -248,6 +248,7 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::delete('tax-invoices/{taxInvoice}', [TaxInvoiceController::class, 'destroy'])->name('tax-invoices.destroy');
     Route::get('tax-invoices/{taxInvoice}/pdf', [TaxInvoiceController::class, 'pdf'])->name('tax-invoices.pdf');
     Route::get('tax-invoices/{taxInvoice}/excel', [TaxInvoiceController::class, 'excel'])->name('tax-invoices.excel');
+    Route::get('tax-invoices/{taxInvoice}/payment-status', [TaxInvoiceController::class, 'paymentStatus'])->name('tax-invoices.payment-status');
     Route::get('tax-invoices/{taxInvoice}/forwarding-letter', [TaxInvoiceController::class, 'forwardingLetter'])->name('tax-invoices.forwarding-letter');
 
     // Master data from Excel templates

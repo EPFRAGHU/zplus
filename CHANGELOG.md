@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.125.0 (2026-12-30): Payment status PDF for a tax invoice
+
+- Tax invoice page: new red "Payment status" PDF button (with Word) next to "Tax invoice PDF", once the tax invoice is sent. It is a separate statement: agency, client, work order, tax invoice no. and date, then one row per sub-bill with bill amount, NEFT / RTGS / cheque and UTR, credit date, received, TDS, GST TDS, other deduction, payment status and still due; totals at the bottom
+- Rows coloured like the page: green = received in full, amber = entered and waiting for approval, red = not received or part received. Only approved payments count as received. It says "Statement of payments as on <date and time>. This is not a tax invoice."
+- The official tax invoice PDF is not changed. The page and the new PDF use the same figures (new App\Services\Payments\TaxPaymentStatus). The total row on the page now shows TDS separately ("Received ₹… + ₹… TDS · due ₹…"). Downloads are recorded in the Activity log. No database change, no amounts change
+
 ## 2.124.3 (2026-12-22): Tax invoice page: payment shown against each sub-bill
 
 - Tax invoice page, "Sub-bills in this tax invoice": new column "Payment received" after Total. Each payment against the sub-bill shows NEFT / RTGS / cheque and UTR, credit date, amount received (+ TDS) and its status; click it to open the payment

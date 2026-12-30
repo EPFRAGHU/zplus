@@ -255,6 +255,22 @@ class TaxInvoiceController extends Controller
         return \App\Support\Documents\Document::respond('pdf.tax-invoice', $this->pdfData($taxInvoice), 'tax-invoice-'.str_replace('/', '-', $taxInvoice->number).'.pdf');
     }
 
+    /**
+     * Payment status of a tax invoice (owner, 22 Dec 2026): a separate statement of the payments against each sub-bill
+     * (NEFT / UTR, credit date, received, TDS, still due). Not a tax invoice; the tax invoice PDF itself is not changed.
+     */
+    public function paymentStatus(TaxInvoice $taxInvoice): Response
+    {
+        \Illuminate\Support\Facades\Gate::authorize('billing');
+        abort_if($taxInvoice->status === 'draft', 404);
+        $taxInvoice->load('agency', 'client', 'contract', 'subBills.project');
+        $taxInvoice->setRelation('subBills', $taxInvoice->subBills->sortBy('id')->values());
+
+        return \App\Support\Documents\Document::respond('pdf.tax-payment-status', ['tax' => $taxInvoice, 'agency' => $taxInvoice->agency,
+            'client' => $taxInvoice->client, 's' => \App\Services\Payments\TaxPaymentStatus::for($taxInvoice)],
+            'payment-status-'.str_replace('/', '-', $taxInvoice->number).'.pdf', 'landscape');
+    }
+
     /** Tax invoice as an Excel file (owner, 9 Dec 2026): same rows and figures as the PDF. Admin / Accounts. */
     public function excel(TaxInvoice $taxInvoice): \Symfony\Component\HttpFoundation\StreamedResponse
     {

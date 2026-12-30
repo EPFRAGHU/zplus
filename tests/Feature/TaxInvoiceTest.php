@@ -163,6 +163,42 @@ class TaxInvoiceTest extends TestCase
             ->assertSeeInOrder(['class="pay-row-due"', $bills[1]->invoice_no, 'NEFT U2', 'Waiting for approval', 'Not received · due '.inr((float) $bills[1]->rounded_total, true)], false);
     }
 
+    /** Owner, 22 Dec 2026: a separate "Payment status" PDF / Word per tax invoice; the tax invoice PDF itself is unchanged. */
+    public function test_payment_status_pdf_lists_each_sub_bill_with_its_payments(): void
+    {
+        [$contract, $bills, $user] = $this->twoSubBills();
+        $tax = app(TaxInvoiceBuilder::class)->create($contract, CarbonImmutable::parse('2026-10-01'), collect($bills)->pluck('id')->all(), $user);
+        $this->actingAs($user)->get(route('tax-invoices.show', $tax))->assertOk()->assertDontSee(route('tax-invoices.payment-status', $tax));
+        $this->get(route('tax-invoices.payment-status', $tax))->assertNotFound();   // draft: nothing sent yet
+
+        $tax->forceFill(['status' => 'submitted'])->saveQuietly();
+        $paid = $bills[0];
+        $receipt = \App\Models\PaymentReceipt::query()->create(['agency_id' => $tax->agency_id, 'client_id' => $contract->client_id, 'gem_contract_id' => $contract->id,
+            'mode' => 'neft', 'utr_no' => 'SBIN8627', 'credit_date' => '2026-12-01', 'amount' => '1.00', 'status' => 'approved', 'entered_by' => $user->id]);
+        $receipt->lines()->create(['agency_id' => $tax->agency_id, 'invoice_id' => $paid->id, 'bill_amount' => $paid->rounded_total, 'taxable' => $paid->taxable,
+            'tds_it' => '1776.00', 'tds_cgst' => '888.00', 'tds_sgst' => '888.00',
+            'received' => \App\Support\Exact::money(\App\Support\Exact::of((string) $paid->rounded_total)->minus('3552'))]);
+
+        $this->get(route('tax-invoices.show', $tax))->assertOk()->assertSee(route('tax-invoices.payment-status', $tax))->assertSee('Payment status');
+        $this->get(route('tax-invoices.payment-status', $tax))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get(route('tax-invoices.payment-status', $tax).'?format=word')->assertOk()->assertHeader('content-type', 'application/msword');
+
+        $html = view('pdf.tax-payment-status', ['tax' => $tax->fresh(['subBills.project', 'contract', 'agency', 'client']), 'agency' => $tax->agency, 'client' => $tax->client,
+            's' => \App\Services\Payments\TaxPaymentStatus::for($tax->fresh('subBills'))])->render();
+        $this->assertStringContainsString('PAYMENT STATUS – TAX INVOICE '.$tax->number, $html);
+        $this->assertStringContainsString('NEFT SBIN8627', $html);
+        $this->assertStringContainsString('01/12/2026', $html);
+        $this->assertStringContainsString(inr(1776, true), $html);   // TDS
+        $this->assertStringContainsString('Received in full', $html);
+        $this->assertStringContainsString('Not received', $html);
+        $this->assertStringContainsString(inr((float) $bills[1]->rounded_total, true), $html);   // still due on the other sub-bill
+        $this->assertStringContainsString('This is not a tax invoice.', $html);
+
+        // The tax invoice PDF itself carries no payment details.
+        $invoice = view('pdf.tax-invoice', \App\Http\Controllers\TaxInvoiceController::pdfData($tax->fresh()))->render();
+        $this->assertStringNotContainsString('SBIN8627', $invoice);
+    }
+
     public function test_tax_invoice_screens_pdf_and_payment(): void
     {
         $this->withoutOwnerApproval();   // billing rules before owner approvals; see ApprovalTest
