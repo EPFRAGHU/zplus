@@ -34,6 +34,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::put('/account/password', [AccountController::class, 'update'])->middleware('throttle:6,1')->name('account.password.update');
 });
 
+// Client viewer (owner, 30 Dec 2026): read only, one client; never the agency pages.
+Route::middleware(['auth', 'active', 'role:client'])->prefix('client')->name('client.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\ClientPortalController::class, 'home'])->name('home');
+});
+
 // PI portal: a PI sees only the projects they are in charge of
 Route::middleware(['auth', 'active', 'role:pi'])->prefix('pi')->name('pi.')->group(function () {
     Route::get('/', [PiPortalController::class, 'home'])->name('home');
@@ -67,6 +72,11 @@ Route::middleware(['auth', 'active', 'role:admin,accounts,supervisor', \App\Http
     Route::get('activity/export', [\App\Http\Controllers\ActivityLogController::class, 'export'])->middleware('throttle:20,1')->name('activity.export');
 
     // Users (Admin)
+    Route::get('client-logins', [\App\Http\Controllers\ClientLoginController::class, 'index'])->name('client-logins.index');
+    Route::get('client-logins/create', [\App\Http\Controllers\ClientLoginController::class, 'create'])->name('client-logins.create');
+    Route::post('client-logins', [\App\Http\Controllers\ClientLoginController::class, 'store'])->middleware('throttle:20,1')->name('client-logins.store');
+    Route::get('client-logins/{login}/edit', [\App\Http\Controllers\ClientLoginController::class, 'edit'])->whereNumber('login')->name('client-logins.edit');
+    Route::put('client-logins/{login}', [\App\Http\Controllers\ClientLoginController::class, 'update'])->whereNumber('login')->middleware('throttle:20,1')->name('client-logins.update');
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::get('users/create', [UserController::class, 'create'])->name('users.create');
     Route::post('users', [UserController::class, 'store'])->name('users.store');

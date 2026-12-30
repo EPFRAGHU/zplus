@@ -12,6 +12,12 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.126.0', 'date' => '2026-12-30 13:09', 'title' => 'Client logins: view-only access for a client\'s officer (step 1)', 'type' => 'feature', 'notes' => [
+            'New Setup → "Client logins" page (Super Admins and the Accounts login of each company): add, change, switch off or reset the password of a view-only login for a client\'s officer, e.g. the ICMR Administrative Officer. Each login is tied to ONE client of your own company and must change its temporary password at first sign-in. Only this kind of login can be made here; all other logins stay with the developer',
+            'The officer signs in to their own page (menu "Client view"): the client\'s work orders and projects with their Project In-charge. Every agency page sends them back to it and every change is refused: they never see another client, the other company, salaries or bank details. Sign-ins are listed on the Client logins page',
+            'Coming in the next steps (agreed 30 Dec 2026: all projects of the client, view only, with UAN and ESIC IP): staff on post, approved attendance, sent sub-bills and tax invoices with PDFs, payment status, EPF / ESIC challans',
+            'Database: one new empty column users.client_id (added, nothing removed or changed). No amounts change',
+        ]],
         ['version' => '2.125.1', 'date' => '2026-12-30 13:02', 'title' => 'Reliever marked (R) in attendance', 'type' => 'fix', 'notes' => [
             'Attendance (agency page and PI portal) and the attendance certificate PDF / Word: a reliever\'s name now ends with "(R)" and the reliever is listed right after the main employee of the same post, so it is clear who is relieving. The certificate explains "(R) = reliever: works the others\' off days on the same post, not paid or billed"',
             'Relievers are still not billed and not paid, as before. Display only: no database change, no amounts change',

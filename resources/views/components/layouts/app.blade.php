@@ -17,13 +17,18 @@
 <body @if(\App\Support\Agency\AgencyContext::id()) data-one-company="{{ \App\Support\Agency\AgencyContext::id() }}" @endif>
 <div class="z-app">
   <aside class="z-rail" id="rail">
-    <a class="z-brand" href="{{ auth()->user()->isPi() ? route('pi.home') : route('dashboard') }}"><span class="z-mark"><i class="bi bi-shield-check"></i></span><span><b>GuardSeva</b><small>{{ auth()->user()->isPi() ? 'PI portal' : 'Admin console' }}</small></span></a>
+    <a class="z-brand" href="{{ route(auth()->user()->homeRoute()) }}"><span class="z-mark"><i class="bi bi-shield-check"></i></span><span><b>GuardSeva</b><small>{{ auth()->user()->isPi() ? 'PI portal' : (auth()->user()->isClientViewer() ? 'Client view' : 'Admin console') }}</small></span></a>
     @php($is = fn (...$p) => request()->routeIs(...$p) ? 'active' : '')
     @if(auth()->user()->isPi())
     <nav class="z-nav">
       <div class="z-label">My projects</div>
       <a class="{{ $is('pi.home', 'pi.sheet') }}" href="{{ route('pi.home') }}"><i class="bi bi-calendar-check"></i>Attendance</a>
       <a class="{{ $is('pi.bills') }}" href="{{ route('pi.bills') }}"><i class="bi bi-receipt"></i>Sub-bills</a>
+    </nav>
+    @elseif(auth()->user()->isClientViewer())
+    <nav class="z-nav">
+      <div class="z-label">View only</div>
+      <a class="{{ $is('client.home') }}" href="{{ route('client.home') }}"><i class="bi bi-building"></i>Work orders</a>
     </nav>
     @else
     <nav class="z-nav">
@@ -61,6 +66,10 @@
       @can('gem-import')
       <a class="{{ $is('import.*') }}" href="{{ route('import.create') }}"><i class="bi bi-file-earmark-arrow-up"></i>GeM Workbook Import</a>
       @endcan
+      @can('manage-client-logins')
+      <div class="z-label">Client access</div>
+      <a class="{{ $is('client-logins.*') }}" href="{{ route('client-logins.index') }}"><i class="bi bi-person-badge"></i>Client logins</a>
+      @endcan
       @can('manage-users')
       <a class="{{ $is('users.*') }}" href="{{ route('users.index') }}"><i class="bi bi-person-gear"></i>Users</a>
       @endcan
@@ -79,7 +88,7 @@
     <div class="z-user">
       <div class="text-white fw-semibold">{{ auth()->user()->name }}</div>
       @php($workAgency = \App\Support\Agency\AgencyContext::agency())
-      <div>{{ \App\Models\User::ROLES[auth()->user()->role] ?? auth()->user()->role }}@unless(auth()->user()->isPi()) · {{ $workAgency?->code ?? 'Both agencies' }}@endunless</div>
+      <div>{{ \App\Models\User::ROLES[auth()->user()->role] ?? (auth()->user()->isClientViewer() ? 'Client viewer (read only)' : auth()->user()->role) }}@unless(auth()->user()->isPortal()) · {{ $workAgency?->code ?? 'Both agencies' }}@endunless</div>
       @if(\App\Support\Agency\AgencyContext::canSwitch(auth()->user()))
         <a class="d-block small text-decoration-none mt-1" style="color:var(--z-rail-fg)" href="{{ route('agency.choose') }}"><i class="bi bi-arrow-left-right me-1"></i>Change company</a>
       @endif
@@ -100,14 +109,14 @@
         <{{ ($quietTitle ?? false) ? 'div' : 'h1' }} @class(['h4 fw-bold mb-0', 'visually-hidden' => $quietTitle ?? false])>{{ $title ?? 'Dashboard' }}</{{ ($quietTitle ?? false) ? 'div' : 'h1' }}>
         @isset($crumb)<div class="crumb">Dashboard / {!! $crumb !!}</div>@endisset
       </div>
-      @unless(auth()->user()->isPi())
+      @unless(auth()->user()->isPortal())
         <span class="badge rounded-pill text-bg-light border align-self-center fw-semibold" title="Agency you are working for">
           <i class="bi bi-building me-1"></i>{{ $workAgency?->name ?? 'Both agencies' }}</span>
         @if(\App\Support\Agency\AgencyContext::canSwitch(auth()->user()))<a class="small align-self-center" href="{{ route('agency.choose') }}">Change</a>@endif
       @endunless
       <div class="ms-auto d-flex gap-2 flex-wrap">{{ $actions ?? '' }}</div>
     </div>
-    @unless(auth()->user()->isPi())<x-month-bar />@endunless
+    @unless(auth()->user()->isPortal())<x-month-bar />@endunless
     @if (session('status'))<div class="alert alert-success py-2">{{ session('status') }}</div>@endif
     @if ($errors->any())
       <div class="alert alert-danger py-2"><ul class="mb-0 ps-3">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
@@ -117,7 +126,7 @@
   </main>
 </div>
 <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
-@unless(auth()->user()->isPi())<script src="{{ asset('js/month-bar.js') }}?v={{ \App\Support\Release::version() }}"></script>@endunless
+@unless(auth()->user()->isPortal())<script src="{{ asset('js/month-bar.js') }}?v={{ \App\Support\Release::version() }}"></script>@endunless
 <script>
   // Click a count (staff on a post, projects of a PI) to see the names; click anywhere else or press Esc to close (owner, 22 Nov 2026).
   (function () {
@@ -130,7 +139,7 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape') hideAll(); });
   })();
 </script>
-@if(! auth()->user()->isPi() && \App\Support\Agency\AgencyContext::id())
+@if(! auth()->user()->isPortal() && \App\Support\Agency\AgencyContext::id())
 <script>
   // Single-agency login (or a both-agency login that chose one company): every agency dropdown in a form is filled with the user's own agency and locked.
   (function () {

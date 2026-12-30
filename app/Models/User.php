@@ -69,6 +69,31 @@ class User extends Authenticatable
         return $this->role === 'pi';
     }
 
+    /** Read-only login of a client's officer (e.g. the ICMR AO), tied to one client record (owner, 30 Dec 2026). */
+    public const CLIENT_ROLE = 'client';
+
+    public function isClientViewer(): bool
+    {
+        return $this->role === self::CLIENT_ROLE;
+    }
+
+    /** Logins from outside the agencies (PI, client viewer): their own portal only, never the agency pages. */
+    public function isPortal(): bool
+    {
+        return $this->isPi() || $this->isClientViewer();
+    }
+
+    /** Where this login starts after signing in. */
+    public function homeRoute(): string
+    {
+        return $this->isPi() ? 'pi.home' : ($this->isClientViewer() ? 'client.home' : 'dashboard');
+    }
+
+    public function client(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
+
     /** The agency this login works for; null = both agencies. */
     public function agency(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {

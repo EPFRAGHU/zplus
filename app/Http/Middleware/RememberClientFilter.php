@@ -24,7 +24,7 @@ class RememberClientFilter
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if (! $user || $user->isPi() || ! $request->isMethod('GET') || ! in_array($request->route()?->getName(), self::ROUTES, true)) {
+        if (! $user || $user->isPortal() || ! $request->isMethod('GET') || ! in_array($request->route()?->getName(), self::ROUTES, true)) {
             return $next($request);
         }
         $key = 'remember.filters.'.(AgencyContext::id() ?? 'all');

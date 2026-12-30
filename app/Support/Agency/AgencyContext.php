@@ -30,7 +30,7 @@ final class AgencyContext
     public static function chosen(?\App\Models\User $user = null): ?int
     {
         $user ??= auth()->hasUser() ? auth()->user() : null;
-        if (! $user || $user->agency_id || $user->isPi() || ! app()->bound('request') || ! request()->hasSession()) {
+        if (! $user || $user->agency_id || $user->isPortal() || ! app()->bound('request') || ! request()->hasSession()) {
             return null;
         }
         $id = request()->session()->get(self::SESSION_KEY);
@@ -43,7 +43,7 @@ final class AgencyContext
     /** Logins that may switch company: both-agency staff (not PIs). */
     public static function canSwitch(?\App\Models\User $user): bool
     {
-        return $user !== null && ! $user->agency_id && ! $user->isPi();
+        return $user !== null && ! $user->agency_id && ! $user->isPortal();
     }
 
     /** The agency being worked in (own agency or the one chosen), or null for both. */

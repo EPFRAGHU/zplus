@@ -50,6 +50,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('add-agency', fn (User $u) => $u->hasRole('admin', 'accounts') && $u->worksForBothAgencies() && \App\Support\Agency\AgencyContext::id() === null);
         Gate::define('view-bank-details', fn (User $u) => $u->hasRole('admin', 'accounts'));
         Gate::define('manage-users', fn (User $u) => $u->isDeveloper());
+        // Client viewer logins (read-only, one client): Super Admins and the Accounts makers, for their own agency's clients (owner, 30 Dec 2026).
+        Gate::define('manage-client-logins', fn (User $u) => $u->isSuperAdmin() || $u->hasRole('accounts'));
         Gate::define('merge-clients', fn (User $u) => $u->isDeveloper());   // one-off data clean-up (owner, 21 Nov 2026)
         Gate::define('view-activity', fn (User $u) => $u->isDeveloper());
     }

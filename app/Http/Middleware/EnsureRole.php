@@ -13,8 +13,8 @@ class EnsureRole
     {
         $user = $request->user();
         if (! $user || ! in_array($user->role, $roles, true)) {
-            if ($user?->isPi() && ! $request->expectsJson() && $request->isMethod('GET')) {
-                return redirect()->route('pi.home');
+            if ($user?->isPortal() && ! $request->expectsJson() && $request->isMethod('GET')) {
+                return redirect()->route($user->homeRoute());   // a PI / client viewer only ever sees their own portal
             }
             abort(403);
         }

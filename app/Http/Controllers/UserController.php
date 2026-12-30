@@ -46,10 +46,13 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('status', "{$user->name} added. Give them the e-mail and temporary password; they must change it at first sign-in.");
     }
 
-    public function edit(Request $request, User $user): View
+    public function edit(Request $request, User $user): View|RedirectResponse
     {
         Gate::authorize('manage-users');
         $this->guardOwner($request, $user);
+        if ($user->isClientViewer()) {
+            return redirect()->route('client-logins.edit', $user->id);   // client viewer logins have their own page (30 Dec 2026)
+        }
 
         return view('users.form', ['user' => $user->load('projects')] + $this->formData());
     }
@@ -58,6 +61,7 @@ class UserController extends Controller
     {
         Gate::authorize('manage-users');
         $this->guardOwner($request, $user);
+        abort_if($user->isClientViewer(), 404);   // changed on Client logins only
         $data = $this->validated($request, $user);
         if ($user->is($request->user()) && ($data['role'] !== 'admin' || ! $data['active'])) {
             return back()->withErrors(['role' => 'You cannot remove your own Admin role or switch off your own account.'])->withInput();

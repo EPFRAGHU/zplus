@@ -27,6 +27,6 @@ class AccountController extends Controller
         \App\Support\Activity\Activity::log('password', $user, [], 'Changed own password');
         $request->session()->regenerate();
 
-        return redirect()->to($user->isPi() ? route('pi.home') : route('dashboard'))->with('status', 'Password changed.');
+        return redirect()->route($user->homeRoute())->with('status', 'Password changed.');
     }
 }

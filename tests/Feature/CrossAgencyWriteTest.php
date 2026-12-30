@@ -65,6 +65,7 @@ class CrossAgencyWriteTest extends TestCase
         $pi = User::factory()->create(['role' => 'pi', 'name' => "{$code} PI", 'agency_id' => $agency->id]);
         $accounts = User::factory()->create(['role' => 'accounts', 'name' => "{$code} Accounts", 'agency_id' => $agency->id]);   // the maker (owner, 7 Dec 2026)
         $pi->projects()->attach($project->id);
+        $viewer = User::factory()->create(['role' => 'client', 'name' => "{$code} AO", 'agency_id' => $agency->id, 'client_id' => $client->id]);   // client viewer (30 Dec 2026)
         $incharge = \App\Models\ProjectIncharge::query()->create(['agency_id' => $agency->id, 'name' => "Dr. {$code}", 'user_id' => $pi->id]);
         $project->update(['project_incharge_id' => $incharge->id]);
 
@@ -95,7 +96,7 @@ class CrossAgencyWriteTest extends TestCase
         $salary = \App\Models\SalaryPayment::query()->create(['agency_id' => $agency->id, 'month' => '2026-06-01', 'paid_on' => '2026-07-05', 'mode' => 'neft', 'neft_reference' => "NEFT{$code}"]);
         $salary->projects()->create(['agency_id' => $agency->id, 'project_id' => $project->id, 'month' => '2026-06-01']);
 
-        return compact('leave', 'salary', 'direct', 'extraLine', 'agency', 'client', 'contract', 'project', 'post', 'employee', 'document', 'open', 'locked', 'invoice', 'tax', 'admin', 'accounts', 'pi', 'incharge', 'paper', 'approval', 'payment');
+        return compact('viewer', 'leave', 'salary', 'direct', 'extraLine', 'agency', 'client', 'contract', 'project', 'post', 'employee', 'document', 'open', 'locked', 'invoice', 'tax', 'admin', 'accounts', 'pi', 'incharge', 'paper', 'approval', 'payment');
     }
 
     private function fingerprint(): string
@@ -209,6 +210,9 @@ class CrossAgencyWriteTest extends TestCase
             'return their payment' => fn () => $this->post("/payments/{$o['payment']->id}/return", ['note' => 'not mine']),
             'tick TDS on their payment' => fn () => $this->post("/payments/{$o['payment']->id}/checks", ['form16a' => [1, 2], 'gstr7a' => [1, 2]]),
             'delete their payment' => fn () => $this->delete("/payments/{$o['payment']->id}"),
+            'add a client login for their client' => fn () => $this->post('/client-logins', ['name' => 'AO', 'email' => 'ao-hack@example.com', 'client_id' => $o['client']->id, 'password' => 'Temp1234', 'active' => '1']),
+            'edit their client login' => fn () => $this->put("/client-logins/{$o['viewer']->id}", ['name' => 'Hacked', 'email' => $o['viewer']->email, 'client_id' => $this->mine['client']->id, 'active' => '0', 'password' => 'Hacked123']),
+            'turn their admin into a client login' => fn () => $this->put("/client-logins/{$o['admin']->id}", ['name' => 'Hacked', 'email' => $o['admin']->email, 'client_id' => $this->mine['client']->id, 'active' => '1']),
             'edit their admin login' => fn () => $this->put("/users/{$o['admin']->id}", ['name' => 'Hacked', 'email' => $o['admin']->email, 'role' => 'admin', 'active' => '0']),
         ];
     }

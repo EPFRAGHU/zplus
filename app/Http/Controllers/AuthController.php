@@ -51,8 +51,8 @@ class AuthController extends Controller
         $log($user->id, true);
         Activity::log('signed_in', null, [], null, $user, 'Sign-in');
 
-        if ($user->isPi()) {
-            return redirect()->route('pi.home');
+        if ($user->isPortal()) {
+            return redirect()->route($user->homeRoute());
         }
         // A login for both agencies first chooses the company to work in (owner, 18 Nov 2026).
         return \App\Support\Agency\AgencyContext::canSwitch($user) ? redirect()->route('agency.choose') : redirect()->intended(route('dashboard'));
