@@ -307,7 +307,7 @@ class TaxInvoiceController extends Controller
 
     private function month(?string $value): CarbonImmutable
     {
-        return $value ? CarbonImmutable::createFromFormat('Y-m', substr($value, 0, 7))->startOfMonth()
+        return $value ? CarbonImmutable::createFromFormat('!Y-m', substr($value, 0, 7))->startOfMonth()   // '!': day 1, not today's day (on the 31st 'Y-m' of November rolled into December)
             : \App\Support\WorkingMonth::current();
     }
 }

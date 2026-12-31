@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.130.4 (2026-12-31): Dates always dd/mm/yyyy in every date box; month choice fixed on the 31st
+
+- Every date box in the app (joining and exit dates, payment and credit dates, bill dates, leave, filters …) now shows and takes dates as dd/mm/yyyy, whatever the browser's language. Before, a browser set to English (US) showed 10/01/2026 for 1 October 2026
+- Type the date (e.g. 30/09/2027) or pick it from the calendar (weeks start on Monday). The words under the box ("= Thu, 30 Sep 2027") stay. What is saved does not change: the app still sends the same date to the server
+- Uses the small flatpickr date picker, kept inside the app (no outside website)
+- Fixed: on the 31st (and on the 29th / 30th for shorter months) choosing a month such as November on the Attendance page or on Make tax invoice showed the next month (December). A chosen month is now always read from its 1st day. No database change, no amounts change
+
 ## 2.130.3 (2026-12-30): Dashboard figure boxes open their records
 
 - Dashboard: every figure box is now a link, keeping the dashboard filters (company, client, work order, project). Clients → Clients; Active work orders → Work Orders (Active tab); Employees deployed → Employees; Posts vacant → Posts (Vacant tab); Billed this year → Sub-bills (all months); Awaiting payment → Sub-bills not paid

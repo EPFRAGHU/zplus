@@ -698,3 +698,8 @@ body[data-one-company] .wo-bar .wo-pick:has(select[name=agency]){display:none!im
 .wo-kpi-link .l::after{content:" \F138";font-family:bootstrap-icons;font-size:.75em;color:#9aa6b8}
 .wo-kpi-link .kpi-sub a{position:relative;z-index:2}
 .wo-kpi-link.on{border-color:#2454D6;box-shadow:inset 0 0 0 1px #2454D6}
+/* dd/mm/yyyy date boxes (flatpickr, owner 31 Dec 2026): same look as the other boxes; the calendar in the app's blue */
+.flatpickr-input[readonly]{background-color:var(--bs-body-bg,#fff)}
+.flatpickr-wrapper{display:block;width:100%}
+.flatpickr-day.selected,.flatpickr-day.selected:hover{background:#2454D6;border-color:#2454D6}
+.flatpickr-day.today{border-color:#2454D6}

@@ -62,7 +62,7 @@
     document.querySelectorAll('[data-replace]').forEach(b => b.addEventListener('click', () => { fill(JSON.parse(b.dataset.replace)); bootstrap.Modal.getOrCreateInstance(modal).show(); }));
     // The joining date defaults to the day after the last working day.
     last.addEventListener('change', () => { if (!last.value) return; const d = new Date(last.value + 'T00:00:00'); d.setDate(d.getDate() + 1);
-      join.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });
+      join.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if (window.zDate) window.zDate(join); });
     @if($rb->any() && old('replace_post'))
       const again = document.querySelector('[data-replace][data-post="{{ (int) old('replace_post') }}"]');
       if (again) { fill(JSON.parse(again.dataset.replace)); }

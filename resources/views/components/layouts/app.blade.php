@@ -8,6 +8,7 @@
 @include('partials.favicon')
 <link href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
 <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+<link href="{{ asset('vendor/flatpickr/flatpickr.min.css') }}" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="{{ asset('css/app.css') }}?v={{ \App\Support\Release::version() }}" rel="stylesheet">
@@ -224,6 +225,41 @@
       };
       inp.addEventListener('input', show); inp.addEventListener('change', show); show();
     });
+  })();
+</script>
+<script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>
+<script>
+  // Every date box shows and takes dd/mm/yyyy, whatever the browser's language (owner, 31 Dec 2026: an English (US)
+  // browser showed 10/01/2026 for 1 October). The box underneath still sends yyyy-mm-dd, so nothing changes on saving.
+  (() => {
+    if (!window.flatpickr) return;
+    window.zDate = el => el && el._flatpickr ? el._flatpickr.setDate(el.value || null, false) : null;   // after a script sets .value
+    const dmy = inp => {
+      if (inp.dataset.nativeDate !== undefined || inp._flatpickr || inp.closest('template')) return;
+      const fp = flatpickr(inp, {
+        dateFormat: 'Y-m-d', altInput: true, altFormat: 'd/m/Y', allowInput: true, disableMobile: true,
+        minDate: inp.min || null, maxDate: inp.max || null, locale: { firstDayOfWeek: 1 },
+        static: !!inp.closest('.modal'),   // in a pop-up the calendar opens inside it
+      });
+      const alt = fp.altInput;
+      alt.placeholder = 'dd/mm/yyyy';
+      alt.autocomplete = 'off';
+      alt.inputMode = 'numeric';
+      ['required', 'disabled', 'readOnly'].forEach(k => { alt[k] = inp[k]; });
+      if (inp.id) { document.querySelectorAll('label[for="' + inp.id + '"]').forEach(l => l.setAttribute('for', inp.id + '-dmy')); alt.id = inp.id + '-dmy'; }
+      if (inp.getAttribute('aria-label')) alt.setAttribute('aria-label', inp.getAttribute('aria-label'));
+      if (inp.classList.contains('is-invalid')) alt.classList.add('is-invalid');
+      // Keep the visible box switched on / off with the real one (forms switch rows on and off).
+      new MutationObserver(() => { alt.disabled = inp.disabled; alt.readOnly = inp.readOnly; alt.required = inp.required; })
+        .observe(inp, { attributes: true, attributeFilter: ['disabled', 'readonly', 'required'] });
+    };
+    document.querySelectorAll('input[type=date]').forEach(dmy);
+    // Date boxes added later by a page (e.g. staff rows in the work order set-up) get the same box.
+    new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.matches('input[type=date]')) dmy(n);
+      n.querySelectorAll && n.querySelectorAll('input[type=date]').forEach(dmy);
+    }))).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
 <script>

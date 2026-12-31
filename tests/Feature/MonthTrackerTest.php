@@ -46,7 +46,6 @@ class MonthTrackerTest extends TestCase
         // Pinned month is the default.
         $me->forceFill(['pinned_month' => '2026-10-01'])->saveQuietly();
         $this->actingAs($me->fresh())->get(route('month-tracker.index'))->assertSee('October 2026');
-        file_put_contents('/tmp/claude-0/-home-user/11a2c33d-7b38-5c9c-b3ca-1b8a154923ae/scratchpad/mt.html', $this->get(route('month-tracker.index', ['month' => '2026-10']))->getContent());
 
         // The other agency sees none of it; PI logins have no tracker.
         $other = Agency::query()->withoutGlobalScopes()->where('id', '!=', $tax->agency_id)->firstOrFail();
@@ -76,6 +75,5 @@ class MonthTrackerTest extends TestCase
         // Developer: health tiles and data checks.
         $html = $this->actingAs($dev)->get(route('dashboard'))->assertOk()->assertSee('System health')->assertSee('Data checks')
             ->assertSee('Staff without bank details')->assertSee('Payments waiting over 3 days')->getContent();
-        file_put_contents('/tmp/claude-0/-home-user/11a2c33d-7b38-5c9c-b3ca-1b8a154923ae/scratchpad/dash.html', $html);
     }
 }

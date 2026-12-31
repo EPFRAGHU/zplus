@@ -157,7 +157,7 @@
       function syncRows() {
         if (!perRow) return;
         bankRows().forEach(tr => {
-          tr.querySelectorAll('[data-bk]').forEach(el => { if (!el.dataset.own) el.value = topFor(el.dataset.bk); });
+          tr.querySelectorAll('[data-bk]').forEach(el => { if (!el.dataset.own && el.value !== topFor(el.dataset.bk)) { el.value = topFor(el.dataset.bk); if (window.zDate) window.zDate(el); } });
           const m = tr.querySelector('[data-bk="mode"]').value;
           tr.querySelector('[data-bk-label="ref"]').textContent = cheque(m) ? (m === 'dd' ? 'DD no.' : 'Cheque no.') : 'UTR number';
           tr.querySelector('[data-bk-label="ref_date"]').textContent = (cheque(m) ? (m === 'dd' ? 'DD' : 'Cheque') : (MODES[m] || 'Transfer')) + ' date';
