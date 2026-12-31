@@ -12,6 +12,10 @@ return [
     'timezone' => 'Asia/Kolkata',      // release times are Indian Standard Time
 
     'releases' => [
+        ['version' => '2.130.5', 'date' => '2026-12-31 16:26', 'title' => 'Appointment letter: period till the end of the project', 'type' => 'fix', 'notes' => [
+            'Appointment order (PDF and Word), point 1 Period: "for one year or … whichever is earlier" removed. It now reads: "The appointment is effective from <joining date> till the end of the project / contract period, subject to satisfactory performance." The rest of the letter is unchanged',
+            'Letters are made fresh each time they are opened, so reopening an earlier letter shows the new wording with the same letter number. No database change, no amounts change',
+        ]],
         ['version' => '2.130.4', 'date' => '2026-12-31 16:13', 'title' => 'Dates always dd/mm/yyyy in every date box; month choice fixed on the 31st', 'type' => 'fix', 'notes' => [
             'Every date box in the app (joining and exit dates, payment and credit dates, bill dates, leave, filters …) now shows and takes dates as dd/mm/yyyy, whatever the browser\'s language. Before, a browser set to English (US) showed 10/01/2026 for 1 October 2026',
             'Type the date (e.g. 30/09/2027) or pick it from the calendar (weeks start on Monday). The words under the box ("= Thu, 30 Sep 2027") stay. What is saved does not change: the app still sends the same date to the server',

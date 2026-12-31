@@ -63,6 +63,10 @@ class LetterheadTest extends TestCase
         $employee = Employee::query()->with('post.project.contract.agency', 'post.project.contract.client')->firstOrFail();
         $p = $employee->post->project;
         $letter = view('pdf.appointment-letter', \App\Http\Controllers\EmployeeController::appointmentLetterData($employee, 'ZPS/NIHR/MPH/01/26'))->render();
+        // Owner, 31 Dec 2026: the period is till the end of the project / contract only, no "for one year".
+        $this->assertStringNotContainsString('for one year', $letter);
+        $this->assertStringNotContainsString('whichever is earlier', $letter);
+        $this->assertStringContainsString('till the end of the project / contract period, subject to satisfactory performance', $letter);
         $this->assertStringContainsString('M/S Z PLUS SURAKHYA SEVA', $letter);
         $this->assertStringNotContainsString('O/o The', $letter);   // the letterhead replaces the plain "From" address
 

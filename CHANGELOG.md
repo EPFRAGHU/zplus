@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH. Dates are Indian Standard Time.
 
+## 2.130.5 (2026-12-31): Appointment letter: period till the end of the project
+
+- Appointment order (PDF and Word), point 1 Period: "for one year or … whichever is earlier" removed. It now reads: "The appointment is effective from <joining date> till the end of the project / contract period, subject to satisfactory performance." The rest of the letter is unchanged
+- Letters are made fresh each time they are opened, so reopening an earlier letter shows the new wording with the same letter number. No database change, no amounts change
+
 ## 2.130.4 (2026-12-31): Dates always dd/mm/yyyy in every date box; month choice fixed on the 31st
 
 - Every date box in the app (joining and exit dates, payment and credit dates, bill dates, leave, filters …) now shows and takes dates as dd/mm/yyyy, whatever the browser's language. Before, a browser set to English (US) showed 10/01/2026 for 1 October 2026
